@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { LocationPicker } from '@/components/business/LocationPicker'
-import { CONNECTOR_TYPES, PAKISTAN_CITIES } from '@/lib/constants'
+import { CONNECTOR_TYPES, cityOptions } from '@/lib/constants'
 import type { BusinessRow } from '@/lib/db/queries'
 import { cn } from '@/lib/utils'
 
@@ -14,11 +14,19 @@ import { useAdminToast } from './AdminToast'
 import { FGRID, FieldSelect, Fld, FORM_ACTS, FORM_COL, FormCard, FormError, IN, Ico, PANEL, TEXTAREA, btnClass } from './network-kit'
 import { runAction } from './run-action'
 import { useUnsavedChanges } from './useUnsavedChanges'
+import { VerifiedControl } from './VerifiedControl'
 
 export interface BusinessFormProps {
   /** Undefined means create. */
   business?: BusinessRow
+  /** Who last verified it, for the Verified control. */
+  verifiedBy?: string | null
   action: (form: FormData) => Promise<{ ok: boolean; message?: string }>
+  /**
+   * Create only: the account that will own the listing, and so get the
+   * partner portal. Its name and email fill the Owner card.
+   */
+  owner?: { id: string; name: string; email: string }
 }
 
 const TYPES = [
@@ -37,7 +45,7 @@ interface DraftCharger {
   ports: number
 }
 
-export function BusinessForm({ business, action }: BusinessFormProps) {
+export function BusinessForm({ business, verifiedBy, action, owner }: BusinessFormProps) {
   const router = useRouter()
   const toast = useAdminToast()
   const [isPending, startTransition] = React.useTransition()
@@ -48,6 +56,8 @@ export function BusinessForm({ business, action }: BusinessFormProps) {
   const [lat, setLatState] = React.useState<number | null>(business?.lat ?? null)
   const [lng, setLngState] = React.useState<number | null>(business?.lng ?? null)
   const [chargers, setChargersState] = React.useState<DraftCharger[]>(business?.chargers ?? [])
+  // Controlled so "Use my current location" can move it to the pin's city.
+  const [city, setCity] = React.useState(business?.city ?? '')
 
   // The pin and the charger rows live in state, not in inputs, so the form's
   // own input events cannot see them change. Each setter marks it unsaved.
@@ -106,11 +116,29 @@ export function BusinessForm({ business, action }: BusinessFormProps) {
   return (
     <form ref={formRef} onSubmit={handleSubmit} className={FORM_COL}>
       {business ? <input type="hidden" name="id" value={business.id} /> : null}
+      {!business && owner ? <input type="hidden" name="ownerId" value={owner.id} /> : null}
 
-      <FormCard title="Owner" sub="Who submitted the listing. Used to get back to them about it.">
+      {/* First on the page. Approval puts the listing on the map (live);
+          Verified is the team's own check, and only that shows the badge. */}
+      <VerifiedControl
+        isVerified={business?.isVerified ?? false}
+        verifiedAt={business?.verifiedAt}
+        verifiedBy={verifiedBy}
+        noun="listing"
+        saveLabel={business ? 'Save changes' : 'Add business'}
+      />
+
+      <FormCard
+        title="Owner"
+        sub={
+          !business && owner
+            ? `Owned by the account ${owner.email}, which manages it in the partner portal. These are the contact details shown for the listing.`
+            : 'Who submitted the listing. Used to get back to them about it.'
+        }
+      >
         <div className={FGRID}>
           <Fld label="Full name" htmlFor="ownerName" required>
-            <input id="ownerName" name="ownerName" required defaultValue={business?.ownerName} placeholder="Ahmed Khan" className={IN} />
+            <input id="ownerName" name="ownerName" required defaultValue={business?.ownerName ?? owner?.name} placeholder="Ahmed Khan" className={IN} />
           </Fld>
 
           <Fld label="Email" htmlFor="email" required>
@@ -119,7 +147,7 @@ export function BusinessForm({ business, action }: BusinessFormProps) {
               name="email"
               type="email"
               required
-              defaultValue={business?.email}
+              defaultValue={business?.email ?? owner?.email}
               placeholder="info@yourbusiness.pk"
               className={IN}
             />
@@ -166,11 +194,11 @@ export function BusinessForm({ business, action }: BusinessFormProps) {
           </Fld>
 
           <Fld label="City" htmlFor="city" required>
-            <FieldSelect id="city" name="city" required defaultValue={business?.city ?? ''}>
+            <FieldSelect id="city" name="city" required value={city} onChange={(event) => setCity(event.target.value)}>
               <option value="" disabled>
                 Select a city
               </option>
-              {PAKISTAN_CITIES.map((city) => (
+              {cityOptions(business?.city).map((city) => (
                 <option key={city} value={city}>
                   {city}
                 </option>
@@ -215,6 +243,10 @@ export function BusinessForm({ business, action }: BusinessFormProps) {
               setLat(next.lat)
               setLng(next.lng)
               setError(null)
+            }}
+            onCityFound={(found) => {
+              markDirty()
+              setCity(found)
             }}
           />
         </div>

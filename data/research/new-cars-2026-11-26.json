@@ -1,0 +1,85 @@
+{
+  "honri-ve-2": {
+    "corrections": {
+      "fullName": {
+        "value": "Honri VE",
+        "source": "https://paknev.com/cars/honri-ve-3-0",
+        "note": "The VE 3.0 is the long-range version of the same Honri VE (same body and seller), so it is a second variant of this row, not a new car (PakNEV, PakWheels, ProPakistani)."
+      },
+      "variant": {
+        "value": "2.0 / 3.0",
+        "source": "https://paknev.com/cars/honri-ve-3-0",
+        "note": "The VE 3.0 is the long-range version of the same Honri VE (same body and seller), so it is a second variant of this row, not a new car (PakNEV, PakWheels, ProPakistani)."
+      },
+      "priceMax": {
+        "value": 4649000,
+        "source": "https://paknev.com/cars/honri-ve-3-0",
+        "note": "The VE 3.0 is the long-range version of the same Honri VE (same body and seller), so it is a second variant of this row, not a new car (PakNEV, PakWheels, ProPakistani)."
+      },
+      "priceDisplay": {
+        "value": "PKR 35.99–46.49 Lakh",
+        "source": "https://paknev.com/cars/honri-ve-3-0",
+        "note": "The VE 3.0 is the long-range version of the same Honri VE (same body and seller), so it is a second variant of this row, not a new car (PakNEV, PakWheels, ProPakistani)."
+      },
+      "rangeMax": {
+        "value": 300,
+        "source": "https://paknev.com/cars/honri-ve-3-0",
+        "note": "The VE 3.0 is the long-range version of the same Honri VE (same body and seller), so it is a second variant of this row, not a new car (PakNEV, PakWheels, ProPakistani)."
+      },
+      "batteryTech": {
+        "value": "Ternary lithium (NCM) on the 2.0; lithium iron phosphate (LFP) on the 3.0",
+        "source": "https://paknev.com/cars/honri-ve-3-0",
+        "note": "The VE 3.0 is the long-range version of the same Honri VE (same body and seller), so it is a second variant of this row, not a new car (PakNEV, PakWheels, ProPakistani)."
+      },
+      "notes": {
+        "value": "Small Chinese-designed electric hatchback sold by Eco-Green Motors (Yousuf Dewan Companies) and assembled by Dewan Farooque Motors at Sujawal; on sale since mid-2024, deliveries since late 2024. Two versions on the same body. VE 2.0: 18.5 kWh ternary lithium (NCM) battery, 200 km CLTC (PakNEV estimates 146 km real-world), 30 kW (40 hp) / 84 Nm, 3.3 kW on-board charger, about 7 h to full, PKR 3,599,000. VE 3.0: 29.9 kWh lithium iron phosphate (LFP) battery, 300 km CLTC (PakNEV estimates 211 km real-world), 35 kW (47 hp) / 87 Nm, about 7 h to full, PKR 4,649,000 (PakNEV, updated 21 Oct 2026). Both: 100 km/h top speed, Type 2 charging inlet, no DC fast charging, 3,517 x 1,495 x 1,660 mm, 2,495 mm wheelbase, 130 mm ground clearance, 165/55 R15 alloys; PakNEV lists 150 L boot and 950 kg (2.0) / 1,050 kg (3.0). Equipment: two airbags, ABS/EBD, TPMS, ISOFIX, reversing camera and rear sensors, 10.25-inch Android touchscreen, 5-inch cluster, Eco/Sport modes. SOURCES DISAGREE: the VE 3.0's on-board charger is 6.6 kW per PakWheels and 3.3 kW per PakNEV (3.3 kW stored); the VE 3.0 price: PakNEV, the most recently updated listing (21 Oct 2026), gives PKR 4,649,000, which is the price shown; PakWheels (updated 18 Feb 2026) and Gari.pk still show PKR 4,399,000, the limited-stock price from the 19 Dec 2025 cut, and no announcement of a rise was found; seats are 5 per PakWheels and 4 per PakNEV. Price history: launched in mid-2024 at PKR 3,999,000 (2.0) and 4,999,000 (3.0), the 2.0 later rose to 4,199,000; on 19 Dec 2025 both were cut by PKR 600,000 to 3,599,000 and 4,399,000 for limited stock (ProPakistani). PakNEV still lists the 2.0 at PKR 3,599,000 ex-factory (Nov 2026). Warranty: vehicle 3 years / 100,000 km, battery 8 years / 120,000 km. Sources: https://www.pakwheels.com/new-cars/honri/ve/ (updated 18 Feb 2026), https://www.pakwheels.com/new-cars/honri/ve/3-0--5 (checked 2026-11-26), https://propakistani.pk/2025/12/19/honri-ve-gets-major-price-reduction/ (2025-12-19), https://propakistani.pk/2024/07/11/price-features-and-booking-details-of-new-honri-ve-electric-cars-in-pakistan/ (2024-07-11), https://paknev.com/cars/honri-ve-3-0 (updated 2026-10-21), https://www.gari.pk/new-cars/compare/honri_ve-3.0_variants_comparison/ (checked 2026-11-26).",
+        "source": "https://paknev.com/cars/honri-ve-3-0",
+        "note": "The VE 3.0 is the long-range version of the same Honri VE (same body and seller), so it is a second variant of this row, not a new car (PakNEV, PakWheels, ProPakistani)."
+      }
+    }
+  },
+  "haval-h6-phev": {
+    "corrections": {
+      "variant": {
+        "value": "FWD / Hi4 AWD",
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      },
+      "priceMin": {
+        "value": 10849000,
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      },
+      "priceDisplay": {
+        "value": "PKR 1.08–1.29 Cr",
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      },
+      "driveType": {
+        "value": "FWD / AWD",
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      },
+      "rangeMax": {
+        "value": 1106,
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      },
+      "electricRangeMax": {
+        "value": 106,
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      },
+      "availability": {
+        "value": "On sale in Pakistan from Sazgar (GWM Pakistan) in two variants: Hi4 AWD (bookings from 28 Jul 2025, PKR 12,895,000) and FWD (shown at dealers 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory, booking Rs 2,000,000).",
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      },
+      "notes": {
+        "value": "Haval H6 plug-in hybrid from Sazgar Engineering (GWM Pakistan), 1.5-litre turbo petrol engine (1,499 cc) plus electric drive, 19.09 kWh LFP battery (PakNEV), in two variants. FWD: single motor with a DHT-1 transmission, front-wheel drive, 322 hp / 540 Nm (ProPakistani 16 Jul 2026 and PakNEV; ProPakistani 7 Sep 2026 and PakWheels say 321 hp), 106 km NEDC electric and 1,106 km NEDC combined range, 0-100 km/h 7.5 s (PakNEV), PKR 10,849,000 ex-factory (announced 7 Sep 2026, booking Rs 2,000,000). Hi4 AWD: dual motor with a DHT-3 transmission, 360 hp / 760 Nm, 0-100 km/h 4.8 s (PakNEV), 100 km NEDC electric and 1,043 km NEDC combined, PKR 12,895,000 ex-factory (launched Aug 2025, booking Rs 2,400,000 at launch). Both: 34 kW DC (30-80% in under 28 min per ProPakistani; 10-80% in 28 min per PakWheels), 6.6 kW AC (about 3 h), 55 L tank, 200 km/h (PakWheels), 4,703 x 1,886 x 1,730 mm, wheelbase 2,738 mm, 175 mm clearance, 600 L boot, 1,980 kg (PakWheels lists the same kerb weight for both, unverified for the FWD). Same equipment on both apart from the drivetrain (ProPakistani): 14.6-inch screen, adaptive cruise, wireless Android Auto/Apple CarPlay, 19-inch alloys, heated/ventilated memory seats, automatic parking, 540-degree camera, powered tailgate, panoramic sunroof. ProPakistani's 2025 launch report gave the battery as '67 kWh', which no other source supports. Sources: https://propakistani.pk/2026/07/16/gwm-launches-haval-h6-phev-fwd-in-pakistan/ (2026-07-16), https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/ (2026-09-07), https://www.pakwheels.com/new-cars/haval/h6/phev-fwd/ (checked 2026-11-26), https://www.pakwheels.com/blog/plug-in-hybrid-in-pakistan-2026-guide/ (2026-10-27), https://paknev.com/cars/haval-h6-phev (updated 2026-11-24), https://propakistani.pk/2025/08/19/haval-h6-phev-launched-in-pakistan-with-1000-km-range-and-360-hp/ (2025-08-19).",
+        "source": "https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/",
+        "note": "Sazgar sells a front-wheel-drive H6 PHEV beside the Hi4 AWD: shown 16 Jul 2026, priced 7 Sep 2026 at PKR 10,849,000 ex-factory (ProPakistani; PakWheels and PakNEV list both variants)."
+      }
+    }
+  }
+}

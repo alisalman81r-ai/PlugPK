@@ -2,8 +2,11 @@
 import type { Metadata } from 'next'
 
 import { AuthHeader } from '@/components/auth/AuthHeader'
+import { ProviderButtons } from '@/components/auth/ProviderButtons'
 import { SignUpForm } from '@/components/auth/SignUpForm'
+import { enabledProviders } from '@/lib/oauth/providers'
 import { safeRedirect } from '@/lib/safe-redirect'
+import { isWhatsAppConfigured } from '@/lib/whatsapp'
 
 export const metadata: Metadata = {
   title: 'Create Account',
@@ -11,15 +14,13 @@ export const metadata: Metadata = {
 }
 
 interface PageProps {
-  searchParams: { redirect?: string }
+  searchParams: { redirect?: string; auth_error?: string; auth_provider?: string }
 }
 
 /*
-  Email and password is the only way in. There is no OAuth client behind the
-  site, so no "Continue with Google" button is offered: one that did nothing
-  would be a dead end that looks like the fast path. Adding social sign-in is
-  a server-side job first (a provider, a callback route, account linking);
-  the button is the last step, not the first.
+  Ways in: email and password, plus Google and Apple when each is configured
+  on this deployment (enabledProviders). A button only appears when its way in works — one
+  that did nothing would be a dead end that looks like the fast path.
 */
 export default function SignUpPage({ searchParams }: PageProps) {
   // Carried through so somebody who came here to list a business is taken
@@ -37,7 +38,13 @@ export default function SignUpPage({ searchParams }: PageProps) {
       ) : (
         <AuthHeader eyebrow="Get started" title="Create your account." subtitle="Join the EV owners on plugpk" />
       )}
-      <SignUpForm redirectTo={redirectTo} />
+      <ProviderButtons
+        providers={enabledProviders()}
+        redirectTo={redirectTo ?? '/dashboard'}
+        error={{ code: searchParams.auth_error ?? null, provider: searchParams.auth_provider ?? null }}
+      >
+        <SignUpForm redirectTo={redirectTo} phoneEnabled={isWhatsAppConfigured()} />
+      </ProviderButtons>
     </>
   )
 }

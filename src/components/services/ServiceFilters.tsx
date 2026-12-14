@@ -3,12 +3,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import { LayoutGrid, LayoutList, Loader2, Search } from '@/components/ui/icons'
+import { Loader2, Search } from '@/components/ui/icons'
 
 import { Skeleton } from '@/components/ui'
 import { SearchSelect } from '@/components/ui/SearchSelect'
 import { ThemedSelect } from '@/components/ui/ThemedSelect'
-import { SEG, segButtonClass } from '@/components/v2/ui'
 import { PAKISTAN_CITIES } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
@@ -20,7 +19,6 @@ import { useCountBounce } from './services-motion'
  * behind.
  */
 export type ServiceSortOption = 'name' | 'za' | 'city'
-export type ServiceViewMode = 'grid' | 'list'
 
 export interface ServiceFiltersProps {
   searchQuery: string
@@ -31,8 +29,6 @@ export interface ServiceFiltersProps {
   onSortChange: (sort: ServiceSortOption) => void
   resultCount: number
   isLoading: boolean
-  viewMode: ServiceViewMode
-  onViewModeChange: (mode: ServiceViewMode) => void
 }
 
 /**
@@ -54,8 +50,6 @@ export function ServiceFilters({
   onSortChange,
   resultCount,
   isLoading,
-  viewMode,
-  onViewModeChange,
 }: ServiceFiltersProps) {
   /*
     What is typed, as against what is applied. Every applied change reorders
@@ -151,32 +145,6 @@ export function ServiceFilters({
           ]}
         />
 
-        {/* A labelled segmented control: both buttons carry their word. */}
-        <div role="group" aria-label="View mode" className={cn(SEG, 'col-span-2 flex sm:inline-flex')}>
-          {(
-            [
-              { mode: 'grid', label: 'Grid', title: 'Grid view', Icon: LayoutGrid },
-              { mode: 'list', label: 'List', title: 'List view', Icon: LayoutList },
-            ] as const
-          ).map(({ mode, label, title, Icon }) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => onViewModeChange(mode)}
-              title={title}
-              aria-label={title}
-              aria-pressed={viewMode === mode}
-              className={segButtonClass(
-                viewMode === mode,
-                // .seg button: background, colour and shadow over .25s.
-                'flex h-10 flex-1 flex-row items-center justify-center gap-[7px] px-3.5 py-0 duration-[250ms] focus-visible:outline-none focus-visible:shadow-focus sm:h-9 sm:flex-none',
-              )}
-            >
-              <Icon size={16} className="shrink-0" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
     </div>
   )

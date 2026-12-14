@@ -9,7 +9,7 @@ import { btnClass, FGRID, Fld, FormCard, FormError, Ico, IN, TEXTAREA } from '@/
 import { LocationPicker } from '@/components/business/LocationPicker'
 import { HoursFields } from '@/components/services/HoursFields'
 import { CATEGORY_ICON } from '@/components/services/ServiceCategoryTabs'
-import { PAKISTAN_CITIES, SERVICE_CATEGORY_KEYS, SERVICE_CATEGORY_META } from '@/lib/constants'
+import { cityOptions, SERVICE_CATEGORY_KEYS, SERVICE_CATEGORY_META } from '@/lib/constants'
 import type { OwnerService } from '@/lib/db/service-owner-queries'
 import { updateMyService } from '@/lib/db/service-owner-actions'
 import { cn } from '@/lib/utils'
@@ -28,6 +28,7 @@ export function ServiceProfileEditor({ service }: { service: OwnerService }) {
   const [category, setCategory] = React.useState(service.category)
   const [position, setPosition] = React.useState<{ lat: number | null; lng: number | null }>({ lat: service.lat, lng: service.lng })
   const [street, setStreet] = React.useState(service.street)
+  const cityRef = React.useRef<HTMLInputElement>(null)
   const [busy, setBusy] = React.useState(false)
   const [confirming, setConfirming] = React.useState<string | null>(null)
   const [message, setMessage] = React.useState<{ tone: 'ok' | 'error'; text: string; field?: string } | null>(null)
@@ -175,9 +176,9 @@ export function ServiceProfileEditor({ service }: { service: OwnerService }) {
       <FormCard i={3} title="Where you are" sub="The pin drivers get directions to.">
         <div className={FGRID}>
           <Fld label="City" htmlFor="sp-city" required>
-            <input id="sp-city" name="city" maxLength={80} list="sp-cities" defaultValue={service.city} aria-invalid={bad('city')} className={IN} />
+            <input ref={cityRef} id="sp-city" name="city" maxLength={80} list="sp-cities" defaultValue={service.city} aria-invalid={bad('city')} className={IN} />
             <datalist id="sp-cities">
-              {PAKISTAN_CITIES.map((city) => (
+              {cityOptions(null, { nationwide: true }).map((city) => (
                 <option key={city} value={city} />
               ))}
             </datalist>
@@ -201,6 +202,12 @@ export function ServiceProfileEditor({ service }: { service: OwnerService }) {
               onChange={setPosition}
               currentAddress={street}
               onAddressFound={({ address }) => setStreet(address)}
+              onCityFound={(found) => {
+                if (!cityRef.current) return
+                cityRef.current.value = found
+                // Bubbles to the form, so unsaved-changes tracking sees it like typing.
+                cityRef.current.dispatchEvent(new Event('input', { bubbles: true }))
+              }}
             />
           </div>
           <Fld label="Street address" htmlFor="sp-street" full>

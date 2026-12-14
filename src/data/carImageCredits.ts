@@ -602,6 +602,34 @@ export const carImageCredits: Record<string, ImageCredit> = {
     source: "https://commons.wikimedia.org/wiki/File:2024_Rolls-Royce_Spectre_in_Midnight_Sapphire_over_Silver,_front_left.jpg",
     changes: "Background removed and set on white; plugpk number plate added",
   },
+  'mercedes-cla-electric': {
+    author: "Alexander-93",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_C174_250%2B_DSC_0675.jpg",
+    changes: "Background removed and set on white; number plate replaced with a plugpk plate (the photo shows the CLA 250+, which shares the body)",
+  },
+  'zeekr-7x': {
+    author: "JustAnotherCarDesigner",
+    licence: "CC0",
+    licenceUrl: 'http://creativecommons.org/publicdomain/zero/1.0/deed.en',
+    source: "https://commons.wikimedia.org/wiki/File:Zeekr_7X_005_(cropped).jpg",
+    changes: "Background removed and set on white; number plate replaced with a plugpk plate",
+  },
+  'hyundai-ioniq-6': {
+    author: "Alexander-93",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: "https://commons.wikimedia.org/wiki/File:Hyundai_Ioniq_6_1X7A7258.jpg",
+    changes: "Background removed and set on white; number plate replaced with a plugpk plate",
+  },
+  'xpeng-l03': {
+    author: "Tim Wu",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: "https://commons.wikimedia.org/wiki/File:XPeng_MONA_L03_in_Grandview_Mall,_Guangzhou_20260712.jpg",
+    changes: "Background removed and set on white, mirrored; plugpk number plate added (the same photo as the L03 REEV, which shares the body)",
+  },
 }
 
 /**

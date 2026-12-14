@@ -32,7 +32,7 @@ import { prisma } from './client'
  */
 
 /** A station's status as the product actually stores it. */
-type StationStatus = 'available' | 'limited' | 'offline' | 'unknown'
+type StationStatus = 'available' | 'limited' | 'offline' | 'unknown' | 'coming-soon'
 
 export interface NetworkHealth {
   stations: {

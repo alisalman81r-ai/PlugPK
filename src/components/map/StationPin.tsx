@@ -8,22 +8,30 @@ import { Zap } from '@/components/ui/icons'
 import { FAST_CHARGER_KW } from '@/lib/charging'
 import { gsap, prefersReduced } from '@/lib/gsap'
 
+import { showsVerifiedBadge } from '@/lib/station-verification'
+import { STATUS_LABEL, STATUS_PIN, stationStatus, type LiveStatus, type ShownStatus } from '@/lib/charger-status'
+
 import { useIsoLayoutEffect } from './motion'
 import type { Station } from '@/lib/types'
 import { cn, getMaxPower } from '@/lib/utils'
 
 /*
-  ── Coloured by speed, not by "status" ─────────────────────────────────
+  ── Coloured by status now, then by speed ───────────────────────────────
 
-  Pins used to be blue, amber or grey for available / limited / offline, with
-  a pulse ring on the "available" ones and a legend promising what each colour
-  meant. plugpk has no live connection to any charger — the FAQ says so — and
-  the status column only changes when somebody edits it, so the colours were a
-  live-availability claim nothing stood behind.
+  A pin takes the colour of the station's status now (stationStatus): green
+  Available, blue Occupied, violet Reserved, grey Offline, red Out of service.
+  That status is the host's own recent report or a booking running now
+  (charger-status.ts), the same one the station page and the dock show — not a
+  reading from the hardware, which plugpk does not have.
 
-  Speed is a fact about the hardware. Pins are now split at FAST_CHARGER_KW,
-  the same threshold the home page's map uses, so the two maps read alike.
+  A station with no current report keeps the speed look: ink for
+  FAST_CHARGER_KW and up, white below, volt when selected.
 */
+
+/** The station's status now, from its chargers' live views. */
+export function pinStatus(station: Station): ShownStatus {
+  return stationStatus(station.connectors.map((connector) => connector.live?.status))
+}
 
 type PinKind = 'fast' | 'standard'
 
@@ -49,10 +57,19 @@ export const PIN_LEGEND: { key: PinKind; label: string; colorClass: string }[] =
   { key: 'standard', label: `Under ${FAST_CHARGER_KW} kW`, colorClass: PIN_COLOR.standard },
 ]
 
-/** The marker's native tooltip and accessible name: what it is and how fast. */
+/** The status colours, in the legend's order. Read from STATUS_PIN so they cannot drift. */
+export const STATUS_LEGEND: { key: LiveStatus; label: string; colorClass: string }[] = (
+  ['available', 'occupied', 'reserved', 'offline', 'out-of-service'] as LiveStatus[]
+).map((key) => ({ key, label: STATUS_LABEL[key], colorClass: STATUS_PIN[key].swatch }))
+
+/** The marker's native tooltip and accessible name: what it is, how fast, its status, and whether plugpk checked it. */
 export function pinTitle(station: Station): string {
   const maxPower = station.connectors.length > 0 ? getMaxPower(station) : 0
-  return maxPower > 0 ? `${station.name} — up to ${maxPower} kW` : station.name
+  const status = pinStatus(station)
+  const parts = [maxPower > 0 ? `${station.name} — up to ${maxPower} kW` : station.name]
+  if (status !== 'unknown') parts.push(STATUS_LABEL[status])
+  if (showsVerifiedBadge(station)) parts.push('Verified by plugpk')
+  return parts.join(' · ')
 }
 
 /**
@@ -61,25 +78,55 @@ export function pinTitle(station: Station): string {
  * 0–0.15s when the pins were re-rendered for new data (load, a filter), at
  * once when a camera move regrouped them.
  */
+// The same back.out(2.2) curve as a CSS linear() easing, built once.
+let PIN_EASE: string | null = null
+const pinEase = () => {
+  if (PIN_EASE === null) {
+    const ease = gsap.parseEase('back.out(2.2)')
+    const stops = Array.from({ length: 41 }, (_, i) => +ease(i / 40).toFixed(4))
+    PIN_EASE = typeof CSS !== 'undefined' && CSS.supports('animation-timing-function', `linear(${stops.join(',')})`) ? `linear(${stops.join(',')})` : 'cubic-bezier(.34,1.56,.64,1)'
+  }
+  return PIN_EASE
+}
+
 function usePinEntrance(ref: React.RefObject<HTMLElement>, force: boolean) {
   useIsoLayoutEffect(() => {
     const el = ref.current
-    if (!el || prefersReduced()) return
-    const tween = gsap.from(el, {
-      scale: 0.2,
-      opacity: 0,
-      duration: 0.55,
-      ease: 'back.out(2.2)',
-      delay: force ? Math.random() * 0.15 : 0,
-      clearProps: 'transform,opacity,scale',
+    if (!el || prefersReduced() || typeof el.animate !== 'function') return
+    // Web Animations rather than gsap.from: GSAP reads each new marker's computed
+    // transform, and a marker not yet in the document is appended to <html> to do
+    // it, forcing a full style recalc per pin (measured ~300ms on /map, 4x CPU).
+    // This needs no reads; with no fill-forwards the CSS transform resumes after.
+    const anim = el.animate([{ transform: 'scale(0.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], {
+      duration: 550,
+      delay: force ? Math.random() * 150 : 0,
+      easing: pinEase(),
+      fill: 'backwards',
     })
-    return () => {
-      tween.kill()
-      gsap.set(el, { clearProps: 'transform,opacity,scale' })
-    }
+    return () => anim.cancel()
     // On mount only: a marker that stays is not popped again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+}
+
+/**
+ * The verified mark on a map pin: a blue scalloped seal with a white tick, the
+ * sign people already read as "verified". Small enough to sit on the pill's
+ * corner without hiding the power figure; a white ring keeps it clear on any
+ * pin colour or map tile.
+ */
+function BlueTick({ className }: { className?: string }) {
+  return (
+    <span className={cn('grid h-[17px] w-[17px] place-items-center rounded-full bg-white shadow-[0_1px_3px_rgba(11,12,14,.35)]', className)}>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+        <path
+          fill="#1D9BF0"
+          d="M12 1.5l2.4 1.8 3-.3 1.2 2.8 2.8 1.2-.3 3L22.9 12l-1.8 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 22.5l-2.4-1.8-3 .3-1.2-2.8-2.8-1.2.3-3L1.1 12l1.8-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"
+        />
+        <path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  )
 }
 
 /** .mpin__body: transform .35s spring, background .25s, color .25s, box-shadow .3s. */
@@ -89,6 +136,8 @@ const PIN_BODY_TRANSITION =
 export interface StationPinProps {
   station: Station
   isSelected: boolean
+  /** Its row in the station list is under the pointer: lift it and name it. */
+  isHovered?: boolean
   /** Whether this pin arrived with new data (random delay) rather than a camera move. */
   force?: boolean
 }
@@ -102,15 +151,30 @@ export interface StationPinProps {
  * anything having to be opened. Ink for 60 kW+, white for slower, volt for the
  * one that is selected — the design's one volt moment on the map.
  */
-export function StationPin({ station, isSelected, force = true }: StationPinProps) {
+export function StationPin({ station, isSelected, isHovered = false, force = true }: StationPinProps) {
   const bodyRef = React.useRef<HTMLSpanElement>(null)
   usePinEntrance(bodyRef, force)
   const maxPower = station.connectors.length > 0 ? getMaxPower(station) : 0
   const fast = pinKind(station) === 'fast'
+  const verified = showsVerifiedBadge(station)
+  const status = pinStatus(station)
+  const tone = status === 'unknown' ? null : STATUS_PIN[status]
 
-  const body = isSelected
+  const body = tone
+    ? cn(
+        tone.body,
+        'text-white',
+        isSelected
+          ? 'shadow-[0_0_0_4px_rgba(255,255,255,.9),0_0_0_6px_#0B0C0E,0_14px_26px_-10px_rgba(11,12,14,.6)]'
+          : isHovered
+            ? 'shadow-[0_0_0_4px_rgba(255,255,255,.75),0_14px_26px_-10px_rgba(11,12,14,.6)]'
+            : 'shadow-[0_8px_18px_-8px_rgba(11,12,14,.6)]',
+      )
+    : isSelected
     ? 'bg-volt text-ink border-ink shadow-[0_0_0_4px_rgba(212,255,58,.45),0_0_0_6px_#0B0C0E,0_14px_26px_-10px_rgba(11,12,14,.6)]'
-    : fast
+    : isHovered
+      ? 'bg-ink text-white border-ink shadow-[0_0_0_4px_rgba(212,255,58,.55),0_14px_26px_-10px_rgba(11,12,14,.6)]'
+      : fast
       ? 'bg-ink text-white border-ink shadow-[0_8px_18px_-8px_rgba(11,12,14,.6)]'
       : 'bg-white text-ink border-ink/30 shadow-[0_8px_18px_-10px_rgba(11,12,14,.45)]'
 
@@ -121,7 +185,11 @@ export function StationPin({ station, isSelected, force = true }: StationPinProp
         // Shadows rather than filter: drop-shadow — a filter on every pin is
         // repainted on every frame of a pan; a box-shadow is not.
         'origin-bottom transition-transform duration-[350ms] ease-spring motion-reduce:transition-none',
-        isSelected ? '-translate-y-[3px] scale-[1.12]' : 'hover:-translate-y-[3px] hover:scale-[1.06]',
+        isSelected
+          ? '-translate-y-[3px] scale-[1.12]'
+          : isHovered
+            ? '-translate-y-[5px] scale-[1.14]'
+            : 'hover:-translate-y-[3px] hover:scale-[1.06]',
       )}
     >
       {/* The station's name, raised above the selected pin. */}
@@ -130,7 +198,7 @@ export function StationPin({ station, isSelected, force = true }: StationPinProp
           'pointer-events-none absolute bottom-[calc(100%+6px)] left-1/2 max-w-[220px] -translate-x-1/2 truncate whitespace-nowrap',
           'rounded-full bg-ink px-3 py-1.5 text-xs font-semibold leading-tight text-white shadow-e2',
           'transition-[opacity,transform] duration-200 motion-reduce:transition-none',
-          isSelected ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0',
+          isSelected || isHovered ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0',
         )}
       >
         {station.name}
@@ -147,7 +215,7 @@ export function StationPin({ station, isSelected, force = true }: StationPinProp
         <span
           className={cn(
             'grid h-[23px] w-[23px] shrink-0 place-items-center rounded-full',
-            isSelected ? 'bg-ink text-volt' : fast ? 'bg-volt/[0.14] text-volt' : 'bg-chalk text-ink',
+            tone ? 'bg-white/20 text-white' : isSelected ? 'bg-ink text-volt' : fast ? 'bg-volt/[0.14] text-volt' : 'bg-chalk text-ink',
           )}
         >
           <Zap size={12} className="fill-current" aria-hidden="true" />
@@ -158,12 +226,15 @@ export function StationPin({ station, isSelected, force = true }: StationPinProp
             <span className="ml-0.5 text-[10.5px] font-semibold opacity-70">kW</span>
           </span>
         ) : null}
+        {/* Checked by the plugpk team: a blue tick on the pill's corner. The
+            station page and preview card keep the character with the board. */}
+        {verified ? <BlueTick className="pointer-events-none absolute -right-[7px] -top-[7px]" /> : null}
         {/* A turned square under the pill, so the pin points at its coordinate. */}
         <span
           aria-hidden="true"
           className={cn(
             'absolute -bottom-[6px] left-1/2 -ml-[5px] h-2.5 w-2.5 rotate-45 rounded-br-[3px] border-b-[1.5px] border-r-[1.5px]',
-            isSelected ? 'border-ink bg-volt' : fast ? 'border-ink bg-ink' : 'border-ink/30 bg-white',
+            tone ? tone.tail : isSelected ? 'border-ink bg-volt' : fast ? 'border-ink bg-ink' : 'border-ink/30 bg-white',
           )}
         />
       </span>

@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui'
 import { SERVICE_CATEGORY_KEYS, SERVICE_CATEGORY_META } from '@/lib/constants'
 import type { EVService } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { DealerDirectory } from './DealerDirectory'
 import { ServiceCard } from './ServiceCard'
 import { CATEGORY_ICON } from './ServiceCategoryTabs'
 
@@ -121,14 +122,29 @@ export const ServiceGrid = React.forwardRef<HTMLDivElement, ServiceGridProps>(fu
                 <span aria-hidden="true" className="h-px flex-1 bg-ink/10" />
               </div>
 
-              <div className={SERVICE_GRID}>
-                {group.items.map((service) => (
-                  <ServiceCard key={service.id} service={service} hidden={!visible.has(service.id)} />
-                ))}
-              </div>
+              {group.key === 'dealership' ? (
+                // Hundreds of dealers: by brand, three each, the rest a click away.
+                <DealerDirectory embedded dealers={group.items.filter((s) => visible.has(s.id))} />
+              ) : (
+                <div className={SERVICE_GRID}>
+                  {group.items.map((service) => (
+                    <ServiceCard key={service.id} service={service} hidden={!visible.has(service.id)} />
+                  ))}
+                </div>
+              )}
             </section>
           )
         })}
+      </div>
+    )
+  }
+
+  // The Dealerships tab: the same brand-grouped view as inside the grouped page.
+  const shownServices = services.filter((service) => visible.has(service.id))
+  if (!list && shownServices.length > 0 && shownServices.every((service) => service.category === 'dealership')) {
+    return (
+      <div ref={ref} data-services-grid="" className="relative">
+        <DealerDirectory embedded dealers={shownServices} />
       </div>
     )
   }

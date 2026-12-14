@@ -3,6 +3,8 @@
 
 import * as React from 'react'
 
+import { fontVariables } from './fonts'
+
 /**
  * The last boundary: what renders when the root layout itself throws.
  *
@@ -39,7 +41,7 @@ export default function GlobalError({
   }
 
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
       <body
         style={{
           margin: 0,
@@ -49,7 +51,8 @@ export default function GlobalError({
           justifyContent: 'center',
           background: '#F1F4F3',
           color: '#0B0C0E',
-          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+          // Rendered without globals.css, so the stacks it builds are spelled out here.
+          fontFamily: 'var(--font-plain-zero), var(--font-digits), var(--font-poppins), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
           padding: 16,
         }}
       >
@@ -65,12 +68,22 @@ export default function GlobalError({
           >
             plugpk
           </p>
-          <h1 style={{ fontSize: 30, lineHeight: 1.15, margin: '12px 0 0' }}>Something went wrong</h1>
+          <h1
+            style={{
+              fontFamily: 'var(--font-power-grotesk), var(--font-poppins), system-ui, sans-serif',
+              fontWeight: 400,
+              fontSize: 30,
+              lineHeight: 1.15,
+              margin: '12px 0 0',
+            }}
+          >
+            Something went wrong
+          </h1>
           <p style={{ fontSize: 15, lineHeight: 1.6, color: '#626D6B', marginTop: 12 }}>
             This one is on us, not on you. Trying again usually clears it.
           </p>
           {error.digest ? (
-            <p style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#626D6B' }}>
+            <p style={{ fontFamily: 'var(--font-plain-zero), var(--font-jetbrains), ui-monospace, monospace', fontSize: 12, color: '#626D6B' }}>
               Reference: {error.digest}
             </p>
           ) : null}

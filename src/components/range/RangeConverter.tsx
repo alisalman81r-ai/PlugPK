@@ -225,7 +225,7 @@ export function RangeConverter({ cars }: RangeConverterProps) {
       <Lift className="overflow-visible">
         {/* ── The sheet: question on the left, the instrument on the right ── */}
         <div className="grid xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="grid content-start gap-[26px] rounded-t-3xl bg-paper bg-[linear-gradient(180deg,#FAF9F5_55%,transparent_100%),radial-gradient(rgba(11,12,14,.08)_1px,transparent_1.5px)] bg-[length:auto,14px_14px] px-[18px] py-[22px] sm:rounded-t-[32px] sm:p-8 md:grid-cols-2 md:gap-x-6 xl:grid-cols-1 xl:rounded-l-[32px] xl:rounded-tr-none">
+          <div className="grid grid-cols-1 content-start gap-[26px] rounded-t-3xl bg-paper bg-[linear-gradient(180deg,#FAF9F5_55%,transparent_100%),radial-gradient(rgba(11,12,14,.08)_1px,transparent_1.5px)] bg-[length:auto,14px_14px] px-[18px] py-[22px] sm:rounded-t-[32px] sm:p-8 md:grid-cols-2 md:gap-x-6 xl:grid-cols-1 xl:rounded-l-[32px] xl:rounded-tr-none">
             <div className="md:col-span-2 xl:col-span-1">
               <CarPicker
                 ownCar={myCar}

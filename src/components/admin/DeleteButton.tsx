@@ -89,7 +89,7 @@ export function DeleteButton({ action, label, consequence, className, variant = 
 
       <dialog
         ref={dialogRef}
-        className="dlg"
+        className="dlg dlg--confirm"
         aria-labelledby={titleId}
         data-lenis-prevent
         onClick={(event) => {
@@ -97,6 +97,9 @@ export function DeleteButton({ action, label, consequence, className, variant = 
           if (event.target === event.currentTarget && !isPending) close()
         }}
       >
+        <span className="dlg__icon dlg__icon--danger" aria-hidden="true">
+          <AdmIcon name="trash" />
+        </span>
         <h2 id={titleId}>
           {verb} {label}?
         </h2>

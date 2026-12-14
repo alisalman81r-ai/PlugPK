@@ -6,6 +6,7 @@ import { auditCar } from '@/lib/car-admin'
 import { getCarBySlugFromDb, listCars } from '@/lib/db/car-queries'
 
 import { CarDetailView } from '../cars-view'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * One car, editable: the fields, the photograph, what is outstanding, and
@@ -21,10 +22,11 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps) {
   const car = await getCarBySlugFromDb(params.slug)
-  return { title: { absolute: car ? `${car.fullName} · plugpk admin` : 'Car not found' } }
+  return { title: { absolute: car ? `${car.fullName} · plugpk Super Admin` : 'Car not found' } }
 }
 
 export default async function AdminCarDetailPage({ params }: PageProps) {
+  await requireAdminPage()
   const car = await getCarBySlugFromDb(params.slug, { raw: true }) // the editor saves the full published price
   if (!car) notFound()
 

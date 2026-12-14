@@ -33,30 +33,50 @@ export function ScrollProgress() {
   React.useEffect(() => {
     let frame = 0
     let hideTimer: number | undefined
+    let shown = false
+    // The page's height, measured when it changes size rather than read on
+    // every frame (reading scrollHeight per frame forced a layout each time).
+    let max = 0
+    const measure = () => {
+      max = document.documentElement.scrollHeight - window.innerHeight
+    }
 
     const draw = () => {
       frame = 0
-      const doc = document.documentElement
-      const max = doc.scrollHeight - window.innerHeight
       const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
       if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`
     }
 
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(draw)
-      setVisible(true)
+      // React hears about the line only when it shows or hides, not per event.
+      if (!shown) {
+        shown = true
+        setVisible(true)
+      }
       window.clearTimeout(hideTimer)
-      hideTimer = window.setTimeout(() => setVisible(false), HIDE_AFTER_MS)
+      hideTimer = window.setTimeout(() => {
+        shown = false
+        setVisible(false)
+      }, HIDE_AFTER_MS)
+    }
+    const onResize = () => {
+      measure()
+      draw()
     }
 
     // Set the length once without showing it, so the first scroll starts from
     // the right place rather than growing from zero.
+    measure()
     draw()
+    const sizes = new ResizeObserver(measure)
+    sizes.observe(document.body)
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', draw, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
     return () => {
+      sizes.disconnect()
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', draw)
+      window.removeEventListener('resize', onResize)
       window.clearTimeout(hideTimer)
       if (frame) window.cancelAnimationFrame(frame)
     }

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { signIn } from '@/lib/db/session-actions'
+import { normalizePhone } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 import { authHref } from './auth-links'
 import { ALINK, ActionButton, ArrowEnd, LABEL } from './form-ui'
@@ -36,15 +37,17 @@ export function LoginForm({ onSuccess, redirectTo = '/dashboard' }: LoginFormPro
   const [error, setError] = React.useState<string | null>(null)
   const [fieldError, setFieldError] = React.useState<string | null>(null)
   const [attempts, setAttempts] = React.useState(0)
-  const [unverified, setUnverified] = React.useState<{ sent: boolean; notice?: string } | null>(null)
+  const [unverified, setUnverified] = React.useState<{ sent: boolean; notice?: string; email?: string } | null>(null)
   const emailField = React.useRef<HTMLInputElement>(null)
   const passwordField = React.useRef<HTMLInputElement>(null)
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
 
-    if (!EMAIL_PATTERN.test(email.trim())) {
-      setFieldError('Enter a valid email address.')
+    // Either the email or the phone number on the account; the server works out which.
+    const typed = email.trim()
+    if (typed.includes('@') ? !EMAIL_PATTERN.test(typed) : !normalizePhone(typed).ok) {
+      setFieldError('Enter a valid email address or phone number.')
       // page-auth.js: a refused submit puts the cursor in the first bad field.
       emailField.current?.focus()
       return
@@ -98,18 +101,18 @@ export function LoginForm({ onSuccess, redirectTo = '/dashboard' }: LoginFormPro
     }
 
     if (result.unverified) {
-      setUnverified({ sent: result.emailSent === true, notice: result.message })
+      setUnverified({ sent: result.emailSent === true, notice: result.message, email: result.email })
       return
     }
 
-    setError(result.message ?? 'Incorrect email or password')
+    setError(result.message ?? 'Incorrect email, phone number or password')
     setAttempts((count) => count + 1)
   }
 
   if (unverified) {
     return (
       <VerifyEmailForm
-        email={email.trim().toLowerCase()}
+        email={unverified.email ?? email.trim().toLowerCase()}
         sent={unverified.sent}
         notice={unverified.notice}
         onBack={() => setUnverified(null)}
@@ -121,18 +124,19 @@ export function LoginForm({ onSuccess, redirectTo = '/dashboard' }: LoginFormPro
     <form onSubmit={handleSubmit} noValidate>
       <div className="mb-[18px]">
         <label htmlFor="login-email" className={LABEL}>
-          Email address
+          Email or phone number
         </label>
         <div className="relative">
           <Mail size={18} className={FIELD_ICON} aria-hidden="true" />
           <input
             ref={emailField}
             id="login-email"
-            type="email"
+            type="text"
+            inputMode="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-            autoComplete="email"
+            placeholder="you@example.com or 0300 1234567"
+            autoComplete="username"
             aria-invalid={error ? true : undefined}
             className={cn(FIELD_CLASS, error ? FIELD_ERROR : FIELD_OK)}
           />

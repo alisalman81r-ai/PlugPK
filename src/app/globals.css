@@ -4,12 +4,29 @@
 @tailwind utilities;
 
 /*
- * Fonts are self-hosted by next/font/local in src/app/layout.tsx, which defines
- * --font-sans, --font-display and --font-jetbrains on <html>. Do not redeclare them here:
- * :root and next/font's generated class have equal specificity, so a declaration
- * in this file would win on source order and shadow the real, hashed family
- * names — and the site would silently render in the fallback stack.
+ * Fonts are self-hosted by next/font/local (src/app/fonts.ts), which defines
+ * --font-poppins, --font-power-grotesk, --font-jetbrains, --font-plain-zero and
+ * --font-digits on <html>. Do not redeclare those here: :root and next/font's
+ * generated class have equal specificity, so a declaration in this file would
+ * win on source order and shadow the real, hashed family names.
+ *
+ * The type system, built from them:
+ *
+ *   --font-display  Power Grotesk — the main face: headings and titles
+ *   --font-sans     Poppins — content: body copy, labels, buttons, forms
+ *   --font-mono     JetBrains Mono — numbers (font-mono, and below)
+ *
+ * The first two put JetBrains Mono's digits in front (--font-digits covers 0–9
+ * only, --font-plain-zero the undotted 0), so every number on the site is set
+ * in JetBrains Mono, while letters keep Poppins or Power Grotesk. Every
+ * stylesheet that reads var(--font-sans) or var(--font-display) gets this too.
  */
+:root {
+  --font-sans: var(--font-plain-zero), var(--font-digits), var(--font-poppins), system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-plain-zero), var(--font-digits), var(--font-power-grotesk), var(--font-poppins), system-ui,
+    sans-serif;
+}
 
 :root {
   /*
@@ -84,39 +101,98 @@
   }
 
   /*
-   * Headings, in two tiers.
-   *
-   * Page and section titles (h1, h2) are set in Power Grotesk, the landing-v2
-   * display face, at its medium stroke weight. Smaller headings (h3-h6) stay in
-   * Poppins: most of them are dense UI labels — card titles in lists, form
-   * groups, table headers — where a display face at 15px reads as decoration.
-   * A card title that should be display opts in with font-display.
+   * Headings: Power Grotesk, the site's main face, at every level — page and
+   * section titles, card titles, form groups. It ships one weight (400), so a
+   * heading's weight comes from its medium stroke, never from font-weight:
+   * a `font-bold` on a heading would otherwise ask for a weight that does not
+   * exist. A heading that must stay in the content face opts out with
+   * `font-sans`.
    *
    * Only family, stroke and tracking are set. Size comes from the utilities on
    * each heading and from the display scale in tailwind.config.ts.
    */
   h1,
-  h2 {
-    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
     font-weight: 400;
     -webkit-text-stroke: var(--pg-medium) currentColor;
     letter-spacing: 0;
     text-wrap: balance;
   }
 
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-sans);
-    letter-spacing: -0.005em;
-    text-wrap: balance;
+  /*
+    The site navbar steps aside while a page's own sticky bar is out — the car
+    page's name-and-tabs bar sets html[data-subbar] — so only one bar covers the
+    top of the screen. Tailwind's translate utilities read these variables, so
+    the navbar keeps its -50% horizontal centring and only lifts.
+  */
+  /*
+    And while the footer is under it: the footer repeats every link the bar
+    has, and on a screen shorter than the footer its headings would otherwise
+    scroll up behind the translucent bar and its full-width progress line.
+    Navbar.tsx sets html[data-at-footer]; scrolling back up brings the bar back.
+  */
+  html[data-subbar] [data-site-nav],
+  html[data-at-footer] [data-site-nav] {
+    --tw-translate-y: calc(-100% - 24px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /*
+    The car catalogue loads the rest of its cars as you scroll; until the last
+    one is drawn the footer waits (CarsBrowser.tsx sets html[data-more-below]),
+    so the page ends on cars, and the footer reveals itself only at the real end.
+  */
+  /* :has() covers the first paint, before the page's script has run. */
+  html[data-more-below] [data-site-footer],
+  html:has([data-cars-more]) [data-site-footer] {
+    display: none;
+  }
+
+  /*
+    No hover while the page scrolls. On a trackpad the pointer stays put and
+    cards slide under it, each starting a 0.45s shadow and lift transition
+    that repaints every frame. Lenis sets lenis-scrolling for native and
+    smooth scrolls alike and clears it 400ms after a native scroll stops.
+    Measured on /community (4x CPU): slow frames 15% -> 10%.
+  */
+  html.lenis-scrolling body {
+    pointer-events: none;
+  }
+
+  /*
+    The footer reveal: sticky under <main> only near the end of the page
+    (FooterReveal sets data-footer-reveal). Sticky the whole time, it made the
+    browser composite all of <main> as one huge layer, which flickered on
+    MacBook screens while scrolling. Below 960x780 the footer may be taller
+    than the screen, so it never sticks there.
+  */
+  @media (min-width: 960px) and (min-height: 780px) {
+    [data-site-footer][data-footer-reveal] {
+      position: sticky;
+      bottom: 0;
+    }
   }
 
   /* A display-face class anywhere gets the medium stroke too. */
   .font-display {
     -webkit-text-stroke: var(--pg-medium) currentColor;
     font-weight: 400;
+  }
+
+  /*
+    A heading set in the content or number face (font-sans / font-mono, e.g.
+    the invoice's small mono labels) drops the stroke: it is Power Grotesk's
+    weight, and on Poppins or JetBrains it only smudges the letters. Its own
+    font-weight utilities apply again, since those faces have real weights.
+  */
+  :is(h1, h2, h3, h4, h5, h6):is(.font-sans, .font-mono) {
+    -webkit-text-stroke: 0;
   }
 
   ::selection {

@@ -6,7 +6,7 @@ import { BusinessDashboardLayout } from '@/components/business/BusinessDashboard
 import { ApplicationForm } from '@/components/business/application/ApplicationForm'
 import { portalListings, requireOwnerPortal } from '@/lib/db/business-queries'
 import { getApplication } from '@/lib/db/listing-application-queries'
-import { getListingFee, getListingPaymentAccounts } from '@/lib/db/listing-fee'
+import { getListingFee, getPaymentAccounts, isListingFeeRequired } from '@/lib/db/listing-fee'
 import { applicationProgress, idTypeFor, licenceKindLabel, maskCnic } from '@/lib/listing-application'
 
 /**
@@ -27,7 +27,7 @@ export default async function BusinessApplicationPage({
 }: {
   searchParams: { listing?: string | string[] }
 }) {
-  const portal = await requireOwnerPortal('/business/application', searchParams.listing)
+  const portal = await requireOwnerPortal('/business/application', searchParams.listing, 'application')
   const { listing } = portal
   const application = await getApplication(listing.id)
 
@@ -42,7 +42,7 @@ export default async function BusinessApplicationPage({
           businessId={listing.id}
           listingStatus={listing.status}
           idType={idTypeFor(listing.businessType)}
-          progress={applicationProgress(application, listing.businessType)}
+          progress={applicationProgress(application, listing.businessType, isListingFeeRequired())}
           identitySummary={
             application.idType === 'cnic' && application.idNumber
               ? `CNIC ${maskCnic(application.idNumber)}`
@@ -53,7 +53,8 @@ export default async function BusinessApplicationPage({
           onFile={application.documents}
           payment={application.paymentRecords[0] ?? null}
           fee={getListingFee()}
-          accounts={getListingPaymentAccounts()}
+          accounts={getPaymentAccounts()}
+          feeRequired={isListingFeeRequired()}
         />
       ) : (
         <section className="card narrow">

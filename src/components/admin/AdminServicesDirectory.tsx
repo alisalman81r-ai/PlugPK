@@ -7,6 +7,7 @@ import * as React from 'react'
 import { DeleteButton } from '@/components/admin/DeleteButton'
 import { SERVICE_CATEGORY_META } from '@/lib/constants'
 import type { AdminServiceListRow } from '@/lib/db/admin-queries'
+import { isVerificationCurrent } from '@/lib/station-verification'
 import { cn } from '@/lib/utils'
 
 import { AdminSearch } from './AdminSearch'
@@ -150,9 +151,15 @@ export function AdminServicesDirectory({
                         <div className={cn(SNAME, 'whitespace-normal')}>
                           {row.name}
                           {row.isVerified ? (
-                            <span title="Verified" className="inline-grid text-[#12804a]">
-                              <Ico name="shield" label="Verified" className="h-[17px] w-[17px]" />
-                            </span>
+                            isVerificationCurrent(row) ? (
+                              <span title="Verified" className="inline-grid text-[#12804a]">
+                                <Ico name="shield" label="Verified" className="h-[17px] w-[17px]" />
+                              </span>
+                            ) : (
+                              <span title="Verified, but the 6 months have run out: re-check due" className="inline-grid text-[#b07800]">
+                                <Ico name="clock" label="Re-check due" className="h-[17px] w-[17px]" />
+                              </span>
+                            )
                           ) : null}
                         </div>
                         <div className={SSUB}>{row.slug}</div>

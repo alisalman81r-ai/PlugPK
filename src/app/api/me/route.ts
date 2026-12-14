@@ -38,10 +38,12 @@ export async function GET() {
   const [hasBusiness, car] = profile
     ? await Promise.all([
         // A charger listing or a service listing: either opens the business portal.
+        // An operator on someone else's team gets the portal too.
         Promise.all([
           prisma.business.count({ where: { userId: profile.id } }),
           prisma.eVService.count({ where: { userId: profile.id } }),
-        ]).then(([chargers, services]) => chargers + services > 0),
+          prisma.businessTeamMember.count({ where: { userId: profile.id, status: 'active' } }),
+        ]).then(([chargers, services, seats]) => chargers + services + seats > 0),
         // The primary car from the garage: every car tool on the site starts
         // with it, so a driver picks their car once, on their dashboard.
         getPrimaryCatalogueCar(profile.id).catch(() => null),

@@ -4,7 +4,7 @@ import 'server-only'
 import type { EVService, ServiceCategory } from '@/lib/types'
 
 import { prisma } from './client'
-import { toService } from './serialize'
+import { toPublicService } from './serialize'
 
 /**
  * Reads for the public services directory that the shared queries module does
@@ -21,5 +21,5 @@ export async function getServicesByCategory(category: ServiceCategory): Promise<
     where: { status: 'approved', category },
     orderBy: { name: 'asc' },
   })
-  return rows.map(toService)
+  return rows.map(toPublicService)
 }

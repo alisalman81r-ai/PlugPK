@@ -23,7 +23,7 @@ export interface ReleaseResult {
   message?: string
 }
 
-const DENIED: ReleaseResult = { ok: false, message: 'Your admin session has expired. Sign in again and retry.' }
+const DENIED: ReleaseResult = { ok: false, message: 'Your Super Admin session has expired. Sign in again and retry.' }
 const PATH = '/admin/app/releases'
 
 async function actor(): Promise<AdminActor | null> {

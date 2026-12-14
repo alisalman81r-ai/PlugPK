@@ -34,5 +34,6 @@
   // reattaching to a corpse. Cost: terminals close on reload rather than
   // being restored. If you would rather keep restore, delete this line and
   // use "terminal.integrated.persistentSessionReviveProcess": "never".
-  "terminal.integrated.enablePersistentSessions": false
+  "terminal.integrated.enablePersistentSessions": false,
+  "git.ignoreLimitWarning": true
 }

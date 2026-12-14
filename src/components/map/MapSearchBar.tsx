@@ -30,6 +30,11 @@ export interface MapSearchBarProps {
    * desktop band), whose listbox ids would otherwise collide.
    */
   idPrefix?: string
+  /**
+   * hero: the tall pill with a volt glow; bar: a 48px white field;
+   * glass: the same field in the map panel's black glass.
+   */
+  variant?: 'hero' | 'bar' | 'glass'
 }
 
 const MAX_SUGGESTIONS = 6
@@ -54,6 +59,7 @@ export function MapSearchBar({
   onSubmit,
   stations,
   idPrefix = 'map-search',
+  variant = 'hero',
 }: MapSearchBarProps) {
   const LISTBOX_ID = `${idPrefix}-suggestions`
   const optionId = (index: number) => `${LISTBOX_ID}-option-${index}`
@@ -147,17 +153,25 @@ export function MapSearchBar({
     }
   }
 
+  const dark = variant === 'glass'
+
   return (
     <div ref={containerRef} className={cn('relative w-full', className)}>
       <div
         className={cn(
-          // The landing-v2 .psearch: a white pill with a volt glow beneath it.
-          'flex h-[58px] items-center gap-2 rounded-full bg-white pl-[18px] pr-[7px] text-left transition-shadow duration-200 sm:h-16 sm:pl-5',
-          'shadow-[0_24px_60px_-24px_rgba(212,255,58,.35)]',
-          'focus-within:shadow-[0_0_0_4px_rgba(212,255,58,.35),0_24px_60px_-24px_rgba(212,255,58,.35)]',
+          dark
+            ? 'flex h-12 items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] pl-4 pr-1 text-left [transition:border-color_.2s,background-color_.2s,box-shadow_.2s] hover:border-white/20 focus-within:border-volt/60 focus-within:bg-white/[0.09] focus-within:shadow-[0_0_0_3px_rgba(212,255,58,.16)]'
+            : variant === 'bar'
+            ? 'flex h-12 items-center gap-2 rounded-full border border-ink/10 bg-white pl-4 pr-1 text-left shadow-e1 transition-shadow duration-200 focus-within:border-ink/30 focus-within:shadow-[0_0_0_3px_rgba(212,255,58,.45)]'
+            : [
+                // The landing-v2 .psearch: a white pill with a volt glow beneath it.
+                'flex h-[58px] items-center gap-2 rounded-full bg-white pl-[18px] pr-[7px] text-left transition-shadow duration-200 sm:h-16 sm:pl-5',
+                'shadow-[0_24px_60px_-24px_rgba(212,255,58,.35)]',
+                'focus-within:shadow-[0_0_0_4px_rgba(212,255,58,.35),0_24px_60px_-24px_rgba(212,255,58,.35)]',
+              ],
         )}
       >
-        <Search size={20} className="mr-1 shrink-0 text-[#8a8e95]" aria-hidden="true" />
+        <Search size={20} className={cn('mr-1 shrink-0', dark ? 'text-white/45' : 'text-[#8a8e95]')} aria-hidden="true" />
 
         <input
           type="text"
@@ -172,19 +186,25 @@ export function MapSearchBar({
           aria-controls={LISTBOX_ID}
           aria-autocomplete="list"
           aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
-          className="h-full min-w-0 flex-1 border-none bg-transparent text-base text-ink outline-none placeholder:text-[#8a8e95]"
+          className={cn(
+            'h-full min-w-0 flex-1 border-none bg-transparent text-base outline-none',
+            dark ? 'text-white placeholder:text-white/40' : 'text-ink placeholder:text-[#8a8e95]',
+          )}
         />
 
         {value.length > 0 ? (
           <>
-            <span className="shrink-0 rounded-full bg-chalk px-2.5 py-1 font-mono text-[11px] font-semibold text-muted">
+            <span className={cn('shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold', dark ? 'bg-volt/15 text-volt' : 'bg-chalk text-muted')}>
               {resultCount} found
             </span>
             <button
               type="button"
               onClick={onClear}
               aria-label="Clear search"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted [transition:background-color_.25s,color_.25s] hover:bg-chalk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              className={cn(
+                'grid h-11 w-11 shrink-0 place-items-center rounded-full [transition:background-color_.25s,color_.25s] focus-visible:outline-none focus-visible:ring-2',
+                dark ? 'text-white/60 hover:bg-white/10 hover:text-white focus-visible:ring-volt' : 'text-muted hover:bg-chalk hover:text-ink focus-visible:ring-ink',
+              )}
             >
               <X size={18} />
             </button>
@@ -206,10 +226,13 @@ export function MapSearchBar({
           id={LISTBOX_ID}
           role="listbox"
           aria-label="Station suggestions"
-          className="absolute inset-x-0 top-full z-50 mt-2 max-h-[320px] overflow-y-auto rounded-[22px] border border-ink/10 bg-white p-1.5 text-left shadow-e4"
+          className={cn(
+            'absolute inset-x-0 top-full z-50 mt-2 max-h-[320px] overflow-y-auto rounded-[22px] border p-1.5 text-left shadow-e4',
+            dark ? 'border-white/10 bg-[#15171A] [scrollbar-color:rgba(255,255,255,.16)_transparent] [scrollbar-width:thin]' : 'border-ink/10 bg-white',
+          )}
         >
           {suggestions.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-muted">
+            <p className={cn('px-4 py-8 text-center text-sm', dark ? 'text-white/50' : 'text-muted')}>
               Nothing matches &ldquo;{query}&rdquo;
             </p>
           ) : (
@@ -229,10 +252,10 @@ export function MapSearchBar({
                   onMouseEnter={() => setActiveIndex(index)}
                   className={cn(
                     'flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors duration-100',
-                    isActive ? 'bg-chalk' : 'hover:bg-paper',
+                    dark ? (isActive ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]') : isActive ? 'bg-chalk' : 'hover:bg-paper',
                   )}
                 >
-                  <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-stone">
+                  <span className={cn('relative block h-11 w-11 shrink-0 overflow-hidden rounded-xl', dark ? 'bg-white/[0.06]' : 'bg-stone')}>
                     <PhotoFrame
                       src={station.coverPhoto}
                       alt=""
@@ -241,17 +264,17 @@ export function MapSearchBar({
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">
+                    <span className={cn('block truncate text-sm font-semibold', dark ? 'text-white' : 'text-ink')}>
                       {before}
-                      {match ? <mark className="rounded-[4px] bg-volt-tint px-0.5 text-ink">{match}</mark> : null}
+                      {match ? <mark className={cn('rounded-[4px] px-0.5', dark ? 'bg-volt/25 text-volt' : 'bg-volt-tint text-ink')}>{match}</mark> : null}
                       {after}
                     </span>
                     <span className="mt-0.5 flex items-center gap-2">
-                      <span className="truncate text-xs text-muted">
+                      <span className={cn('truncate text-xs', dark ? 'text-white/50' : 'text-muted')}>
                         {station.address.area}, {station.address.city}
                       </span>
                       {maxPower > 0 ? (
-                        <span className="shrink-0 font-mono text-xs text-muted">
+                        <span className={cn('shrink-0 font-mono text-xs', dark ? 'text-volt/80' : 'text-muted')}>
                           {maxPower} kW
                         </span>
                       ) : null}

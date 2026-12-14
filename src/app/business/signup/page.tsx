@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { BusinessSignUpForm } from '@/components/business/BusinessSignUpForm'
-import { getListingFee, getListingPaymentAccounts } from '@/lib/db/listing-fee'
+import { getListingFee, getPaymentAccounts, isListingFeeRequired } from '@/lib/db/listing-fee'
 import { getCurrentProfile } from '@/lib/db/session-actions'
 import { formatPkr } from '@/lib/listing-application'
 import {
@@ -51,7 +51,7 @@ function whatYouNeed(fee: number) {
     {
       icon: ShieldCheck,
       title: 'Proof of who you are',
-      body: 'Your CNIC for a home charger, or a business licence or registration for anything else.',
+      body: 'The owner’s CNIC number and a phone number the review team can call.',
     },
     {
       icon: Camera,
@@ -66,7 +66,7 @@ function whatYouNeed(fee: number) {
     {
       icon: BadgeCheck,
       title: 'A person checks it',
-      body: 'Nothing goes on the map until the payment, documents and photos are reviewed.',
+      body: 'Nothing goes on the map until the payment, details and photos are reviewed.',
     },
   ]
 }
@@ -172,7 +172,8 @@ export default async function BusinessSignUpPage() {
         <BusinessSignUpForm
           account={{ name: profile.name, email: profile.email, phone: null }}
           fee={fee}
-          accounts={getListingPaymentAccounts()}
+          accounts={getPaymentAccounts()}
+          feeRequired={isListingFeeRequired()}
         />
       </div>
     </StandaloneShell>

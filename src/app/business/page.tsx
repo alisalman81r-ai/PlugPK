@@ -31,7 +31,7 @@ const SIDES = [
   {
     icon: Zap,
     title: 'List a charger',
-    body: 'Hotels, restaurants, offices and homes with EV chargers. Drivers find you on the map, and you can take bookings.',
+    body: 'Hotels, restaurants, offices and homes with EV chargers. Drivers find you on the map.',
     href: '/business/signup',
     cta: 'List your charger',
   },

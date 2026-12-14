@@ -4,9 +4,11 @@ import Link from 'next/link'
 
 import { AuthHeader } from '@/components/auth/AuthHeader'
 import { LoginForm } from '@/components/auth/LoginForm'
+import { ProviderButtons } from '@/components/auth/ProviderButtons'
 import { ArrowLeft, Building2 } from '@/components/ui/icons'
 import { ABACK } from '@/components/auth/form-ui'
-import { BtnArrow, btnClass } from '@/components/v2/ui'
+import { btnClass } from '@/components/v2/ui'
+import { enabledProviders } from '@/lib/oauth/providers'
 import { safeRedirect } from '@/lib/safe-redirect'
 
 export const metadata: Metadata = {
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 }
 
 interface PageProps {
-  searchParams: { redirect?: string; mode?: string }
+  searchParams: { redirect?: string; mode?: string; auth_error?: string; auth_provider?: string }
 }
 
 /**
@@ -24,11 +26,9 @@ interface PageProps {
  * heading for the business form had to find their way back by hand.
  */
 /*
-  Email and password is the only way in. There is no OAuth client behind the
-  site, so no "Continue with Google" button is offered: one that did nothing
-  would be a dead end that looks like the fast path. Adding social sign-in is
-  a server-side job first (a provider, a callback route, account linking);
-  the button is the last step, not the first.
+  Ways in: email and password, plus Google and Apple when each is configured
+  on this deployment (enabledProviders). A button only appears when its way in works — one
+  that did nothing would be a dead end that looks like the fast path.
 */
 /*
   ── Two doors, one account ──────────────────────────────────────────
@@ -37,14 +37,23 @@ interface PageProps {
   charger or an EV service — reach business sign-in through "Become a partner"
   at the foot of the card (or any business page, which sends ?redirect=
   /business/...). It is the same account and the same password; business mode
-  only changes where sign-in lands: the business portal, which sends an
-  account with no listing yet to the listing form.
+  only changes where sign-in lands: /business, which asks an account with no
+  listing yet whether to list a charger or a service, and opens the portal for
+  one that has a listing.
 */
 export default function LoginPage({ searchParams }: PageProps) {
   // '' when no (or no safe) redirect was asked for, so each mode picks its own landing.
   const asked = safeRedirect(searchParams.redirect, '')
   const isBusiness = searchParams.mode === 'business' || asked.startsWith('/business')
-  const redirectTo = asked || (isBusiness ? '/business/dashboard' : '/dashboard')
+  // Business mode lands on /business: a new partner is asked there whether to
+  // list a charger or a service, and an existing one goes straight on to their
+  // portal. Creating an account from here carries the same landing.
+  const redirectTo = asked || (isBusiness ? '/business' : '/dashboard')
+  const otherWays = {
+    providers: enabledProviders(),
+    redirectTo,
+    error: { code: searchParams.auth_error ?? null, provider: searchParams.auth_provider ?? null },
+  }
 
   if (isBusiness) {
     return (
@@ -54,23 +63,13 @@ export default function LoginPage({ searchParams }: PageProps) {
           title="Sign in to your business."
           subtitle="For partners who list a charger or an EV service on plugpk."
         />
-        <LoginForm redirectTo={redirectTo} />
+        {/* No separate "New partner?" box: signing in or creating an account
+            here lands on /business, which asks a new partner what to list. */}
+        <ProviderButtons {...otherWays}>
+          <LoginForm redirectTo={redirectTo} />
+        </ProviderButtons>
 
-        <div className="mt-[26px] rounded-[18px] border border-ink/10 bg-chalk p-[22px]">
-          <p className="m-0 flex items-center gap-3 font-display text-[22px] leading-none text-ink">
-            <Building2 size={28} className="shrink-0" aria-hidden="true" />
-            New partner?
-          </p>
-          <p className="mb-4 mt-3 text-sm leading-[1.55] text-muted">
-            List your charging station or EV service. We review every listing before it goes live.
-          </p>
-          <Link href="/business/signup" className={btnClass('ink', 'sm')}>
-            List your business
-            <BtnArrow />
-          </Link>
-        </div>
-
-        <Link href="/login" className={`${ABACK} mt-3.5`}>
+        <Link href="/login" className={`${ABACK} mt-[26px]`}>
           <ArrowLeft size={16} aria-hidden="true" />
           Driver sign in
         </Link>
@@ -81,7 +80,9 @@ export default function LoginPage({ searchParams }: PageProps) {
   return (
     <>
       <AuthHeader eyebrow="Sign in" title="Welcome back." subtitle="Sign in to your plugpk account" />
-      <LoginForm redirectTo={redirectTo} />
+      <ProviderButtons {...otherWays}>
+        <LoginForm redirectTo={redirectTo} />
+      </ProviderButtons>
 
       <div className="mt-[26px] flex flex-wrap items-center justify-between gap-3.5 rounded-[18px] border border-ink/10 bg-chalk py-3.5 pl-5 pr-3.5 max-[520px]:p-3.5">
         <span className="text-sm text-muted">Own a charger or an EV service?</span>

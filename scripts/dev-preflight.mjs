@@ -64,16 +64,18 @@ function portInUse(port, host = '127.0.0.1', timeout = 1500) {
   })
 }
 
-/** DATABASE_URL from the environment, falling back to a literal in .env. */
-function readDatabaseUrl() {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL
+/** A variable from the environment, falling back to a literal in .env. */
+function readEnvVar(name) {
+  if (process.env[name]) return process.env[name]
   if (!existsSync('.env')) return null
   const line = readFileSync('.env', 'utf8')
     .split(/\r?\n/)
-    .find((l) => l.trimStart().startsWith('DATABASE_URL='))
+    .find((l) => l.trimStart().startsWith(`${name}=`))
   if (!line) return null
   return line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '')
 }
+
+const readDatabaseUrl = () => readEnvVar('DATABASE_URL')
 
 // ── 1. Port ───────────────────────────────────────────────────────────
 
@@ -142,7 +144,9 @@ if (!/^postgres(ql)?:\/\//.test(url)) {
   server stops and the next `npm run dev` finds it already up. A restart of
   the machine stops it; the next `npm run dev` starts it again.
 */
-const LOCAL_DB_PORT = 55432
+// Overridable (LOCAL_DB_PORT in .env) so two copies of the project can each run
+// their own database; scripts/local-postgres.mjs reads the same variable.
+const LOCAL_DB_PORT = Number(readEnvVar('LOCAL_DB_PORT') || 55432)
 const LOCAL_DB_LOG = join('.localdb', 'server.log')
 
 async function startLocalDatabase(host, port) {

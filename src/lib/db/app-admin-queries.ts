@@ -19,7 +19,7 @@ const FROM_APP = { source: 'app' } as const
 export const APP_EVENT_KINDS = {
   all: { label: 'All', types: null },
   accounts: { label: 'Accounts', types: ['account.signup', 'account.signin', 'account.signout', 'account.verify', 'account.reset', 'profile.photo', 'profile.photoRemove'] },
-  partners: { label: 'Partners & listings', types: ['meeting.request', 'business.register', 'service.apply'] },
+  partners: { label: 'Partners & listings', types: ['meeting.request', 'business.register', 'business.payment', 'service.apply'] },
   community: { label: 'Community', types: ['post.create', 'comment.create', 'post.like', 'post.unlike', 'club.join', 'club.leave'] },
   reviews: { label: 'Reviews', types: ['review.create'] },
   saved: { label: 'Saved & garage', types: ['station.save', 'station.unsave', 'garage.update', 'route.save', 'route.remove'] },
@@ -86,7 +86,8 @@ export async function getAppDashboard(range: AppRange) {
     prisma.user.count({ where: { lastAppActiveAt: { gte: new Date(now - 7 * DAY_MS) } } }),
     prisma.user.count({ where: { lastAppActiveAt: { gte: new Date(now - 30 * DAY_MS) } } }),
     prisma.user.count({ where: { signupSource: 'app', createdAt: { gte: since } } }),
-    prisma.user.count({ where: { signupSource: { not: 'app' }, createdAt: { gte: since } } }),
+    // Sign-ups only: an account an admin added ('admin') is not one.
+    prisma.user.count({ where: { signupSource: 'web', createdAt: { gte: since } } }),
     prisma.appEvent.count({ where: { ...FROM_APP, createdAt: { gte: since } } }),
     prisma.appEvent.count({ where: { ...FROM_APP, createdAt: { gte: before, lt: since } } }),
     // createdAt is stored as UTC; the day boundaries are Pakistan's.

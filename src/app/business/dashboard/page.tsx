@@ -20,10 +20,14 @@ import { BusinessDashboardLayout } from '@/components/business/BusinessDashboard
 import { ChargerStatusBoard } from '@/components/business/host/ChargerStatusBoard'
 import { listingHref } from '@/components/business/listing-state'
 import { chargerLabel } from '@/lib/charger-host'
+import { NOT_REPORTED } from '@/lib/charger-status'
 import type { PhotoStatus } from '@/lib/db/business-listing'
 import { portalListings, requireOwnerPortal } from '@/lib/db/business-queries'
 import { getApplications } from '@/lib/db/listing-application-queries'
+import { hostChargerLive } from '@/lib/db/live-status'
+import { isListingFeeRequired } from '@/lib/db/listing-fee'
 import { applicationProgress, type StepState } from '@/lib/listing-application'
+import { can, needLabel } from '@/lib/team-permissions'
 import { formatRelativeTime, cn } from '@/lib/utils'
 import { safeHref } from '@/lib/validate'
 
@@ -46,7 +50,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Your listings' }
 
 /** The address already used for every other written enquiry on the site. */
-const SUPPORT = 'hello@plug.pk'
+const SUPPORT = 'support@qubitdynamics.ai'
 
 const STATUS = {
   pending: {
@@ -95,13 +99,21 @@ function photoState(photo: string | undefined, status: PhotoStatus | undefined) 
 export default async function BusinessDashboardPage({
   searchParams,
 }: {
-  searchParams: { listing?: string | string[] }
+  searchParams: { listing?: string | string[]; denied?: string | string[] }
 }) {
   // Gated on the server. A client-side check would render the page first and
   // hide it after, which is not a gate.
   const portal = await requireOwnerPortal('/business/dashboard', searchParams.listing)
-  const { user, listings, listing: selected } = portal
-  const applications = await getApplications(listings.map((item) => item.id))
+  const { user, listings, listing: selected, access, accessById } = portal
+  // The application and its payment are the owner's business, not an operator's.
+  const owned = listings.filter((item) => accessById[item.id]?.role === 'owner')
+  const [applications, chargerLive] = await Promise.all([
+    getApplications(owned.map((item) => item.id)),
+    hostChargerLive({ kind: 'business', businessId: selected.id, chargers: selected.chargers }),
+  ])
+  const operating = access.role === 'operator'
+  const deniedKey = Array.isArray(searchParams.denied) ? searchParams.denied[0] : searchParams.denied
+  const denied = deniedKey ? needLabel(deniedKey) : null
 
   // The chosen listing first, then the rest in their usual order.
   const ordered = [selected, ...listings.filter((item) => item.id !== selected.id)]
@@ -112,7 +124,20 @@ export default async function BusinessDashboardPage({
   const many = listings.length > 1
 
   return (
-    <BusinessDashboardLayout title="Your listings" subtitle={user.email} {...portalListings(portal)}>
+    <BusinessDashboardLayout
+      title={operating ? 'Stations you operate' : 'Your listings'}
+      subtitle={operating ? `For ${access.ownerName || 'the owner'} · ${user.email}` : user.email}
+      {...portalListings(portal)}
+    >
+      {denied ? (
+        <p role="note" className="note note--bad">
+          <ShieldCheck aria-hidden="true" />
+          <span>
+            <b>You don&rsquo;t have access to {denied} on this station.</b>
+            {operating ? ` Ask ${access.ownerName || 'the owner'} to give it to you under Team.` : ''}
+          </span>
+        </p>
+      ) : null}
       {/* Four figures, every one counted from the owner's own rows. */}
       <div className="biz-kpis">
         <BizKpi
@@ -151,12 +176,12 @@ export default async function BusinessDashboardPage({
 
       {/* The thing a host does most, first: say which chargers are working
           today. One tap per charger; drivers see it on the listing. */}
-      {selected.chargers.length > 0 ? (
+      {selected.chargers.length > 0 && can(access, 'availability') ? (
         <section aria-labelledby="charger-status" className="card">
           <div className="chead">
             <div className="min-w-0">
-              <h2 id="charger-status">Charger status today</h2>
-              <p>{many ? `${selected.businessName} · ` : ''}Drivers see this on your listing</p>
+              <h2 id="charger-status">Charger status now</h2>
+              <p>{many ? `${selected.businessName} · ` : ''}Available, occupied, reserved, offline or out of service — drivers see it on your listing and the map</p>
             </div>
             <span className="live" style={{ marginTop: 0 }}>
               <span className="pulse" aria-hidden="true" />
@@ -165,14 +190,21 @@ export default async function BusinessDashboardPage({
           </div>
           <div className="cbody">
             <ChargerStatusBoard
-              businessId={selected.id}
-              chargers={selected.chargers.map((charger, index) => ({
-                // The same positional id the server gives a charger saved before ids existed.
-                id: charger.id ?? `c-legacy-${index}`,
-                label: chargerLabel(charger, index),
-                condition: charger.condition ?? null,
-                conditionAt: charger.conditionAt ?? null,
-              }))}
+              target={{ kind: 'business', businessId: selected.id }}
+              faultsHref={listingHref('/business/faults', selected.id, listings.length)}
+              chargers={selected.chargers.map((charger, index) => {
+                const row = chargerLive[index]
+                return {
+                  // The same positional id the server gives a charger saved before ids existed.
+                  id: charger.id ?? `c-legacy-${index}`,
+                  label: chargerLabel(charger, index),
+                  reported: row?.reported ?? null,
+                  reportedAt: row?.reportedAt ?? null,
+                  live: row?.live ?? NOT_REPORTED,
+                  ports: Math.max(1, charger.ports || 1),
+                  free: row?.free ?? null,
+                }
+              })}
             />
           </div>
         </section>
@@ -187,8 +219,9 @@ export default async function BusinessDashboardPage({
           (charger) =>
             charger.photoStatus === 'needs-better-photo' || charger.portPhotoStatus === 'needs-better-photo',
         )
-        const application = applications.get(business.id)
-        const progress = application ? applicationProgress(application, business.businessType) : null
+        const mine = accessById[business.id]
+        const application = mine?.role === 'owner' ? applications.get(business.id) : undefined
+        const progress = application ? applicationProgress(application, business.businessType, isListingFeeRequired()) : null
         const waitingOnOwner = business.status === 'pending' && progress?.needsOwner
         const chip = waitingOnOwner ? { label: 'Action needed', pill: 'pill--warn', Icon: AlertTriangle } : state
         const ownerTurn = progress?.needsOwner && business.status !== 'approved'
@@ -360,14 +393,18 @@ export default async function BusinessDashboardPage({
             </div>
 
             <div className="cfoot">
-              <Link href={manage('/business/profile')} className="btn btn--ink btn--sm">
-                <AdmIcon name="pen" />
-                Edit details
-              </Link>
-              <Link href={manage('/business/chargers')} className="btn btn--line btn--sm">
-                <AdmIcon name="bolt" />
-                Manage chargers
-              </Link>
+              {mine && can(mine, 'station') ? (
+                <Link href={manage('/business/profile')} className="btn btn--ink btn--sm">
+                  <AdmIcon name="pen" />
+                  Edit details
+                </Link>
+              ) : null}
+              {mine && can(mine, 'chargers') ? (
+                <Link href={manage('/business/chargers')} className="btn btn--line btn--sm">
+                  <AdmIcon name="bolt" />
+                  Manage chargers
+                </Link>
+              ) : null}
               <span className="cfoot__meta">
                 Submitted {formatRelativeTime(business.createdAt)}
                 {business.reviewedAt && business.status !== 'pending'

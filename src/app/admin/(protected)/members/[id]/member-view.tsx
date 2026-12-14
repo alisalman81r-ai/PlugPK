@@ -61,6 +61,14 @@ export function MemberView({
               <Ico n="mail" />
               Email
             </a>
+            <Link href={`/admin/businesses/new?owner=${member.id}`} className={k('btn', 'btn--line')}>
+              <Ico n="plus" />
+              Add charger listing
+            </Link>
+            <Link href={`/admin/services/new?owner=${member.id}`} className={k('btn', 'btn--line')}>
+              <Ico n="plus" />
+              Add service listing
+            </Link>
             <Link href="/admin/members" className={k('btn', 'btn--line')}>
               <Ico n="users" />
               All members

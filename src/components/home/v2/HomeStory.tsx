@@ -13,7 +13,8 @@ import { BoltFill, NavArrow, Phone, PhoneTabs, SearchGlyph, StatusBar } from './
 import { M2_PATH, PK_CITIES, PK_PATH } from './pk-geo'
 
 /* ═══ 2. Statement ═══════════════════════════════════════════════════════
-   main.js STATEMENT: pinned for 220% of a screen. The words charge up while
+   main.js STATEMENT: pinned for 110% of a screen (about two scrolls; it was
+   220%, which took three to four). The words charge up while
    the photo waits below as a small window; then the window opens to full
    bleed and the type flips to white just before the photo reaches it. The
    window is a full-size layer scaled down with the image counter-scaled, so
@@ -52,7 +53,7 @@ export function Statement() {
         scrollTrigger: {
           trigger: sec,
           start: 'top top',
-          end: '+=220%',
+          end: '+=110%',
           scrub: true,
           pin: sec.querySelector('.statement__pin'),
           onUpdate: (s) => {
@@ -400,13 +401,16 @@ export function HowItWorks({
                 >
                   <p className="mb-[3px] flex justify-between">
                     <b className="truncate text-[11.5px]">{r.name}</b>
-                    <span className="shrink-0 text-[10px] text-white/65">
-                      {r.ports} {r.ports === 1 ? 'port' : 'ports'}
-                    </span>
+                    {/* 0 ports or 0 kW: not published, so not shown. */}
+                    {r.ports > 0 ? (
+                      <span className="shrink-0 text-[10px] text-white/65">
+                        {r.ports} {r.ports === 1 ? 'port' : 'ports'}
+                      </span>
+                    ) : null}
                   </p>
                   <small className="flex items-center gap-1 text-[9.5px] text-white/60">
                     <BoltFill className="h-2.5 w-2.5 text-volt" />
-                    {r.area} · {Math.round(r.maxPowerKw)} kW
+                    {[r.area, r.maxPowerKw > 0 ? `${Math.round(r.maxPowerKw)} kW` : null].filter(Boolean).join(' · ')}
                   </small>
                   <div className="mt-2 flex gap-[5px]">
                     {r.connectors.slice(0, 2).map((c) => (
@@ -425,7 +429,15 @@ export function HowItWorks({
               <p className="mb-1 text-[15px] font-bold">{first?.name}</p>
               <small className="flex items-center gap-1 text-[9.5px] text-white/60">
                 <BoltFill className="h-2.5 w-2.5 text-volt" />
-                {first ? `${first.area} · ${Math.round(first.maxPowerKw)} kW · ${first.ports} ports` : null}
+                {first
+                  ? [
+                      first.area,
+                      first.maxPowerKw > 0 ? `${Math.round(first.maxPowerKw)} kW` : null,
+                      first.ports > 0 ? `${first.ports} ${first.ports === 1 ? 'port' : 'ports'}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : null}
               </small>
               <div className="mt-2 flex gap-[5px]">
                 {(first?.connectors ?? []).slice(0, 2).map((c) => (
@@ -462,7 +474,8 @@ export function HowItWorks({
 
 /* ═══ 4. Route planner ═══════════════════════════════════════════════════
    main.js ROUTE PLANNER: the country, then the M-2 corridor, then drive it.
-   On a desktop the section pins for 3.2 screens and the scroll drives the
+   On a desktop the section pins for 1.1 screens (about two scrolls, matching
+   the statement; it was 3.2) and the scroll drives the
    trip timeline (scrub 1): the map zooms from Pakistan to the corridor, the
    car rides the motorway, the battery drains, charges twice and arrives,
    and the card's timeline and state follow the playhead. On a phone the
@@ -485,11 +498,35 @@ export function RouteBand() {
     const rRoute = sec.querySelector<SVGPathElement>('.rmap__route')!
     const rGhost = sec.querySelector<SVGPathElement>('.rmap__ghost')!
     const RL = rRoute.getTotalLength()
+    /*
+      The route sampled once into a table, and read from it on every frame.
+      getPointAtLength walks the whole path each call; on the scrubbed
+      timeline that was one walk per frame, and profiling a phone (CPU slowed
+      4x) put 1.25s of a home-page scroll in it. 1000 samples along a route
+      this size are well under a pixel apart, and the car is placed by
+      interpolating between two of them, so the line it follows is the same.
+    */
+    const SAMPLES = 1000
+    const table = new Float32Array((SAMPLES + 1) * 2)
+    for (let i = 0; i <= SAMPLES; i++) {
+      const p = rRoute.getPointAtLength((RL * i) / SAMPLES)
+      table[i * 2] = p.x
+      table[i * 2 + 1] = p.y
+    }
+    const pointAt = (t: number) => {
+      const f = Math.min(1, Math.max(0, t)) * SAMPLES
+      const i = Math.min(SAMPLES - 1, Math.floor(f))
+      const k = f - i
+      return {
+        x: table[i * 2]! + (table[i * 2 + 2]! - table[i * 2]!) * k,
+        y: table[i * 2 + 1]! + (table[i * 2 + 3]! - table[i * 2 + 1]!) * k,
+      }
+    }
     const nearestFraction = (pt: [number, number]) => {
       let best = 0
       let bd = Infinity
       for (let i = 0; i <= 400; i++) {
-        const p = rRoute.getPointAtLength((RL * i) / 400)
+        const p = pointAt(i / 400)
         const d = (p.x - pt[0]) ** 2 + (p.y - pt[1]) ** 2
         if (d < bd) {
           bd = d
@@ -508,19 +545,37 @@ export function RouteBand() {
     const f1 = nearestFraction(PK_CITIES['Bhera']!)
     const f2 = nearestFraction(PK_CITIES['Pindi Bhattian']!)
     const stopNodes = [...sec.querySelectorAll<SVGGElement>('.rmap__stop')].map((g, i) => {
-      const p = rRoute.getPointAtLength(RL * (i === 0 ? f1 : f2))
+      const p = pointAt(i === 0 ? f1 : f2)
       return { g, x: p.x, y: p.y }
     })
     const car = sec.querySelector<SVGGElement>('.rmap__car')!
     const dot = car.querySelector<SVGCircleElement>('.rmap__dot')!
     const halo = car.querySelector<SVGCircleElement>('.rmap__halo')!
 
+    /*
+      The map's size on screen, measured when it changes size rather than on
+      every frame: reading getBoundingClientRect inside the scrubbed timeline
+      forced a layout per frame, which profiling showed on every scroll of
+      the home page. And the labels are rewritten only when the zoom has
+      actually changed — after the zoom-in the scale holds, and rewriting
+      forty attributes a frame to the same values was pure cost.
+    */
+    const box = { w: 0, h: 0 }
+    let lastU = -1
+    const measureMap = () => {
+      const r = rmap.getBoundingClientRect()
+      box.w = r.width
+      box.h = r.height
+      lastU = -1
+    }
     const counter = () => {
       // keep labels, dots and strokes a constant on-screen size whatever the zoom
       const vb = rmap.viewBox.baseVal
-      const r = rmap.getBoundingClientRect()
-      const k = Math.min(r.width / vb.width, r.height / vb.height) || 1
+      if (!box.w) measureMap()
+      const k = Math.min(box.w / vb.width, box.h / vb.height) || 1
       const u = 1 / k
+      if (Math.abs(u - lastU) < 1e-4) return
+      lastU = u
       cityNodes.forEach((n) => {
         n.c.setAttribute('r', String((n.key ? 5 : 3.5) * u))
         n.t.setAttribute('font-size', String((n.key ? 16 : 13) * u))
@@ -558,7 +613,7 @@ export function RouteBand() {
     const render = () => {
       // a cleaned-up instance (React runs effects twice in development) must not paint
       if (!alive) return
-      const p = rRoute.getPointAtLength(RL * P.t)
+      const p = pointAt(P.t)
       car.setAttribute('transform', `translate(${p.x} ${p.y})`)
       rRoute.style.strokeDasharray = String(RL)
       rRoute.style.strokeDashoffset = String(RL * (1 - P.t))
@@ -603,7 +658,7 @@ export function RouteBand() {
             gsap.to(tripTl, {
               progress: 1,
               ease: 'none',
-              scrollTrigger: { trigger: sec, start: 'top top', end: `+=${window.innerHeight * 3.2}`, pin: sec.querySelector('.route__pin'), scrub: 1 },
+              scrollTrigger: { trigger: sec, start: 'top top', end: `+=${window.innerHeight * 1.1}`, pin: sec.querySelector('.route__pin'), scrub: 1 },
             })
           }
           if (mob) {
@@ -622,10 +677,14 @@ export function RouteBand() {
       }
     }, sec)
 
-    window.addEventListener('resize', counter)
+    const sizes = new ResizeObserver(() => {
+      measureMap()
+      counter()
+    })
+    sizes.observe(rmap)
     return () => {
       alive = false
-      window.removeEventListener('resize', counter)
+      sizes.disconnect()
       mm.revert()
       tripTl?.kill()
       ctx.revert()

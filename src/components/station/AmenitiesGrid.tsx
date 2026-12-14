@@ -50,9 +50,10 @@ export function AmenitiesGrid({ amenities }: AmenitiesGridProps) {
         const Icon = meta.icon
 
         return (
+          // No tooltip: an amenity's note is a research note ("Listed on …")
+          // that names where it was found, which the public page never shows.
           <HoverMotion
             key={amenity.type}
-            title={amenity.note}
             className={cn(
               'flex flex-col items-center rounded-[20px] border p-4 text-center transition-[border-color,transform] duration-300 ease-out',
               amenity.available

@@ -1053,9 +1053,11 @@ SHEETS.signin = (sh) => U.reset ? ({
 }) : ({
   title: 'Sign in to continue',
   body: `<p class="t14 muted">${esc(sh.why || 'Sign in to save this to your account.')}</p>
+    ${otherWaysHtml() ? `<div class="mt-16">${otherWaysHtml()}</div>` : ''}
     <form class="stack gap-16 mt-16" data-submit="authSubmit" id="signin-form" novalidate>
       ${U.authMode === 'signup' ? `<div><label class="label" for="si-name">Your name</label><input class="input" id="si-name" name="name" autocomplete="name" placeholder="Ahmed Raza" value="${esc(U.authVals?.name)}"></div>` : ''}
-      <div><label class="label" for="si-email">Email</label><input class="input" id="si-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(U.authVals?.email)}"></div>
+      <div><label class="label" for="si-email">${U.authMode === 'signup' ? 'Email' : 'Email or phone number'}</label><input class="input" id="si-email" name="email" type="${U.authMode === 'signup' ? 'email' : 'text'}" autocomplete="${U.authMode === 'signup' ? 'email' : 'username'}" placeholder="${U.authMode === 'signup' ? 'you@example.com' : 'you@example.com or 0300 1234567'}" value="${esc(U.authVals?.email)}"></div>
+      ${U.authMode === 'signup' ? `<div><label class="label" for="si-phone">Phone number</label><input class="input" id="si-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0300 1234567" value="${esc(U.authVals?.phone)}"></div>` : ''}
       <div><div class="row between"><label class="label" for="si-pass">Password</label>${U.authMode === 'signup' ? '' : '<button type="button" class="link" style="min-height:0;margin-bottom:6px" data-a="forgot">Forgot password?</button>'}</div><input class="input" id="si-pass" name="password" type="password" placeholder="At least 8 characters"></div>
       ${U.authErr ? `<p class="err-msg">${ic('info', 15)}${Object.values(U.authErr)[0]}</p>` : ''}
       <button class="btn btn-primary btn-lg btn-block" type="submit">${U.authMode === 'signup' ? 'Create account' : 'Sign in'}</button>

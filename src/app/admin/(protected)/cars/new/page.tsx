@@ -3,6 +3,7 @@ import { getBrands } from '@/lib/cars'
 import { listCars } from '@/lib/db/car-queries'
 
 import { NewCarView } from '../cars-view'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * Adding a car.
@@ -16,10 +17,11 @@ import { NewCarView } from '../cars-view'
  * page offers it — which is also the order the form's own copy promises.
  */
 
-export const metadata = { title: { absolute: 'Add a car · plugpk admin' } }
+export const metadata = { title: { absolute: 'Add a car · plugpk Super Admin' } }
 export const dynamic = 'force-dynamic'
 
 export default async function NewCarPage() {
+  await requireAdminPage()
   const brands = getBrands(await listCars())
   return <NewCarView brands={brands} />
 }

@@ -44,14 +44,30 @@
 // matches them.
 
 import { execSync } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const ROOT = process.cwd()
 const HOME = join(ROOT, '.localdb')
 const DATA = join(HOME, 'data')
-const PORT = 55432
+// 55432 unless LOCAL_DB_PORT says otherwise (environment first, then .env), so
+// two copies of the project can each run their own database side by side.
+function localDbPort() {
+  if (process.env.LOCAL_DB_PORT) return Number(process.env.LOCAL_DB_PORT)
+  const envFile = join(ROOT, '.env')
+  if (existsSync(envFile)) {
+    const line = readFileSync(envFile, 'utf8')
+      .split(/\r?\n/)
+      .find((l) => l.trimStart().startsWith('LOCAL_DB_PORT='))
+    if (line) {
+      const value = Number(line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, ''))
+      if (value) return value
+    }
+  }
+  return 55432
+}
+const PORT = localDbPort()
 const USER = 'plugpk'
 const PASSWORD = 'plugpk'
 const DBNAME = 'plugpk'

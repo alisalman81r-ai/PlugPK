@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { RoutesPlanner } from '@/components/route/RoutesPlanner'
 import type { ConnectorStandard } from '@/data/cars'
 import { readOrFallback } from '@/lib/db/availability'
-import { listCars } from '@/lib/db/car-queries'
+import { listPublicCars } from '@/lib/db/car-queries'
 import { getMapStations } from '@/lib/db/queries'
 import { MOCK_EV_MODELS } from '@/lib/mock-data'
 import type { RouteVehicle } from '@/lib/route-plan'
@@ -52,7 +52,7 @@ const DC_TYPES: ConnectorType[] = ['CCS2', 'CHAdeMO', 'GBT']
  */
 export default async function RoutesPage() {
   const [cars, stations] = await Promise.all([
-    readOrFallback('/routes cars', [], listCars),
+    readOrFallback('/routes cars', [], listPublicCars),
     readOrFallback('/routes stations', [], getMapStations),
   ])
 

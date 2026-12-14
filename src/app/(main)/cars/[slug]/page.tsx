@@ -7,7 +7,8 @@ import type { CarCategory } from '@/data/cars'
 import { carDisplayName, carSeo } from '@/lib/cars'
 import { SITE_CONFIG } from '@/lib/constants'
 import { prebuiltParams } from '@/lib/db/build-params'
-import { getCarBySlugFromDb, getCarSlugs, listCars } from '@/lib/db/car-queries'
+import { getCarBySlugFromDb, getCarSlugs, listPublicCars } from '@/lib/db/car-queries'
+import { getDealersForBrand } from '@/lib/db/dealer-queries'
 
 /**
  * One page per car, generated at build time.
@@ -147,7 +148,8 @@ export default async function CarPage({ params }: CarPageProps) {
     getSimilarCars judges a car against a pool, and the pool has to be the live
     catalogue rather than the seed module now that the two can differ.
   */
-  const pool = await listCars()
+  const pool = await listPublicCars()
+  const dealers = await getDealersForBrand(car.brand)
 
   /**
    * Product schema, built only from figures that exist.
@@ -256,7 +258,7 @@ export default async function CarPage({ params }: CarPageProps) {
 
   return (
     <>
-      <CarDetails car={car} pool={pool} />
+      <CarDetails car={car} pool={pool} dealers={dealers} />
 
       <script
         type="application/ld+json"

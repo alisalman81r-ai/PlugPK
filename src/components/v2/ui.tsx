@@ -12,6 +12,7 @@
 //   Lift             .lift              the paper sheet lifted into the hero
 //   Card, Chip, Tag, ExampleBadge, StatTile, Steps, CtaBand, Faq
 
+import { ArrowLeft } from '@/components/ui/icons'
 import Link from 'next/link'
 import * as React from 'react'
 
@@ -143,6 +144,7 @@ export function SectionHead({
   lead,
   align = 'center',
   dark = false,
+  split = true,
   className,
 }: {
   eyebrow?: React.ReactNode
@@ -150,6 +152,14 @@ export function SectionHead({
   lead?: React.ReactNode
   align?: 'center' | 'left'
   dark?: boolean
+  /**
+   * Whether the heading's words rise in (MotionProvider splits it). Off for a
+   * header streamed in through Suspense: React can leave its fiber key on a
+   * node from a hydration attempt it then restarts, MotionProvider takes that
+   * as hydrated and splits the text, and the retry finds different text there
+   * — a hydration error, seen on the station page's "More stations in …".
+   */
+  split?: boolean
   className?: string
 }) {
   return (
@@ -166,7 +176,7 @@ export function SectionHead({
           <Eyebrow tone={dark ? 'dark' : 'light'}>{eyebrow}</Eyebrow>
         </div>
       ) : null}
-      <h2 data-split="" className={cn(H2_CLASS, dark ? 'text-white' : 'text-ink')}>
+      <h2 data-split={split ? '' : undefined} className={cn(H2_CLASS, dark ? 'text-white' : 'text-ink')}>
         {title}
       </h2>
       {lead ? (
@@ -229,10 +239,48 @@ export function Section({
  *
  * `lift` leaves the extra bottom padding a <Lift> needs to overlap the hero.
  */
+/**
+ * The way back to a page's parent: a pill with an arrow, at the top left of the
+ * page. One component so every inner page offers it in the same place and the
+ * same shape — a reader should not have to hunt for it.
+ */
+export function BackLink({
+  href,
+  label,
+  tone = 'dark',
+  className,
+}: {
+  href: string
+  label: string
+  tone?: 'dark' | 'light'
+  className?: string
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        'group/back inline-flex h-10 items-center gap-2 rounded-full border pl-3 pr-4 text-[14px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:shadow-focus',
+        tone === 'dark'
+          ? 'border-white/15 bg-white/[0.06] text-white hover:border-white/30 hover:bg-white/[0.12]'
+          : 'border-ink/10 bg-white text-ink hover:border-ink/30',
+        className,
+      )}
+    >
+      <ArrowLeft
+        size={16}
+        aria-hidden="true"
+        className="transition-transform duration-300 group-hover/back:-translate-x-[3px]"
+      />
+      {label}
+    </Link>
+  )
+}
+
 export function PageHero({
   title,
   sub,
   eyebrow,
+  back,
   actions,
   note,
   children,
@@ -242,6 +290,8 @@ export function PageHero({
   title: React.ReactNode
   sub?: React.ReactNode
   eyebrow?: React.ReactNode
+  /** The parent page, shown as a back button at the top left. */
+  back?: { href: string; label: string }
   actions?: React.ReactNode
   note?: React.ReactNode
   children?: React.ReactNode
@@ -266,6 +316,11 @@ export function PageHero({
         className="pointer-events-none absolute -top-[260px] left-1/2 -z-[1] h-[700px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(212,255,58,.14),transparent_70%)] blur-[10px]"
       />
       <div className="mx-auto grid w-[min(980px,calc(100%-2*clamp(16px,4vw,64px)))] justify-items-center">
+        {back ? (
+          <div data-hero-item="" className="mb-7 flex w-full justify-start sm:mb-9">
+            <BackLink href={back.href} label={back.label} />
+          </div>
+        ) : null}
         {eyebrow ? (
           <div data-hero-item="">
             <Eyebrow tone="volt">{eyebrow}</Eyebrow>

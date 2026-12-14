@@ -14,6 +14,7 @@
  * pair is unambiguous.
  */
 
+import type { PolicyKey } from './booking-policy'
 import { estimateCharge } from './charging-time'
 
 // ─── Charger condition ──────────────────────────────────
@@ -68,8 +69,18 @@ export interface PayoutAccountView {
 export const START_STEPS = [15, 30, 60] as const
 export const MAX_PRICE_PER_KWH = 500
 export const MAX_BOOKING_FEE = 20000
-/** How far ahead a driver can book. */
-export const BOOKING_DAYS_AHEAD = 14
+/**
+ * Bookings are for the same day only: a driver books the charger for the day
+ * they are travelling, never days in advance. Every listing follows this,
+ * whatever an older HostSettings.daysAhead row still holds.
+ */
+export const BOOKING_DAYS_AHEAD = 1
+
+/** The choices a host has for each slot rule (HostSettingsView). */
+export const BUFFER_OPTIONS = [0, 5, 10, 15, 30, 60] as const
+export const DAYS_AHEAD_OPTIONS = [BOOKING_DAYS_AHEAD] as const
+export const NOTICE_OPTIONS = [0, 30, 60, 120, 240] as const
+export const MAX_LENGTH_OPTIONS = [60, 120, 180, 240, 360, 480] as const
 
 export interface HostSettingsView {
   pricePerKwh: number | null
@@ -78,7 +89,19 @@ export interface HostSettingsView {
   slotMinutes: number
   openTime: string
   closeTime: string
+  /** Minutes kept free after each booking on the same port. */
+  bufferMinutes: number
+  /** How many days ahead, today included, a driver can book. */
+  daysAhead: number
+  /** How soon before its start a slot can still be booked. */
+  minNoticeMinutes: number
+  /** The longest booking this listing takes. */
+  maxBookingMinutes: number
+  /** This listing's changes to the platform booking policy; null keeps the default. */
+  overrides?: Partial<Record<PolicyKey, number | null>>
 }
+
+export const DEFAULT_SLOT_RULES = { bufferMinutes: 0, daysAhead: BOOKING_DAYS_AHEAD, minNoticeMinutes: 0, maxBookingMinutes: 8 * 60 }
 
 export const DEFAULT_HOST_SETTINGS: HostSettingsView = {
   pricePerKwh: null,
@@ -87,6 +110,15 @@ export const DEFAULT_HOST_SETTINGS: HostSettingsView = {
   slotMinutes: 60,
   openTime: '09:00',
   closeTime: '21:00',
+  ...DEFAULT_SLOT_RULES,
+}
+
+/** 'None', '30 min', '2 hours', '1 day' — for the slot rule choices. */
+export function formatMinutes(minutes: number): string {
+  if (minutes === 0) return 'None'
+  if (minutes % 1440 === 0) return `${minutes / 1440} day${minutes === 1440 ? '' : 's'}`
+  if (minutes % 60 === 0) return `${minutes / 60} hour${minutes === 60 ? '' : 's'}`
+  return `${minutes} min`
 }
 
 export function isClockTime(value: unknown): value is string {
@@ -178,21 +210,25 @@ export function karachiNow(now = new Date()): { date: string; minutes: number } 
   }
 }
 
-/** The dates a driver can book, today first. */
-export function bookableDates(now = new Date()): string[] {
+/** The dates a driver can book, today first: `days` of them (today only by default). */
+export function bookableDates(now = new Date(), days: number = BOOKING_DAYS_AHEAD): string[] {
   const today = karachiNow(now).date
   const base = Date.parse(`${today}T00:00:00Z`)
-  return Array.from({ length: BOOKING_DAYS_AHEAD }, (_, day) =>
+  return Array.from({ length: Math.max(1, days) }, (_, day) =>
     new Date(base + day * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
   )
 }
 
-/** A slot that has already started can no longer be booked. */
-export function slotHasStarted(date: string, start: string, now = new Date()): boolean {
-  const current = karachiNow(now)
-  if (date < current.date) return true
-  if (date > current.date) return false
-  return toMinutes(start) <= current.minutes
+/**
+ * A slot that has already started can no longer be booked — nor one starting
+ * sooner than the host's minimum notice. Compared in real time, so a notice
+ * that crosses midnight still counts.
+ */
+export function slotHasStarted(date: string, start: string, now = new Date(), noticeMinutes = 0): boolean {
+  // Pakistan is UTC+5 all year.
+  const startsAt = Date.parse(`${date}T${start}:00Z`) - 5 * 60 * 60 * 1000
+  // Started at or before now; or less than the notice away (exactly the notice is fine).
+  return startsAt <= now.getTime() || startsAt < now.getTime() + noticeMinutes * 60 * 1000
 }
 
 export function formatDateLabel(date: string): string {
@@ -204,6 +240,8 @@ export function formatDateLabel(date: string): string {
 /** "6:00 pm" from "18:00". */
 export function formatClock(time: string): string {
   const minutes = toMinutes(time)
+  // A 24-hour day closes at 24:00.
+  if (minutes >= 24 * 60) return 'midnight'
   const hour = Math.floor(minutes / 60)
   const suffix = hour >= 12 ? 'pm' : 'am'
   return `${((hour + 11) % 12) + 1}:${String(minutes % 60).padStart(2, '0')} ${suffix}`
@@ -211,17 +249,112 @@ export function formatClock(time: string): string {
 
 // ─── Bookings ───────────────────────────────────────────
 
-export type BookingStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled'
+/**
+ * The workflow:
+ *
+ *   pending ──host confirms──▶ confirmed ──arrival (QR / host)──▶ checked-in
+ *      │                          │                                  │
+ *      │                          │                         host: Start charging
+ *      │                          │                                  ▼
+ *      │                          │                              charging ──host records──▶ completed
+ *      │                          └─ no check-in by start + grace ─▶ no-show (automatic; host can undo)
+ *      └─ not confirmed in time ─▶ cancelled (automatic)
+ *
+ *   pending / confirmed ──▶ cancelled, by the driver or the host.
+ *
+ * Two stored values are older names, read but never written: 'declined' (a
+ * host's refusal, shown as "Cancelled by host") and 'active' (a car that had
+ * arrived, shown as "Checked in").
+ */
+export type BookingStatus = 'pending' | 'confirmed' | 'checked-in' | 'charging' | 'completed' | 'cancelled' | 'no-show' | 'declined' | 'active'
 
-/** Statuses that hold a slot. */
-export const HOLDING_STATUSES: BookingStatus[] = ['pending', 'confirmed']
+/** The seven states drivers and hosts see, in order. */
+export const BOOKING_STATES: BookingStatus[] = ['pending', 'confirmed', 'checked-in', 'charging', 'completed', 'cancelled', 'no-show']
+
+/** Statuses that hold a slot: nobody else can book that charger for that time. */
+export const HOLDING_STATUSES: BookingStatus[] = ['pending', 'confirmed', 'checked-in', 'charging', 'active']
+
+/** A driver at the charger now: checked in or charging. */
+export const AT_CHARGER_STATUSES: BookingStatus[] = ['checked-in', 'charging', 'active']
+
+/** Statuses that are over: shown under Past. */
+export const FINISHED_STATUSES: BookingStatus[] = ['declined', 'cancelled', 'completed', 'no-show']
 
 export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  pending: 'Awaiting host',
+  pending: 'Pending',
   confirmed: 'Confirmed',
-  declined: 'Declined',
+  'checked-in': 'Checked in',
+  charging: 'Charging',
+  completed: 'Completed',
   cancelled: 'Cancelled',
+  'no-show': 'No-show',
+  declined: 'Cancelled by host',
+  active: 'Checked in',
 }
+
+/** "Cancelled by you / by the host / automatically", from who cancelled it. */
+export function cancelledLabel(status: string, cancelledBy: string | null, viewer: 'driver' | 'host'): string {
+  if (status === 'declined' || cancelledBy === 'host') return viewer === 'host' ? 'Cancelled by you' : 'Cancelled by host'
+  if (cancelledBy === 'driver') return viewer === 'driver' ? 'Cancelled by you' : 'Cancelled by driver'
+  if (cancelledBy === 'system') return 'Cancelled automatically'
+  return 'Cancelled'
+}
+
+// ─── Recorded sessions and invoices ─────────────────────
+
+/** How the part of the bill above the advance was settled. */
+export type BalanceMethod = 'advance' | 'cash' | 'bank' | 'jazzcash' | 'easypaisa' | 'card'
+
+export const BALANCE_METHODS: BalanceMethod[] = ['cash', 'bank', 'jazzcash', 'easypaisa', 'card']
+
+export const BALANCE_METHOD_LABEL: Record<BalanceMethod, string> = {
+  advance: 'Covered by the advance',
+  cash: 'Cash',
+  bank: 'Bank transfer',
+  jazzcash: 'JazzCash',
+  easypaisa: 'Easypaisa',
+  card: 'Card',
+}
+
+/** The most energy one session can record: well above any car battery sold in Pakistan. */
+export const MAX_SESSION_KWH = 250
+
+/** Minutes between two clock times on the same day. */
+export function minutesBetween(start: string, end: string): number {
+  return toMinutes(end) - toMinutes(start)
+}
+
+/**
+ * The bill for a recorded session, as an invoice lists it: the energy at the
+ * booking's price (or the amount the host entered when no price was set), the
+ * listing's minimum charge if the energy came to less, any overstay fee, the
+ * advance already paid, and what was left to pay — or to refund.
+ */
+export function sessionBill(input: { amountCharged: number; fee: number; energyCharge?: number; overstayFee?: number }): {
+  total: number
+  energy: number
+  minimumTopUp: number
+  overstay: number
+  advance: number
+  balance: number
+  refund: number
+} {
+  const total = Math.max(0, Math.round(input.amountCharged))
+  const overstay = Math.max(0, Math.round(input.overstayFee ?? 0))
+  const energy = Math.max(0, Math.round(input.energyCharge ?? total - overstay))
+  const minimumTopUp = Math.max(0, total - overstay - energy)
+  const advance = Math.max(0, input.fee)
+  return { total, energy, minimumTopUp, overstay, advance, balance: Math.max(0, total - advance), refund: Math.max(0, advance - total) }
+}
+
+/** How much a booking can be extended by, at a time. */
+export const EXTEND_OPTIONS = [15, 30, 60] as const
+/** A car can be marked arrived this early, and a no-show this long after its start. */
+export const ARRIVE_EARLY_MINUTES = 30
+export const NO_SHOW_AFTER_MINUTES = 15
+
+export type RequestKind = 'slot-change' | 'availability'
+export type RequestStatus = 'open' | 'accepted' | 'declined' | 'answered'
 
 /** "45 min", "1 h 30 min". */
 export function formatSpan(minutes: number): string {
@@ -290,6 +423,44 @@ export function planCharge(input: {
     energyKwh: Math.round(estimate.energyKwh * 10) / 10,
     gridKwh: Math.round(estimate.gridKwh * 10) / 10,
     powerKw: estimate.powerKw,
+    mode,
+  }
+}
+
+/** The durations a driver can book directly, when they would rather choose a time than a charge level. */
+export const TIMED_OPTIONS = [30, 45, 60, 90, 120, 180, 240] as const
+
+/**
+ * A booking by time: the driver says how long they want the charger, and the
+ * panel shows roughly how much energy that is. The booking holds exactly the
+ * chosen time (handover included — it is the driver's time to use); the
+ * energy is an upper bound at the charger's and car's rated power, capped at
+ * the car's battery, and is never stored as if it were the plan.
+ */
+export function planTimedCharge(input: {
+  minutes: number
+  batteryKwh: number | null
+  acKw: number | null
+  dcKw: number | null
+  connectorType: string
+  chargerKw: number
+}): ChargePlan {
+  const minutes = Number(input.minutes)
+  if (!(TIMED_OPTIONS as readonly number[]).includes(minutes)) return { ok: false, message: 'Choose how long you need the charger.' }
+  if (!(input.chargerKw > 0)) return { ok: false, message: 'This charger has no power rating on record.' }
+  const mode = chargeModeFor(input.connectorType)
+  const carLimit = mode === 'ac' ? input.acKw : input.dcKw
+  const powerKw = carLimit && carLimit > 0 ? Math.min(input.chargerKw, carLimit) : input.chargerKw
+  const chargeMinutes = Math.max(0, minutes - HANDOVER_MINUTES)
+  const rated = (powerKw * chargeMinutes) / 60
+  const energy = input.batteryKwh && input.batteryKwh > 0 ? Math.min(rated, input.batteryKwh) : rated
+  return {
+    ok: true,
+    chargeMinutes,
+    minutes,
+    energyKwh: Math.round(energy * 10) / 10,
+    gridKwh: Math.round(energy * 10) / 10,
+    powerKw,
     mode,
   }
 }

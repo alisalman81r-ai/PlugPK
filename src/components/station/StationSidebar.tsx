@@ -1,6 +1,7 @@
 // src/components/station/StationSidebar.tsx
 'use client'
 
+import { BOOKINGS_LIVE } from '@/lib/bookings-live'
 import {
   Bookmark,
   BookmarkCheck,
@@ -23,8 +24,11 @@ import { useSavedStations } from '@/hooks/useSavedStations'
 import { recordBusinessDirections } from '@/lib/db/business-actions'
 import { SITE_CONFIG } from '@/lib/constants'
 import { isSampleListing, publicWebsite } from '@/lib/sample-listings'
+import { showsVerifiedBadge } from '@/lib/station-verification'
 import type { DayHours, OperatingHours, Station } from '@/lib/types'
 import { cn } from '@/lib/utils'
+
+import { VerifiedBadge } from './VerifiedBadge'
 
 export interface StationSidebarProps {
   station: Station
@@ -221,6 +225,7 @@ export function StationMobileBar({ station }: StationSidebarProps) {
 
         {/* On every station. Where the station takes no bookings, #book says
             so and points to nearby chargers that do. */}
+        {BOOKINGS_LIVE ? (
         <a
           href="#book"
           aria-label={`Book a slot at ${station.name}`}
@@ -229,6 +234,7 @@ export function StationMobileBar({ station }: StationSidebarProps) {
           <CalendarCheck size={16} aria-hidden="true" />
           Book
         </a>
+        ) : null}
 
         <button
           type="button"
@@ -344,9 +350,10 @@ export function StationSidebar({ station }: StationSidebarProps) {
       <div className="rounded-[28px] border border-ink/10 bg-white p-6 shadow-e4">
         <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-volt-ink">Get there</p>
         {/* No status badge: there is no live feed from the hardware, so
-            "Available" would be a claim. No "Verified" either — nothing
-            verifies a station. */}
+            "Available" would be a claim. "Verified" shows only when the plugpk
+            team has checked the station (lib/station-verification.ts). */}
         <h2 className="mb-1.5 font-display text-[24px] leading-[1.1] text-ink">{station.name}</h2>
+        {showsVerifiedBadge(station) ? <VerifiedBadge size="sm" verifiedAt={station.verifiedAt} className="mb-2.5" /> : null}
 
         <div className="mb-4">
           {station.reviewCount > 0 ? (
@@ -400,6 +407,7 @@ export function StationSidebar({ station }: StationSidebarProps) {
 
         {/* On every station: the booking panel where the station takes
             bookings, otherwise a note and nearby chargers that do. */}
+        {BOOKINGS_LIVE ? (
         <a
           href="#book"
           className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition-colors duration-300 hover:bg-volt hover:text-ink"
@@ -407,6 +415,7 @@ export function StationSidebar({ station }: StationSidebarProps) {
           <CalendarCheck size={18} aria-hidden="true" />
           Book a slot
         </a>
+        ) : null}
       </div>
 
       {/* ── Hours ────────────────────────────────────────────── */}

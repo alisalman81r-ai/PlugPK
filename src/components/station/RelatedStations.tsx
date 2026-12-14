@@ -9,6 +9,10 @@ import { SCARD_HOVER } from '@/components/map/layout'
 import { CARD, Hl, SectionHead, WRAP } from '@/components/v2/ui'
 import { getRelatedStations } from '@/lib/db/queries'
 import { SAMPLE_LISTING_LABEL, isSampleListing } from '@/lib/sample-listings'
+import { COMING_SOON_LABEL, isComingSoon } from '@/lib/station-status'
+import { showsVerifiedBadge } from '@/lib/station-verification'
+
+import { VerifiedBadge } from './VerifiedBadge'
 import type { Station } from '@/lib/types'
 import { cn, formatRating, getMaxPower, getPortAvailability } from '@/lib/utils'
 
@@ -69,6 +73,8 @@ export async function RelatedStations({ currentStationId, city }: RelatedStation
   return (
     <Band>
       <SectionHead
+        // Streamed in through Suspense: see SectionHead's `split`.
+        split={false}
         eyebrow="Keep exploring"
         title={
           allSameCity ? (
@@ -120,10 +126,13 @@ function RelatedCard({ station, className }: { station: Station; className?: str
           sizes="(max-width: 768px) 100vw, 420px"
           zoomOnHover
         />
-        {example ? (
+        {example || isComingSoon(station) ? (
           <span className="absolute left-3 top-3 inline-flex h-6 items-center rounded-full border border-[#FFE0A3] bg-[#FFF6E3] px-[9px] text-[11.5px] font-semibold text-[#8A5300]">
-            {SAMPLE_LISTING_LABEL}
+            {example ? SAMPLE_LISTING_LABEL : COMING_SOON_LABEL}
           </span>
+        ) : null}
+        {showsVerifiedBadge(station) ? (
+          <VerifiedBadge size="sm" verifiedAt={station.verifiedAt} className="absolute right-3 top-3 bg-white shadow-e2" />
         ) : null}
       </span>
 

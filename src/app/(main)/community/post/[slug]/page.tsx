@@ -1,10 +1,10 @@
 // src/app/(main)/community/post/[slug]/page.tsx
-import { ArrowLeft, Clock } from '@/components/ui/icons'
+import { Clock } from '@/components/ui/icons'
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { BlockedAuthorGate } from '@/components/community/BlockedAuthorGate'
 import { CATEGORY_AVATAR } from '@/components/community/category-tone'
 import { CommentSection } from '@/components/community/CommentSection'
 import { PostActions } from '@/components/community/PostActions'
@@ -77,16 +77,7 @@ export default async function CommunityPostPage({ params }: PageProps) {
   return (
     <div className="bg-chalk pb-[clamp(56px,6vw,96px)]">
       <PageHero
-        eyebrow={
-          <Link
-            href="/community"
-            aria-label="Back to the community"
-            className="group/back -my-3 inline-flex min-h-11 items-center gap-2 rounded-full transition-colors hover:text-white"
-            >
-              <ArrowLeft size={14} aria-hidden="true" className="transition-transform duration-300 group-hover/back:-translate-x-0.5" />
-              Community
-            </Link>
-        }
+        back={{ href: '/community', label: 'Community' }}
         title={<span className="block text-[clamp(32px,4.2vw,60px)] leading-[1.06]">{post.title}</span>}
       >
         <div className="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
@@ -121,6 +112,7 @@ export default async function CommunityPostPage({ params }: PageProps) {
       >
         <div className="grid min-w-0 gap-5">
           <article className="rounded-3xl border border-ink/10 bg-white px-5 pb-4 pt-6 shadow-e4 sm:rounded-[32px] sm:px-10 sm:pb-6 sm:pt-10">
+            <BlockedAuthorGate authorId={post.userId} authorName={post.userName}>
             <div className="whitespace-pre-wrap text-pretty text-[16px] leading-[1.8] text-ink/85 sm:text-[17px]">
               {post.content}
             </div>
@@ -148,13 +140,20 @@ export default async function CommunityPostPage({ params }: PageProps) {
               </div>
             ) : null}
 
-            <PostActions postId={post.id} title={post.title} likeCount={post.likeCount} />
+            </BlockedAuthorGate>
+
+            <PostActions
+              postId={post.id}
+              title={post.title}
+              likeCount={post.likeCount}
+              authorId={post.userId}
+              authorName={post.userName}
+            />
           </article>
 
           <CommentSection
             comments={post.comments ?? []}
             postId={post.id}
-            postTitle={post.title}
             totalComments={post.commentCount}
           />
         </div>

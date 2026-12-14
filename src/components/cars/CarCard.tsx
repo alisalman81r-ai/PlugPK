@@ -6,7 +6,7 @@ import Link from 'next/link'
 import * as React from 'react'
 
 import type { Car, CarCategory } from '@/data/cars'
-import { bodyStyle, carDisplayName, electricDistance, electricDistanceMax, formatPkr, formatSpan } from '@/lib/cars'
+import { bodyStyle, carDisplayName, distinctVariant, electricDistance, electricDistanceMax, formatPkr, formatSpan } from '@/lib/cars'
 import { cn } from '@/lib/utils'
 
 import { CarPhoto } from './car-motion'
@@ -99,7 +99,7 @@ export function CarCard({
 }: CarCardProps) {
   const href = `/cars/${car.slug}`
   const name = carDisplayName(car)
-  const meta = [car.brand, bodyStyle(car), car.variant].filter(Boolean).join(' · ')
+  const meta = [car.brand, bodyStyle(car), distinctVariant(car)].filter(Boolean).join(' · ')
   const lead = headline(car)
   const cardChips = chips(car)
   const ranged = car.price.min !== car.price.max

@@ -17,10 +17,14 @@ import {
   Pill,
   TEXTAREA,
 } from '@/components/admin/network-kit'
-import { PAKISTAN_CITIES } from '@/lib/constants'
+import { AMENITY_OPTIONS } from '@/components/map/filter-options'
+import { AMENITY_TYPES } from '@/lib/amenities'
+import { BUSINESS_TYPE_OPTIONS, MAX_BUSINESS_DESCRIPTION } from '@/lib/business-types'
+import { cityOptions } from '@/lib/constants'
 import { updateMyBusiness } from '@/lib/db/business-actions'
 import { distanceKm, MOVE_REVIEW_KM } from '@/lib/db/business-listing'
 import type { BusinessRow } from '@/lib/db/queries'
+import type { AmenityType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import { Reveal, SaveBar, SavedTick } from './host/biz-kit'
@@ -34,26 +38,17 @@ import { LocationPicker } from './LocationPicker'
  * posts to a server action that checks the listing belongs to the signed-in
  * account before writing.
  *
- * Only the fields the listing actually stores appear here. Opening hours,
- * amenities and photos are not collected anywhere yet, so offering inputs for
- * them would be collecting information into nothing.
+ * Only the fields the listing actually stores appear here. Amenities are
+ * stored and shown on the public listing and in the map's filters; opening
+ * hours have their own page, and photos are taken per charger.
  */
 
 export interface BusinessProfileEditorProps {
   business: BusinessRow
 }
 
-const TYPES: { value: string; label: string }[] = [
-  { value: 'hotel', label: 'Hotel' },
-  { value: 'restaurant', label: 'Restaurant' },
-  { value: 'mall', label: 'Shopping Mall' },
-  { value: 'office', label: 'Office' },
-  { value: 'dealership', label: 'Dealership' },
-  { value: 'service-center', label: 'Service Center' },
-  { value: 'home', label: 'Home Charger' },
-]
-
-const MAX_DESCRIPTION = 600
+const TYPES = BUSINESS_TYPE_OPTIONS
+const MAX_DESCRIPTION = MAX_BUSINESS_DESCRIPTION
 
 export function BusinessProfileEditor({ business }: BusinessProfileEditorProps) {
   const [name, setName] = React.useState(business.businessName)
@@ -63,6 +58,7 @@ export function BusinessProfileEditor({ business }: BusinessProfileEditorProps) 
   const [address, setAddress] = React.useState(business.address ?? '')
   const [phone, setPhone] = React.useState(business.phone ?? '')
   const [website, setWebsite] = React.useState(business.website ?? '')
+  const [amenities, setAmenities] = React.useState<AmenityType[]>(business.amenities)
   const [position, setPosition] = React.useState<{ lat: number | null; lng: number | null }>({
     lat: business.lat,
     lng: business.lng,
@@ -111,6 +107,7 @@ export function BusinessProfileEditor({ business }: BusinessProfileEditorProps) 
     form.set('website', website)
     if (position.lat !== null) form.set('lat', String(position.lat))
     if (position.lng !== null) form.set('lng', String(position.lng))
+    for (const amenity of amenities) form.append('amenities', amenity)
     if (confirmMove) form.set('confirmMove', '1')
 
     const result = await updateMyBusiness(form)
@@ -194,7 +191,7 @@ export function BusinessProfileEditor({ business }: BusinessProfileEditorProps) 
           <div className={FGRID}>
             <Fld label="City" htmlFor="biz-city">
               <FieldSelect id="biz-city" value={city} onChange={(event) => setCity(event.target.value)}>
-                {PAKISTAN_CITIES.map((option) => (
+                {cityOptions(business.city).map((option) => (
                   <option key={option} value={option}>
                     {option}
                   </option>
@@ -245,8 +242,40 @@ export function BusinessProfileEditor({ business }: BusinessProfileEditorProps) 
           </div>
         </FormCard>
 
+        {/* ── What is there ────────────────────────────────────── */}
+        <FormCard i={2} title="At the site" sub="What a driver finds while their car charges. Shown on your listing and in map filters.">
+          <ul className="mt-[22px] grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-4" aria-label="Amenities">
+            {AMENITY_TYPES.map((type) => {
+              const option = AMENITY_OPTIONS.find((item) => item.type === type)
+              if (!option) return null
+              const Icon = option.icon
+              const on = amenities.includes(type)
+              return (
+                <li key={type}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      setAmenities((current) =>
+                        AMENITY_TYPES.filter((item) => (item === type ? !current.includes(item) : current.includes(item))),
+                      )
+                    }
+                    className={cn(
+                      'flex h-[52px] w-full items-center gap-2.5 rounded-[14px] border-[1.5px] px-3.5 text-left text-[14px] font-semibold transition-[border-color,background-color,color] duration-200',
+                      on ? 'border-ink bg-ink text-white' : 'border-ink/[.09] bg-white text-ink hover:border-ink/30',
+                    )}
+                  >
+                    <Icon size={18} aria-hidden="true" className={on ? 'text-volt' : 'text-muted'} />
+                    {option.label}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </FormCard>
+
         {/* ── How to reach you ─────────────────────────────────── */}
-        <FormCard i={2} title="Contact" sub="How drivers reach you from the listing.">
+        <FormCard i={3} title="Contact" sub="How drivers reach you from the listing.">
           <div className={FGRID}>
             <Fld label="Phone" htmlFor="biz-phone">
               <input

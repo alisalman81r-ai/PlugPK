@@ -42,6 +42,8 @@ export interface StationTableProps {
   venue: VenueFilter
   /** Bound per-row by the server component that renders this. */
   onDelete: (id: string) => Promise<{ ok: boolean; message?: string }>
+  /** Deletes a partner row's whole business listing (Businesses page's delete). */
+  onDeletePartner: (businessId: string) => Promise<{ ok: boolean; message?: string }>
 }
 
 /**
@@ -71,7 +73,7 @@ function venueLabel(venue: string): string {
  * (see T in network-kit), so the edit and delete controls are never scrolled
  * off-screen.
  */
-export function StationTable({ stations, total, counts, status, venue, onDelete }: StationTableProps) {
+export function StationTable({ stations, total, counts, status, venue, onDelete, onDeletePartner }: StationTableProps) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const params = flattenParams(Object.fromEntries(searchParams.entries()))
@@ -187,6 +189,8 @@ export function StationTable({ stations, total, counts, status, venue, onDelete 
                 const maxPower = station.connectors.length > 0 ? getMaxPower(station) : 0
                 const types = connectorTypes(station)
                 const consequence = `its ${station.connectors.length} connector${station.connectors.length === 1 ? '' : 's'}, its reviews and any member bookmarks`
+                // A partner's charger (Business table): managed from its business page, not here.
+                const partnerId = station.businessId
 
                 return (
                   <tr key={station.id} className={cn(T.tr, 'group/row')}>
@@ -206,7 +210,14 @@ export function StationTable({ stations, total, counts, status, venue, onDelete 
                         <span className="sr-only"> (opens the live page)</span>
                       </Link>
                       <div className={SSUB}>
-                        <span className="font-sans text-[13px] font-medium text-muted">{station.address.city}</span> · {station.slug}
+                        <span className="font-sans text-[13px] font-medium text-muted">{station.address.city}</span> ·{' '}
+                        {partnerId ? (
+                          <span className="rounded-md bg-volt/40 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-ink">
+                            {station.network === 'Home charger' ? 'Partner · Home' : 'Partner'}
+                          </span>
+                        ) : (
+                          station.slug
+                        )}
                       </div>
                     </td>
                     <td data-label="Venue" className={T.td}>
@@ -245,10 +256,23 @@ export function StationTable({ stations, total, counts, status, venue, onDelete 
                     </td>
                     <td data-label="Actions" className={cn(T.td, T.acts)}>
                       <div className="flex items-start justify-end gap-1">
-                        <Link href={`/admin/stations/${station.id}`} aria-label={`Edit ${station.name}`} className={ACT}>
+                        <Link
+                          href={partnerId ? `/admin/businesses/${partnerId}` : `/admin/stations/${station.id}`}
+                          aria-label={partnerId ? `Open ${station.name} (partner listing)` : `Edit ${station.name}`}
+                          title={partnerId ? 'Partner listing: managed on its business page' : undefined}
+                          className={ACT}
+                        >
                           <Ico name="pen" />
                         </Link>
-                        <DeleteButton label={station.name} consequence={consequence} action={async () => onDelete(station.id)} />
+                        {partnerId ? (
+                          <DeleteButton
+                            label={station.name}
+                            consequence="the partner's whole listing: its chargers, photos, reviews, bookings, payment records and business-portal settings. The owner's account stays"
+                            action={async () => onDeletePartner(partnerId)}
+                          />
+                        ) : (
+                          <DeleteButton label={station.name} consequence={consequence} action={async () => onDelete(station.id)} />
+                        )}
                       </div>
                     </td>
                   </tr>

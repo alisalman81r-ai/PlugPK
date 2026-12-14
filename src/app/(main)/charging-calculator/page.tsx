@@ -5,7 +5,7 @@ import { ChargingCalculator } from '@/components/calculator/ChargingCalculator'
 import { ChargingExplainer } from '@/components/calculator/ChargingExplainer'
 import type { CalculatorCar } from '@/components/calculator/types'
 import { readOrFallback } from '@/lib/db/availability'
-import { listCars } from '@/lib/db/car-queries'
+import { listPublicCars } from '@/lib/db/car-queries'
 import { Hl, PageHero } from '@/components/v2/ui'
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default async function ChargingCalculatorPage() {
     reached the calculator still works — the car list is empty and the driver
     types their battery size — rather than the whole page failing.
   */
-  const all = await readOrFallback('/charging-calculator cars', [], listCars)
+  const all = await readOrFallback('/charging-calculator cars', [], listPublicCars)
 
   const cars: CalculatorCar[] = all
     .filter((c) => PLUG_IN.has(c.category) && c.batteryCapacity && c.batteryCapacity > 0)

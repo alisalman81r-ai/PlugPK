@@ -69,6 +69,8 @@ type CarRow = {
   realWorldRangeMax: number | null
   consumption: number | null
   consumptionMax: number | null
+  fuelConsumption: number | null
+  fuelConsumptionMax: number | null
   acChargingHours: number | null
   dcChargingMinutes: number | null
   dcChargingFromPct: number | null
@@ -153,6 +155,8 @@ export function rowToCar(row: CarRow, raw = false): Car {
     realWorldRangeMax: row.realWorldRangeMax,
     consumption: row.consumption,
     consumptionMax: row.consumptionMax,
+    fuelConsumption: row.fuelConsumption,
+    fuelConsumptionMax: row.fuelConsumptionMax,
     acChargingHours: row.acChargingHours,
     dcChargingMinutes: row.dcChargingMinutes,
     dcChargingFromPct: row.dcChargingFromPct,
@@ -186,14 +190,31 @@ export async function listCars(): Promise<Car[]> {
   return rows.map((row) => rowToCar(row))
 }
 
+/**
+ * The research notes (which source said what) are for the admin only. Public
+ * pages pass cars to client components, which would put the notes in the page
+ * source, so everything a public page reads comes without them.
+ */
+function withoutNotes(car: Car): Car {
+  return { ...car, notes: null }
+}
+
+/** listCars for public pages: the same cars, without the admin-only notes. */
+export async function listPublicCars(): Promise<Car[]> {
+  return (await listCars()).map(withoutNotes)
+}
+
+/** `raw` is the admin editor: the stored price string and the research notes. */
 export async function getCarBySlugFromDb(slug: string, opts: { raw?: boolean } = {}): Promise<Car | null> {
   const row = await prisma.car.findUnique({ where: { slug } })
-  return row ? rowToCar(row, opts.raw) : null
+  if (!row) return null
+  const car = rowToCar(row, opts.raw)
+  return opts.raw ? car : withoutNotes(car)
 }
 
 export async function getCarByIdFromDb(id: string): Promise<Car | null> {
   const row = await prisma.car.findUnique({ where: { id } })
-  return row ? rowToCar(row) : null
+  return row ? withoutNotes(rowToCar(row)) : null
 }
 
 /**
@@ -205,7 +226,7 @@ export async function getCarByIdFromDb(id: string): Promise<Car | null> {
 export async function getCarsByIdsFromDb(ids: string[]): Promise<Car[]> {
   if (ids.length === 0) return []
   const rows = await prisma.car.findMany({ where: { id: { in: ids } } })
-  const byId = new Map(rows.map((row) => [row.id, rowToCar(row)]))
+  const byId = new Map(rows.map((row) => [row.id, withoutNotes(rowToCar(row))]))
   return ids.map((id) => byId.get(id)).filter((car): car is Car => Boolean(car))
 }
 

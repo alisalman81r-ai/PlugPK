@@ -15,7 +15,9 @@ import { CommunitySidebar } from '@/components/community/CommunitySidebar'
 import { CreatePostForm } from '@/components/community/CreatePostForm'
 import { MyProfileBar } from '@/components/community/MyProfileBar'
 import { PostFeed } from '@/components/community/PostFeed'
+import { useBlockedMembers } from '@/hooks/useBlockedMembers'
 import { useCommunity, type CommunityInitialData } from '@/hooks/useCommunity'
+import { useCurrentUser } from '@/hooks/useCurrentUser'
 
 /*
   landing-v2's community page: the ink hero, the browse sheet lifted into it,
@@ -52,6 +54,13 @@ export function CommunityPageClient({ initial, topPosts, clubs }: CommunityPageC
     totalPosts,
     stats,
   } = useCommunity(initial)
+
+  // Posts by members this reader blocked are left out, here in the browser:
+  // the board is one cached page for everybody.
+  const { user } = useCurrentUser()
+  const blocked = useBlockedMembers(Boolean(user))
+  const shownPosts = posts.filter((post) => !blocked.ids.has(post.userId))
+  const shownTopPosts = topPosts.filter((post) => !blocked.ids.has(post.userId))
 
   const [isCreateOpen, setIsCreateOpen] = useState(false)
 
@@ -136,7 +145,7 @@ export function CommunityPageClient({ initial, topPosts, clubs }: CommunityPageC
           >
             <div className="min-w-0">
               <PostFeed
-                posts={posts}
+                posts={shownPosts}
                 isLoading={isLoading}
                 likedPosts={likedPosts}
                 onLike={toggleLike}
@@ -144,7 +153,7 @@ export function CommunityPageClient({ initial, topPosts, clubs }: CommunityPageC
                 selectedCategory={selectedCategory}
                 onCreatePost={() => setIsCreateOpen(true)}
                 // Nothing is "most liked" on a board where nothing is liked.
-                featuredPostId={topPosts[0] && topPosts[0].likeCount > 0 ? topPosts[0].id : undefined}
+                featuredPostId={shownTopPosts[0] && shownTopPosts[0].likeCount > 0 ? shownTopPosts[0].id : undefined}
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery('')}
                 hasMore={hasMore}
@@ -156,7 +165,7 @@ export function CommunityPageClient({ initial, topPosts, clubs }: CommunityPageC
               />
             </div>
             <aside aria-label="About the board" className="lg:sticky lg:top-[104px]">
-              <CommunitySidebar clubs={clubs} topPosts={topPosts} stats={stats} />
+              <CommunitySidebar clubs={clubs} topPosts={shownTopPosts} stats={stats} />
             </aside>
           </div>
         </section>

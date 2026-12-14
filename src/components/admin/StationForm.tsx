@@ -5,7 +5,7 @@ import { Loader2 } from '@/components/ui/icons'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
-import { PAKISTAN_CITIES } from '@/lib/constants'
+import { cityOptions } from '@/lib/constants'
 import type { Station, StationStatus, VenueType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -13,10 +13,13 @@ import { useAdminToast } from './AdminToast'
 import { FGRID, FieldSelect, Fld, FORM_ACTS, FORM_COL, FormCard, FormError, IN, Ico, TEXTAREA, btnClass } from './network-kit'
 import { runAction } from './run-action'
 import { useUnsavedChanges } from './useUnsavedChanges'
+import { VerifiedControl } from './VerifiedControl'
 
 export interface StationFormProps {
   /** Undefined means create. */
   station?: Station
+  /** Who last checked it, for the Verified control; not on the public Station. */
+  verifiedBy?: string | null
   action: (form: FormData) => Promise<{ ok: boolean; message?: string }>
 }
 
@@ -25,6 +28,7 @@ const STATUSES: { value: StationStatus; label: string }[] = [
   { value: 'limited', label: 'Limited' },
   { value: 'offline', label: 'Offline' },
   { value: 'unknown', label: 'Unknown' },
+  { value: 'coming-soon', label: 'Coming soon' },
 ]
 
 /**
@@ -47,7 +51,7 @@ const VENUES: { value: VenueType; label: string }[] = [
   { value: 'other', label: 'Other / not set' },
 ]
 
-export function StationForm({ station, action }: StationFormProps) {
+export function StationForm({ station, verifiedBy, action }: StationFormProps) {
   const router = useRouter()
   const toast = useAdminToast()
   const [isPending, startTransition] = React.useTransition()
@@ -77,6 +81,14 @@ export function StationForm({ station, action }: StationFormProps) {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className={FORM_COL}>
+      {/* First on the page: the one setting that puts a public claim on the station. */}
+      <VerifiedControl
+        isVerified={station?.isVerified ?? false}
+        verifiedAt={station?.verifiedAt}
+        verifiedBy={verifiedBy}
+        saveLabel={station ? 'Save changes' : 'Create station'}
+      />
+
       <FormCard title="Identity" sub="How the station is named and filed on the map.">
         <div className={FGRID}>
           <Fld label="Name" htmlFor="name" required full>
@@ -138,7 +150,7 @@ export function StationForm({ station, action }: StationFormProps) {
               id="city"
               name="city"
               required
-              // No default. With 103 options, pre-selecting the alphabetically
+              // No default. With 130-odd options, pre-selecting the alphabetically
               // first one files every hurried entry under Abbottabad; an empty
               // required option makes the browser stop and ask instead.
               defaultValue={station?.address.city ?? ''}
@@ -146,7 +158,7 @@ export function StationForm({ station, action }: StationFormProps) {
               <option value="" disabled>
                 Select a city
               </option>
-              {PAKISTAN_CITIES.map((city) => (
+              {cityOptions(station?.address.city).map((city) => (
                 <option key={city} value={city}>
                   {city}
                 </option>
@@ -198,23 +210,13 @@ export function StationForm({ station, action }: StationFormProps) {
             <input id="website" name="website" defaultValue={station?.website} className={IN} />
           </Fld>
 
-          <Fld label="Cover photo path" htmlFor="coverPhoto" hint="Path under /public, e.g. /images/stations/name.jpg" optional full>
-            <input id="coverPhoto" name="coverPhoto" defaultValue={station?.coverPhoto} className={cn(IN, 'font-mono text-[15px]')} />
-          </Fld>
+          {/* Photos and the cover are managed in the Photos card below, with
+              uploads, not typed in here as a path. */}
 
           {/* No rating field. It was typed in by hand, which put a score on
               the public page that no driver had given; ratings now come from
               the reviews themselves. */}
-          <label className="col-span-full flex cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-ink/[.09] bg-paper px-4 py-3.5 text-[15px] text-ink transition-colors hover:border-ink/30">
-            <input
-              type="checkbox"
-              name="isVerified"
-              defaultChecked={station?.isVerified}
-              className="h-5 w-5 cursor-pointer rounded accent-ink"
-            />
-            <Ico name="shield" className="h-[18px] w-[18px] text-[#12804a]" />
-            Verified station
-          </label>
+
         </div>
       </FormCard>
 

@@ -493,7 +493,7 @@ hain. Har step 1–3 minute ka hai.
 **2. Vercel par import (2 min)**
 
 1. vercel.com → Sign up with GitHub
-2. **Add New… → Project** → `alisalman81r-ai/PlugPK` → **Import**
+2. **Add New… → Project** → `Qubits-Labs-Ai/plug-pk` → **Import** (Vercel GitHub app ko `Qubits-Labs-Ai` org ka access dena hoga)
 3. Framework preset: **Next.js** (khud detect ho jata hai), root directory: default,
    build command: `next build`, install command: `npm install` — kuch change na karein
 4. **Environment Variables** khol kar Step 5 wali table ke hisaab se daalein:

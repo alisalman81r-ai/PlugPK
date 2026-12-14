@@ -28,7 +28,7 @@ import { AMENITY_OPTIONS, CONNECTOR_LABEL, SPEED_OPTIONS } from './filter-option
  */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-3 font-display text-base font-bold tracking-tight text-slate-900">
+    <p className="mb-3 pg-medium font-display text-base tracking-tight text-slate-900">
       {children}
     </p>
   )

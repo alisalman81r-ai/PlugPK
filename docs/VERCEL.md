@@ -7,6 +7,17 @@ requires touching code.
 This file is the runbook. Follow it in order — step 2 has to happen before the
 first deploy or the build fails at page-data collection.
 
+## Where it runs
+
+| Part | Where |
+| --- | --- |
+| Next.js — pages and API routes | Vercel, imported from the private repo `Qubits-Labs-Ai/plug-pk` |
+| PostgreSQL | The Qubit Dynamics dev server (`dev1.qubitdynamics.ai`, 38.49.216.139), database `plugpk`, reached as `db.qubitdynamics.ai:5432` over TLS |
+| Uploaded images | Vercel Blob |
+
+The site is one Next.js app, so "the backend" on Vercel is the same deployment
+as the pages. Only the database lives on the dev server.
+
 ---
 
 ## What changed to make this deployable
@@ -61,8 +72,9 @@ All of this ran against **PostgreSQL 18**, started locally by `npm run db:local`
   filesystem path, so the Blob branch has never executed. Test an admin upload
   as soon as the store is attached.
 - The admin portal end to end, which needs `ENABLE_ADMIN=true` and a password.
-- Hosted-Postgres specifics: connection pooling and cold-start latency behave
-  differently on Neon or Supabase than on a local server.
+- Load from Vercel on the dev-server database. It has no connection pooler, so
+  many cold serverless instances at once can run into the connection limits
+  described in step 1.
 
 ### One finding worth carrying into production
 
@@ -76,9 +88,9 @@ has no equivalent in encoding "WIN1252"
 ```
 
 The cluster had been created with the host's Windows locale, giving WIN1252.
-Neon, Supabase and Vercel Postgres all default to UTF8, so this should not
-recur — but if an import ever fails on a single row while the other 154 succeed,
-this is why. Check with:
+The `plugpk` database on the dev server was created as UTF8 (`C.UTF-8`), so this
+should not recur — but if an import ever fails on a single row while the rest
+succeed, this is why. Check with:
 
 ```sql
 SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database();
@@ -104,16 +116,70 @@ it is there, and check what `DATABASE_URL` is pointing at before running it.
 
 Nothing in the deployment path below uses it.
 
-## 1. Create a Postgres database
+## 1. The database on the dev server
 
-Neon, Supabase or Vercel Postgres. Free tiers are fine for this data volume.
-Copy the connection string; it looks like:
+**Done on 2026-11-04.** The dev server already ran PostgreSQL 16 for other
+Qubit Dynamics projects, so plug.pk got its own role and database in that
+cluster rather than a second server. Nothing in the cluster's configuration was
+changed: it already listened on all addresses, had `ssl = on` with the Let's
+Encrypt certificate for `db.qubitdynamics.ai`, and `pg_hba.conf` already allowed
+remote `scram-sha-256` logins.
+
+| | |
+| --- | --- |
+| Host | `db.qubitdynamics.ai`, port `5432`, TLS (`sslmode=require`) |
+| Database | `plugpk` — UTF8, `C.UTF-8`, owned by `plugpk_app` |
+| Role | `plugpk_app`, `CONNECTION LIMIT 40`; `CONNECT` revoked from `PUBLIC`, so the other projects' roles cannot open it |
+| SSH | `root@38.49.216.139` with the 1Password key **development server ssh**. The `qsafety-dev` entry in `~/.ssh/config` names a `.pem` file that is not on every computer; `ssh -o IdentitiesOnly=no qsafety-dev` lets the 1Password agent offer the key |
+| Connection strings | In `.env.devserver` on the computer that created the database (gitignored, mode 600). Keep a copy in 1Password — the password is not stored anywhere else |
+
+It was created with:
+
+```sql
+-- as postgres, on the dev server
+CREATE ROLE plugpk_app LOGIN PASSWORD '<generated>' CONNECTION LIMIT 40;
+CREATE DATABASE plugpk OWNER plugpk_app ENCODING 'UTF8'
+  LC_COLLATE 'C.UTF-8' LC_CTYPE 'C.UTF-8' TEMPLATE template0;
+REVOKE ALL ON DATABASE plugpk FROM PUBLIC;
+GRANT CONNECT, TEMPORARY ON DATABASE plugpk TO plugpk_app;
+\c plugpk
+ALTER SCHEMA public OWNER TO plugpk_app;
+```
+
+The two URLs differ only in their query string:
 
 ```
-postgresql://user:password@host/database?sslmode=require
+DATABASE_URL="postgresql://plugpk_app:<password>@db.qubitdynamics.ai:5432/plugpk?sslmode=require&connection_limit=5&pool_timeout=20"
+DIRECT_URL="postgresql://plugpk_app:<password>@db.qubitdynamics.ai:5432/plugpk?sslmode=require"
+```
+
+**Connections are the constraint.** There is no PgBouncer in front of this
+server, so every Vercel function instance holds its own Prisma pool —
+`connection_limit=5` caps each one, the role caps plug.pk at 40 in total, and
+the whole cluster (shared with the other projects) has `max_connections = 100`.
+Because nothing pools, `DATABASE_URL` must **not** carry `pgbouncer=true`. If
+traffic starts producing `too many connections` or pool timeouts, put PgBouncer
+on the server in transaction mode and point `DATABASE_URL` at it with
+`pgbouncer=true`; `DIRECT_URL` stays on 5432.
+
+**Port 5432 is open to the internet.** Vercel's outbound addresses change, so
+the database cannot be limited to them. That was already the case for the
+other databases on this server; the strong password and TLS are what protect
+it.
+
+**Backups are not set up for `plugpk`.** The live site writes to this database,
+so add it to whatever backs up the server, or at least run, on the server:
+
+```bash
+mkdir -p /root/backups
+sudo -u postgres pg_dump -Fc plugpk > /root/backups/plugpk-$(date +%F).dump
 ```
 
 ## 2. Create the schema and load the data
+
+**Done on 2026-11-04 for the dev-server database:** all 20 migrations applied,
+and `1669 rows imported in 2 passes`, matching `data/db-export/_manifest.json`.
+The rest of this step is for loading a fresh database again.
 
 Run these locally, against the new database, **before the first deploy**.
 
@@ -129,9 +195,9 @@ database, load the data and redeploy — an ordinary redeploy re-renders those
 pages.
 
 ```bash
-export DATABASE_URL="postgresql://..."     # PowerShell: $env:DATABASE_URL="..."
-
-npx prisma migrate deploy                  # creates all 25 tables
+set -a; . ./.env.devserver; set +a        # or export DATABASE_URL and DIRECT_URL by hand
+                                          # PowerShell: $env:DATABASE_URL="..."; $env:DIRECT_URL="..."
+npx prisma migrate deploy                  # creates every table
 npx tsx scripts/import-db.ts               # loads data/db-export/
 ```
 
@@ -139,14 +205,19 @@ npx tsx scripts/import-db.ts               # loads data/db-export/
 cannot double up if it is run twice. It works out insert order by retrying
 rows whose parents are not in yet, so no manual ordering is needed.
 
-Expect `155 rows imported in 1 pass.`
+Expect the total to match the row counts in `data/db-export/_manifest.json`.
 
-## 3. Point local development at the same database
+If `node_modules` was copied from another operating system, `tsx` fails with
+"You installed esbuild for another platform". Run `npm ci` first. If npm has
+`ignore-scripts=true`, also run `npx prisma generate`, because `postinstall`
+does not run.
 
-Put the same URL in `.env`. There is no SQLite fallback any more, and that is
-deliberate: two engines means `contains` is case-insensitive on one and not the
-other, which is a bug that only appears in production. Use a second Neon branch
-if you want local writes kept away from live data.
+## 3. Local development uses its own database
+
+Do **not** put the dev-server URL in your local `.env`: that database is the
+live site's, and local writes would land in production. Use `npm run db:local`
+(see below). It is a real Postgres, so there is still only one engine, and
+`contains` behaves the same locally and in production.
 
 `prisma/dev.db` is still on disk and still gitignored. Keep it until the
 Postgres database has been checked over — it is the only copy of anything the
@@ -154,22 +225,34 @@ export missed.
 
 ## 4. Connect the project to Vercel
 
-Import `alisalman81r-ai/PlugPK`, production branch `main`. No `vercel.json` is
-needed: App Router detection, build command and output directory are all correct
-by default, and `postinstall: prisma generate` is already in `package.json`.
+Import `Qubits-Labs-Ai/plug-pk` (private), production branch `main`. The Vercel
+GitHub app must be given access to the `Qubits-Labs-Ai` organization first. No
+`vercel.json` is needed: App Router detection, build command and output
+directory are all correct by default, and `postinstall: prisma generate` is
+already in `package.json`.
 
 Set these under **Settings → Environment Variables**:
 
 | Variable | Notes |
 | --- | --- |
-| `DATABASE_URL` | From step 1. Set it for Production, Preview and Development. |
-| `DIRECT_URL` | The **direct** (unpooled, port 5432) connection string. Production only. With it, every production build applies pending migrations before `next build` (`scripts/deploy-migrate.mjs`); without it the build warns and skips them. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Email for sign-up verification and password-reset codes — see `.env.example`. Without them sign-up and reset refuse. Mark `SMTP_PASS` sensitive. |
+| `DATABASE_URL` | From `.env.devserver` (step 1). Production and Preview. Preview deployments therefore read the live database — they never migrate it (see `scripts/deploy-migrate.mjs`), but their writes are real. |
+| `DIRECT_URL` | From `.env.devserver`. Production only. With it, every production build applies pending migrations before `next build` (`scripts/deploy-migrate.mjs`); without it the build warns and skips them. |
+| `RESEND_API_KEY`, `MAIL_FROM` | Email for sign-up verification and password-reset codes, sent through Resend — see `.env.example`. `MAIL_FROM` must be on a domain verified in Resend. Without them sign-up and reset refuse. Mark `RESEND_API_KEY` sensitive. |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Phone numbers, confirmed with a code on WhatsApp (Meta Cloud API) — see `docs/SETUP.md` → Phone numbers on WhatsApp. Without them sign-up and Settings do not ask for a number. Optional: `WHATSAPP_TEMPLATE_NAME` (default `plugpk_verification`), `WHATSAPP_TEMPLATE_LANG` (default `en`), `WHATSAPP_API_VERSION` (default `v23.0`). Mark the token sensitive. |
 | `SESSION_SECRET` | Signs user and admin cookies. **Generate a new one** — do not reuse the local value. |
-| `ADMIN_PASSWORD` | Admin portal login. |
 | `ENABLE_ADMIN` | Leave **unset** unless `/admin` is meant to be reachable in production. Without it those routes 404. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Compiled into the client bundle and readable by anyone — restrict it by HTTP referrer to the deployed domain. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Map styling. |
+| `NEXT_PUBLIC_MAP_ENGINE` | `google` to use Google Maps (needs the key). Unset, the map uses MapLibre. |
+| `LISTING_FEE_PKR` | Business listing fee in whole rupees. Default `4999`. |
+| `PAYMENT_BANK_NAME`, `PAYMENT_BANK_ACCOUNT_TITLE`, `PAYMENT_BANK_ACCOUNT_NUMBER`, `PAYMENT_BANK_IBAN` | Bank account shown to businesses that pay the listing fee or take bookings. IBAN is optional. |
+| `PAYMENT_JAZZCASH_NUMBER`, `PAYMENT_JAZZCASH_TITLE` | JazzCash account, optional. |
+| `PAYMENT_EASYPAISA_NUMBER`, `PAYMENT_EASYPAISA_TITLE` | Easypaisa account, optional. With no `PAYMENT_*` set at all, no station can take bookings. |
+
+`BLOB_READ_WRITE_TOKEN` comes from step 5. `OPENCHARGEMAP_API_KEY` is in
+`.env.example` but nothing reads it, and `ADMIN_PASSWORD` is only a local
+development fallback for `SESSION_SECRET` (admin login uses an account with the
+admin role) — leave both off Vercel.
 
 Anything named `NEXT_PUBLIC_` is public. That is correct for the Maps key and
 wrong for everything else, so do not rename a secret into that prefix to reach

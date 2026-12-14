@@ -1,7 +1,7 @@
 // src/components/business/BusinessDashboardSidebar.tsx
 'use client'
 
-import { Banknote, type IconType } from '@/components/ui/icons'
+import { Tag, type IconType } from '@/components/ui/icons'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import * as React from 'react'
@@ -15,6 +15,7 @@ import { useGlide } from './biz-motion'
 // Three states (under review / live / not approved) and the ?listing= links.
 import { listingHref, listingState } from './listing-state'
 import { PORTAL_COOKIE, type PortalMode } from './portal-mode'
+import { BUSINESS_PAGES, chargerPagesFor, SERVICE_PAGES, type PortalPage } from './portal-pages'
 
 export type { PortalMode }
 
@@ -26,6 +27,21 @@ export interface PortalListingSummary {
 
 /** The account, as /api/me reports it. */
 export type PortalUser = { name: string; email: string }
+
+/**
+ * What the account may open on the listing shown (portalListings). Absent on
+ * the services side, which has no team. The server checks every page and
+ * action itself; this only keeps the sidebar to the pages that will open.
+ */
+export interface PortalAccessView {
+  role: 'owner' | 'operator'
+  /** The listing's owner, named to an operator. */
+  ownerName: string
+  /** The charger pages this account may open. */
+  pages: string[]
+  /** Owners may add listings; operators may not. */
+  canAddListing: boolean
+}
 
 export interface BusinessDashboardSidebarProps {
   /**
@@ -56,6 +72,8 @@ export interface BusinessDashboardSidebarProps {
   collapsed?: boolean
   /** The signed-in account, for the footer. */
   user?: PortalUser | null
+  /** Owner or operator, and the pages that opens. */
+  access?: PortalAccessView
 }
 
 export function rememberPortal(mode: PortalMode): void {
@@ -95,25 +113,26 @@ interface BusinessNavItem {
   exact?: boolean
 }
 
-export const BUSINESS_NAV: BusinessNavItem[] = [
-  { label: 'Overview', href: '/business/dashboard', icon: 'grid', exact: true },
-  { label: 'Profile', href: '/business/profile', icon: 'building' },
-  { label: 'Chargers', href: '/business/chargers', icon: 'bolt' },
-  { label: 'Bookings', href: '/business/bookings', icon: 'calok' },
-  { label: 'Payout accounts', href: '/business/payouts', icon: Banknote },
-  { label: 'Application', href: '/business/application', icon: 'shield' },
-  { label: 'Reviews', href: '/business/reviews', icon: 'star' },
-  { label: 'Analytics', href: '/business/analytics', icon: 'trend' },
-]
+/** The page list (portal-pages.ts) with each icon name turned into what the sidebar draws. */
+function withIcons(pages: PortalPage[]): BusinessNavItem[] {
+  return pages.map((page) => ({ ...page, icon: page.icon === 'tag' ? Tag : (page.icon as AdmIconName) }))
+}
 
-/** The services side: where an application stands, and the listing itself. */
-export const SERVICE_NAV: BusinessNavItem[] = [
-  { label: 'Overview', href: '/business/services', icon: 'grid', exact: true },
-  { label: 'Profile', href: '/business/services/profile', icon: 'building' },
-]
+/** The charger side's pages (portal-pages.ts: kept to one entry per job). */
+export const BUSINESS_NAV: BusinessNavItem[] = withIcons(BUSINESS_PAGES)
 
-export function navFor(mode: PortalMode): BusinessNavItem[] {
-  return mode === 'services' ? SERVICE_NAV : BUSINESS_NAV
+/** The services side: where an application stands. The profile opens from the account card. */
+export const SERVICE_NAV: BusinessNavItem[] = withIcons(SERVICE_PAGES)
+
+/** The profile page for this side of the portal, opened from the account card. */
+export function profileHrefFor(mode: PortalMode): string {
+  return mode === 'services' ? '/business/services/profile' : '/business/profile'
+}
+
+/** The pages for this side of the portal, narrowed to the ones this account may open. */
+export function navFor(mode: PortalMode, access?: PortalAccessView): BusinessNavItem[] {
+  if (mode === 'services') return SERVICE_NAV
+  return withIcons(chargerPagesFor(access?.pages))
 }
 
 export function isBusinessItemActive(pathname: string, item: Pick<BusinessNavItem, 'href' | 'exact'>): boolean {
@@ -192,15 +211,22 @@ export function BusinessDashboardSidebar({
   onNavigate,
   collapsed = false,
   user = null,
+  access,
 }: BusinessDashboardSidebarProps) {
   const pathname = usePathname()
   const navRef = React.useRef<HTMLElement>(null)
   const indRef = React.useRef<HTMLSpanElement>(null)
-  const nav = navFor(mode)
+  const nav = navFor(mode, access)
+  const operator = mode === 'chargers' && access?.role === 'operator'
+  const canAdd = mode === 'services' || !access || access.canAddListing
   useGlide(navRef, indRef, '.side__link[aria-current="page"]', 'y', [pathname, mode, collapsed])
 
   const name = user?.name ?? 'Owner'
   const add = mode === 'services' ? 'List another service' : 'List another location'
+  const profileHref = profileHrefFor(mode)
+  // Same rule the nav used to apply to the Profile entry.
+  const canProfile = mode === 'services' || !access || access.pages.includes(profileHref)
+  const profileActive = isBusinessItemActive(pathname, { href: profileHref })
 
   return (
     <>
@@ -228,6 +254,14 @@ export function BusinessDashboardSidebar({
                 {[listing.type.replace('-', ' '), listing.city].filter(Boolean).join(' · ')}
               </p>
               <ListingStatePill status={listing.status} />
+              {operator ? (
+                <p className="biz-card__role">
+                  <AdmIcon name="users" />
+                  <span>
+                    Operator<span className="biz-card__for"> for {access?.ownerName || 'the owner'}</span>
+                  </span>
+                </p>
+              ) : null}
             </>
           ) : null}
           <ListingSwitcher listings={listings} currentId={listing?.id} />
@@ -253,28 +287,56 @@ export function BusinessDashboardSidebar({
             </Link>
           )
         })}
-        <p className="side__group">Grow</p>
-        <Link
-          className="side__link side__link--add"
-          href={mode === 'services' ? '/services/list' : '/business/signup'}
-          title={collapsed ? add : undefined}
-          onClick={onNavigate}
-        >
-          <AdmIcon name="plus" />
-          <span className="side__label">{add}</span>
-        </Link>
+        {canAdd ? (
+          <>
+            <p className="side__group">Grow</p>
+            <Link
+              className="side__link side__link--add"
+              href={mode === 'services' ? '/services/list' : '/business/signup'}
+              title={collapsed ? add : undefined}
+              onClick={onNavigate}
+            >
+              <AdmIcon name="plus" />
+              <span className="side__label">{add}</span>
+            </Link>
+          </>
+        ) : null}
       </nav>
 
       <div className="side__foot">
-        <div className="side__me">
-          <span className="av" aria-hidden="true">
-            {name.slice(0, 1).toUpperCase()}
-          </span>
-          <div>
-            <b>{name}</b>
-            <span>{user?.email ?? ''}</span>
+        {/* The account card opens the profile — it is not in the list above.
+            An operator without the profile permission gets the plain card. */}
+        {canProfile ? (
+          <Link
+            className="side__me biz-me"
+            href={listingHref(profileHref, listing?.id, listings.length)}
+            aria-current={profileActive ? 'page' : undefined}
+            title={collapsed ? `${name} · Profile` : 'Open profile'}
+            onClick={onNavigate}
+          >
+            <span className="av" aria-hidden="true">
+              {name.slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <b>{name}</b>
+              <span>{user?.email ?? ''}</span>
+            </div>
+            <span className="biz-me__go" aria-hidden="true">
+              <AdmIcon name="building" />
+              Profile
+            </span>
+          </Link>
+        ) : (
+          <div className="side__me">
+            <span className="av" aria-hidden="true">
+              {name.slice(0, 1).toUpperCase()}
+            </span>
+            <div>
+              <b>{name}</b>
+              <span>{user?.email ?? ''}</span>
+            </div>
           </div>
-        </div>
+        )}
         <Link className="side__link" href="/dashboard" title={collapsed ? 'Driver dashboard' : undefined} onClick={onNavigate}>
           <AdmIcon name="user" />
           <span className="side__label">Driver dashboard</span>

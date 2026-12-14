@@ -1,0 +1,1249 @@
+/*
+  The /app page, ported from landing-v2 css/page-app.css: the hero's feature
+  pills and "coming soon" line, the features as a bento grid of cards, then the
+  3D carousel of the four app screens.
+
+  The rules and values are the design's. Its custom properties are written out
+  here, because the site's own tokens live in tailwind.config.ts:
+    --ink #0B0C0E  --chalk #F2F0EA  --muted #5B5F66  --volt #D4FF3A
+    --volt-ink #3F5200  --line rgba(11,12,14,.10)
+    --e-out cubic-bezier(.16,1,.3,1)  --e-spring cubic-bezier(.34,1.56,.64,1)
+  and the three faces are the ones the root layout loads (--font-display,
+  --font-sans, --font-jetbrains).
+*/
+
+/* ── Hero ─────────────────────────────────────────────────────────── */
+
+.heroFeats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.heroFeats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.86);
+}
+.heroFeats svg {
+  width: 17px;
+  height: 17px;
+  color: #d4ff3a;
+}
+.heroSoon {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.heroSoon i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d4ff3a;
+  box-shadow: 0 0 0 4px rgba(212, 255, 58, 0.16);
+}
+
+/* .pstats as app.html draws it: one row at every width. The site's shared
+   HeroStats wraps on a phone, which pushes the fourth figure onto a line of its
+   own; here the labels wrap instead, as in the design. */
+.stats {
+  display: flex;
+  justify-content: center;
+  margin-top: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.stats > div {
+  padding: 16px 34px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+}
+.stats > div + div {
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+}
+.stats b {
+  font: 600 30px/1 var(--font-jetbrains), ui-monospace, monospace;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.stats span {
+  font: 600 11px var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+@media (max-width: 640px) {
+  .stats > div {
+    padding: 12px 16px;
+  }
+  .stats b {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .heroFeats li {
+    height: 36px;
+    font-size: 13px;
+    padding: 0 13px;
+  }
+}
+
+/* ── Features: a bento grid of black glass cards on ink ───────────────
+   Size ranks the features: the map is the large card, the planners and the
+   community are wide, the rest are single. Every card keeps the same order:
+   icon and tag, title, one line. The glass is the Map and Routes panels'. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 30px 60px -36px rgba(0, 0, 0, 0.8);
+  transition:
+    border-color 0.4s,
+    background-color 0.4s;
+}
+.feat:hover {
+  border-color: rgba(212, 255, 58, 0.28);
+}
+.wide {
+  grid-column: span 2;
+}
+.hero {
+  grid-column: span 2;
+  grid-row: span 2;
+  padding: 32px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #101215;
+  border-color: rgba(212, 255, 58, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 40px 80px -40px rgba(212, 255, 58, 0.18);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 100% 0%, rgba(212, 255, 58, 0.18), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.ico {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 255, 58, 0.22);
+  background: rgba(212, 255, 58, 0.08);
+  color: #d4ff3a;
+}
+.ico svg {
+  width: 22px;
+  height: 22px;
+}
+.hero .ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border-color: #d4ff3a;
+  background: #d4ff3a;
+  color: #0b0c0e;
+}
+.hero .ico svg {
+  width: 26px;
+  height: 26px;
+}
+.tag {
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font: 600 11px/1 var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* Power Grotesk at its regular weight, as the design sets card titles: the
+   site's stroke weights are for h1/h2 and .font-display, not these. */
+.feat h3 {
+  margin: 0;
+  font: 400 clamp(21px, 1.7vw, 25px) / 1.15 var(--font-display), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+  color: #fff;
+  text-wrap: balance;
+}
+.hero h3 {
+  max-width: 14ch;
+  font-size: clamp(30px, 2.8vw, 42px);
+  line-height: 1.05;
+}
+.feat p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.6);
+  text-wrap: pretty;
+}
+.hero p {
+  max-width: 34rem;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* the small visual at the foot of a card sits on the bottom edge, so cards in a row line up */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 10px 0 0;
+  list-style: none;
+}
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: 500 13px/1 var(--font-sans), system-ui, sans-serif;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.86);
+}
+.chips li.on {
+  background: #d4ff3a;
+  border-color: #d4ff3a;
+  color: #0b0c0e;
+}
+.chipsSm li {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+/* the map card's illustration fills the space between its copy and its filters */
+.art {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-height: 120px;
+  margin: 4px 0;
+}
+.art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 220px;
+  overflow: visible;
+}
+.hero .chips {
+  margin-top: 0;
+}
+
+.bands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 14px 0 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+.bands div {
+  padding: 14px 14px 16px;
+  background: #14161a;
+}
+.bands dt {
+  font: 600 11px/1 var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d4ff3a;
+}
+.bands dd {
+  margin: 8px 0 0;
+  font: 500 14px/1.2 var(--font-jetbrains), ui-monospace, monospace;
+  color: #fff;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: auto 0 0;
+  padding: 10px 0 0;
+  list-style: none;
+  counter-reset: st;
+}
+.steps li {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.04);
+  counter-increment: st;
+}
+.steps b {
+  display: block;
+  font: 600 14px/1.2 var(--font-sans), system-ui, sans-serif;
+  color: #fff;
+}
+.steps b::before {
+  content: counter(st, decimal-leading-zero);
+  margin-right: 8px;
+  font: 600 11px/1 var(--font-jetbrains), ui-monospace, monospace;
+  color: #d4ff3a;
+}
+.steps span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+  margin: auto 0 0;
+  padding-top: 10px;
+}
+.rows > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.rows > div > span {
+  width: 26px;
+  flex: none;
+  padding-top: 9px;
+  font: 600 12px/1 var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.45);
+}
+.rows .chips {
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    grid-row: auto;
+  }
+}
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .wide,
+  .hero {
+    grid-column: auto;
+  }
+  .feat,
+  .hero {
+    padding: 22px;
+    border-radius: 24px;
+  }
+  .bands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── The journey: the four app screens along one road, on white ───────
+   AppJourney.tsx draws the road from the layout and drives the car. */
+
+.journey {
+  position: relative;
+  /* the bands overlap down the page, each rounded foot over the next band:
+     hero 3, journey 2, features 1, the close 0 */
+  z-index: 2;
+  isolation: isolate;
+  /* clip, not hidden: hidden would make this the sticky scene's scroll box */
+  overflow: clip;
+  background: #fff;
+  color: #0b0c0e;
+  /* tucked up under the hero's rounded foot, so its corners show white */
+  margin-top: -48px;
+  padding: calc(clamp(80px, 9vw, 124px) + 48px) 0 clamp(60px, 6vw, 90px);
+  border-radius: 0 0 48px 48px;
+}
+@media (max-width: 639px) {
+  .journey {
+    border-radius: 0 0 32px 32px;
+  }
+}
+/* a faint grid and two pools of volt light */
+.journey::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* The top 220px fade in from the section's white. Drawn as a white wash on
+     top rather than a mask: the result on white is the same, and a mask on a
+     5,800px-tall layer made the browser render all of it offscreen first. */
+  background:
+    linear-gradient(#fff, rgba(255, 255, 255, 0) 220px) no-repeat,
+    radial-gradient(40% 22% at 50% 0%, rgba(212, 255, 58, 0.22), transparent 70%),
+    radial-gradient(36% 14% at 50% 100%, rgba(212, 255, 58, 0.2), transparent 70%),
+    linear-gradient(rgba(11, 12, 14, 0.04) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(11, 12, 14, 0.04) 1px, transparent 1px) 0 0 / 56px 56px;
+}
+
+/* the road sits behind the content and fades in once it has been laid out */
+.road {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.road[data-ready] {
+  opacity: 1;
+}
+.roadBed,
+.roadLane,
+.trail,
+.trailGlow {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.roadBed {
+  stroke: rgba(11, 12, 14, 0.05);
+  stroke-width: 34;
+}
+.roadLane {
+  stroke: rgba(11, 12, 14, 0.22);
+  stroke-width: 1.5;
+  stroke-dasharray: 10 14;
+}
+/* on white: an ink line over a volt glow, as the site's highlighter sits under ink */
+.trail {
+  stroke: #0b0c0e;
+  stroke-width: 3;
+}
+.trailGlow {
+  stroke: #d4ff3a;
+  stroke-width: 12;
+}
+/* ── The car's track ──────────────────────────────────────────────────────
+   The car rides a sticky pin, so the browser itself holds it on the scroll
+   line (--cy) while the page scrolls, in step with the sticky charging scene.
+   Placed from script, it was a frame behind a natively scrolled page (Safari,
+   and Chrome on a Mac, scroll off the main thread) and shook up and down.
+   Script only sets where across the road it is and which way it points.
+   The track runs from the road's start to its end; above and below those the
+   pin rests at the track's ends, so the car waits at the start and drives off
+   at the end with the page.
+   It sits above the content: a composited car under the screens list made the
+   browser lift the whole list into its own huge layer. The road keeps to the
+   gutter, so it never crosses a screen or a card. */
+.carTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.carTrack[data-ready] {
+  opacity: 1;
+}
+.carPin {
+  position: sticky;
+  top: var(--cy, 52vh);
+  height: 0;
+}
+.car,
+.bay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.car {
+  will-change: transform;
+}
+.car svg,
+.bay svg {
+  position: absolute;
+  overflow: visible;
+}
+.car svg {
+  left: -60px;
+  top: -60px;
+}
+.bay svg {
+  left: -40px;
+  top: -170px;
+}
+.bay {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.bay[data-show] {
+  opacity: 1;
+}
+.carHalo {
+  opacity: 0.7;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* while it charges, the halo breathes */
+.charging .carHalo {
+  animation: carBreathe 1.6s ease-in-out infinite;
+}
+@keyframes carBreathe {
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.chapters {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin-top: clamp(64px, 8vw, 112px);
+  margin-bottom: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(130px, 13vw, 200px);
+}
+/* screen and copy, with a wide gutter between them for the road */
+.chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  column-gap: clamp(130px, 11vw, 180px);
+}
+.chapter.flip {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+}
+.chapter.flip .screen {
+  order: 2;
+}
+.chapter.flip .copy {
+  order: 1;
+}
+
+/* the screen, at full resolution and never scaled, so the app's own type stays crisp */
+.screen {
+  position: relative;
+  margin: 0;
+  justify-self: center;
+  width: min(100%, 500px);
+  aspect-ratio: 4 / 5;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #0b0c0e;
+  box-shadow:
+    0 50px 90px -40px rgba(11, 12, 14, 0.35),
+    0 0 0 1px rgba(11, 12, 14, 0.08);
+}
+.screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* glass: a bright top lip and an edge */
+.screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.14), transparent 28%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px rgba(11, 12, 14, 0.06);
+}
+/* Lit once the car has reached it.
+   The glow is not a box-shadow transition: easing a 120px blurred shadow made
+   the browser repaint it on every frame for 0.8s, and Safari repaints on the
+   CPU. On a desktop the glow is drawn once, behind the screen in the same grid
+   cell, and only its opacity eases, which the browser does without repainting.
+   On a phone (one column) it simply switches on. */
+@media (max-width: 1023px) {
+  .chapter[data-on] .screen {
+    box-shadow:
+      0 60px 120px -40px rgba(140, 180, 0, 0.45),
+      0 50px 90px -40px rgba(11, 12, 14, 0.3),
+      0 0 0 2px #d4ff3a;
+  }
+}
+@media (min-width: 1024px) {
+  .chapter .screen,
+  .chapter::before {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .chapter .copy {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .chapter.flip .screen,
+  .chapter.flip::before {
+    grid-column: 2;
+  }
+  .chapter.flip .copy {
+    grid-column: 1;
+  }
+  .chapter::before {
+    content: '';
+    justify-self: center;
+    width: min(100%, 500px);
+    aspect-ratio: 4 / 5;
+    border-radius: 28px;
+    pointer-events: none;
+    box-shadow:
+      0 60px 120px -40px rgba(140, 180, 0, 0.45),
+      0 0 0 2px #d4ff3a;
+    opacity: 0;
+    transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .chapter[data-on]::before {
+    opacity: 1;
+  }
+}
+
+.copy {
+  min-width: 0;
+}
+.step {
+  display: inline-grid;
+  place-items: center;
+  height: 30px;
+  min-width: 46px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(11, 12, 14, 0.15);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(11, 12, 14, 0.6);
+  transition:
+    background 0.5s,
+    color 0.5s,
+    border-color 0.5s;
+}
+.chapter[data-on] .step {
+  background: #d4ff3a;
+  border-color: #d4ff3a;
+  color: #0b0c0e;
+}
+
+/* white cards, for the figures and the charge panel. Solid, not frosted: a
+   backdrop blur over the moving road had to be redone on every scroll frame
+   (measured: the charge panel repainted on 133 of 133 frames), and at 2x on
+   MacBooks that per-frame work showed as flicker. On white the blur was not
+   visible anyway. */
+.proof,
+.battery {
+  border-radius: 22px;
+  border: 1px solid rgba(11, 12, 14, 0.08);
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(11, 12, 14, 0.04),
+    0 24px 50px -28px rgba(11, 12, 14, 0.25);
+  transition:
+    border-color 0.6s,
+    box-shadow 0.6s;
+}
+.proof {
+  position: relative;
+  margin-top: 28px;
+  max-width: 31rem;
+  padding: 18px;
+  /* lit by its ::before fading in, not by easing its own shadow (see the screen) */
+  transition: none;
+}
+.proof::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid rgba(85, 110, 0, 0.35);
+  box-shadow: 0 24px 60px -28px rgba(140, 180, 0, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.chapter[data-on] .proof::before {
+  opacity: 1;
+}
+
+/* ── The destination: a stage the scene sticks inside while the car charges.
+   --cx, --cy (the parked car), --vh and the stage height come from the script. */
+.stage {
+  position: relative;
+  z-index: 1;
+  height: 210vh;
+  margin-top: clamp(40px, 5vw, 80px);
+  --cx: 50%;
+  --cy: 52vh;
+}
+.scene {
+  position: sticky;
+  top: 0;
+  height: var(--vh, 100vh);
+}
+.sceneHead {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: max(96px, calc(var(--cy) - 310px));
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+/* the charger beside the parked car: ink, so it reads on white */
+.post {
+  position: absolute;
+  left: calc(var(--cx) + 46px);
+  top: var(--cy);
+  width: 46px;
+  height: 74px;
+  transform: translateY(-50%);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  border-radius: 14px;
+  border: 1.5px solid #0b0c0e;
+  background: #0b0c0e;
+  color: #d4ff3a;
+  box-shadow: 0 14px 30px -14px rgba(11, 12, 14, 0.5);
+  transition:
+    box-shadow 0.6s,
+    border-color 0.6s;
+}
+.post svg {
+  width: 18px;
+  height: 18px;
+}
+.post b {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fff;
+}
+.stage[data-state="charging"] .post,
+.stage[data-state="charged"] .post {
+  border-color: #d4ff3a;
+  box-shadow:
+    0 0 0 6px rgba(212, 255, 58, 0.35),
+    0 14px 30px -14px rgba(11, 12, 14, 0.5);
+}
+
+/* the cable: drawn in when the car arrives, energy runs along it while it charges */
+.cableSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.cable,
+.cableFlow {
+  fill: none;
+  stroke-linecap: round;
+}
+.cable {
+  stroke: #0b0c0e;
+  stroke-width: 4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cableFlow {
+  stroke: #d4ff3a;
+  stroke-width: 2;
+  stroke-dasharray: 0.05 0.11;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.stage[data-state="charging"] .cable,
+.stage[data-state="charged"] .cable {
+  stroke-dashoffset: 0;
+}
+.stage[data-state="charging"] .cableFlow {
+  opacity: 1;
+  animation: cableFlow 0.9s linear infinite;
+}
+.stage[data-state="charged"] .cableFlow {
+  opacity: 0.9;
+  stroke-dasharray: none;
+}
+@keyframes cableFlow {
+  to {
+    stroke-dashoffset: -0.32;
+  }
+}
+
+/* the charge panel, on the far side of the car from the charger */
+.battery {
+  position: absolute;
+  top: var(--cy);
+  right: calc(100% - var(--cx) + 70px);
+  width: min(320px, calc(var(--cx) - 100px));
+  transform: translateY(-50%);
+  padding: 18px;
+}
+.stage[data-state="charging"] .battery,
+.stage[data-state="charged"] .battery {
+  border-color: rgba(85, 110, 0, 0.35);
+}
+.status {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #5b5f66;
+}
+.stage[data-state="charging"] .status,
+.stage[data-state="charged"] .status {
+  color: #3f5200;
+}
+.pct {
+  margin: 10px 0 12px;
+  font-size: clamp(44px, 4vw, 60px);
+  font-weight: 600;
+  line-height: 1;
+  color: #0b0c0e;
+}
+.pct small {
+  margin-left: 4px;
+  font-size: 0.45em;
+  color: #5b5f66;
+}
+.bar {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(11, 12, 14, 0.08);
+}
+.bar span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #d4ff3a;
+  box-shadow: inset 0 0 0 1px rgba(11, 12, 14, 0.12);
+  transform-origin: left center;
+}
+/* the target the charge stops at */
+.bar i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: rgba(11, 12, 14, 0.55);
+}
+
+/* what next: shown once the car is charged */
+.next {
+  position: absolute;
+  top: var(--cy);
+  left: calc(var(--cx) + 130px);
+  width: min(360px, calc(100% - var(--cx) - 160px));
+  transform: translateY(calc(-50% + 14px));
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.6s;
+}
+.stage[data-state="charged"] .next,
+.stage[data-state="leaving"] .next {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%);
+}
+
+.soon {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  color: #5b5f66;
+}
+.soon i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d4ff3a;
+  box-shadow: 0 0 0 4px rgba(140, 180, 0, 0.2);
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 99px;
+  border: 1px solid rgba(11, 12, 14, 0.15);
+  background: #fff;
+  color: #0b0c0e;
+  font-size: 14.5px;
+  font-weight: 600;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s;
+}
+.cta svg {
+  width: 18px;
+  height: 18px;
+}
+.cta:hover {
+  border-color: rgba(11, 12, 14, 0.3);
+  background: #f2f0ea;
+}
+.ctaVolt {
+  background: #d4ff3a;
+  border-color: #d4ff3a;
+  color: #0b0c0e;
+}
+.ctaVolt:hover {
+  background: #cbef55;
+  border-color: #cbef55;
+}
+.cta:focus-visible {
+  outline: 2px solid #0b0c0e;
+  outline-offset: 3px;
+}
+
+/* phones and tablets: one column, the road a rail down the left edge */
+@media (max-width: 1023px) {
+  .chapters {
+    gap: clamp(80px, 14vw, 120px);
+  }
+  .chapter,
+  .chapter.flip {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+    padding-left: 44px;
+  }
+  .chapter.flip .screen,
+  .chapter.flip .copy {
+    order: 0;
+  }
+  .screen {
+    justify-self: start;
+    width: min(100%, 460px);
+    border-radius: 24px;
+  }
+  .roadBed {
+    stroke-width: 22;
+  }
+  .trailGlow {
+    stroke-width: 9;
+  }
+  .sceneHead {
+    left: calc(var(--cx) + 30px);
+    justify-items: start;
+    text-align: left;
+    top: max(90px, calc(var(--cy) - 300px));
+  }
+  .post {
+    left: calc(var(--cx) + 32px);
+    width: 40px;
+    height: 62px;
+    border-radius: 12px;
+  }
+  .battery {
+    right: 16px;
+    left: calc(var(--cx) + 86px);
+    width: auto;
+    padding: 14px;
+  }
+  .pct {
+    margin: 6px 0 10px;
+    font-size: 40px;
+  }
+  .next {
+    left: calc(var(--cx) + 30px);
+    right: 16px;
+    width: auto;
+    top: calc(var(--cy) + 116px);
+    transform: translateY(14px);
+  }
+  .stage[data-state="charged"] .next,
+  .stage[data-state="leaving"] .next {
+    transform: none;
+  }
+}
+@media (max-width: 640px) {
+  .proof {
+    padding: 14px;
+  }
+}
+/* ── The close: get the app, as one bar (AppCta.tsx) ─────────────────────
+   On chalk, tucked up under the dark features' rounded foot. One ink bar with
+   the brand's big top-right corner: the line and the stores (coming soon,
+   said plainly) on the left, and from lg up three app screens fanned out on
+   the right, rising over the bar's top edge. */
+
+.ctaBand {
+  position: relative;
+  z-index: 0;
+  background: #f2f0ea;
+  margin-top: -48px;
+  padding: calc(clamp(64px, 7vw, 104px) + 48px) 0 clamp(64px, 7vw, 104px);
+}
+.getBar {
+  position: relative;
+  isolation: isolate;
+  /* visible, so the screens can rise over the top edge; the pattern layer
+     below keeps the corners round with border-radius: inherit */
+  overflow: visible;
+  padding: clamp(28px, 4vw, 48px) clamp(24px, 4.5vw, 56px);
+  border-radius: 28px 96px 28px 28px;
+  background: #0b0c0e;
+  color: #fff;
+  box-shadow: 0 30px 60px -34px rgba(11, 12, 14, 0.55);
+}
+/* volt light from the top-right corner and the faint diagonal of the ctaband */
+.getBar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(45% 90% at 100% 0%, rgba(212, 255, 58, 0.16), transparent 70%),
+    repeating-linear-gradient(-45deg, transparent 0 22px, rgba(255, 255, 255, 0.03) 22px 23px);
+}
+.getTitle {
+  margin: 0;
+  font: 400 clamp(28px, 3.2vw, 44px) / 1.05 var(--font-display), var(--font-sans), system-ui, sans-serif;
+  -webkit-text-stroke: var(--pg-medium, 0.016em) currentColor;
+  text-wrap: balance;
+}
+.getTitle em {
+  font-style: normal;
+  color: #d4ff3a;
+  -webkit-text-stroke: var(--pg-bold, 0.034em) currentColor;
+}
+.getSub {
+  margin: 14px 0 0;
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* the stores, as badges that say plainly the app is not there yet */
+.getStores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.getStore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.getStore > svg {
+  width: 22px;
+  height: 22px;
+  color: #d4ff3a;
+}
+.getStore small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+.getStore b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* three app screens fanned out on the right, the middle one in front; they
+   open a little further when the bar is hovered. Shown from lg up, where the
+   copy leaves the right side empty; below that the copy takes the width. */
+.getFan {
+  display: none;
+  position: absolute;
+  right: clamp(28px, 4vw, 64px);
+  top: -52px;
+  bottom: 18px;
+  width: clamp(320px, 30vw, 420px);
+  pointer-events: none;
+}
+.getFan::before {
+  content: '';
+  position: absolute;
+  inset: 20% 12% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(212, 255, 58, 0.35), transparent);
+  filter: blur(24px);
+}
+.getCard {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b0c0e;
+  box-shadow:
+    0 24px 50px -20px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.getCard img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.getCardMid {
+  z-index: 3;
+  width: clamp(150px, 14vw, 210px);
+  transform: translateX(-50%);
+}
+.getCardLeft {
+  z-index: 1;
+  width: clamp(124px, 12vw, 176px);
+  transform: translateX(-50%) translateX(-64%) rotate(-9deg);
+}
+.getCardRight {
+  z-index: 2;
+  width: clamp(124px, 12vw, 176px);
+  transform: translateX(-50%) translateX(64%) rotate(9deg);
+}
+.getBar:hover .getCardMid {
+  transform: translateX(-50%) translateY(-6px);
+}
+.getBar:hover .getCardLeft {
+  transform: translateX(-50%) translateX(-74%) rotate(-12deg);
+}
+.getBar:hover .getCardRight {
+  transform: translateX(-50%) translateX(74%) rotate(12deg);
+}
+
+@media (min-width: 1024px) {
+  .getFan {
+    display: block;
+  }
+  /* the copy stops short of the screens */
+  .getCopy {
+    max-width: calc(100% - clamp(320px, 30vw, 420px) - 24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .getCard {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .getBar {
+    border-radius: 24px 64px 24px 24px;
+  }
+  .getStore {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road,
+  .screen,
+  .step,
+  .proof,
+  .battery,
+  .post,
+  .cable,
+  .next,
+  .feat,
+  .chapter::before,
+  .proof::before {
+    transition: none;
+  }
+  .charging .carHalo,
+  .stage[data-state="charging"] .cableFlow {
+    animation: none;
+  }
+}

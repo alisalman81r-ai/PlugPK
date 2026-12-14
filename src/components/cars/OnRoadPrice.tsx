@@ -111,16 +111,8 @@ export function OnRoadPrice({ title, provinces, estimates, fiscalYear, checked }
 
         <p className="mt-5 text-xs leading-relaxed text-muted">
           {estimate.caveat}{' '}
-          Sources:{' '}
-          {estimate.sources.map((source, index) => (
-            <React.Fragment key={source.url}>
-              {index > 0 ? ', ' : null}
-              <a href={source.url} rel="noopener noreferrer nofollow" target="_blank" className="underline hover:text-ink">
-                {source.label}
-              </a>
-            </React.Fragment>
-          ))}
-          .
+          {/* Named, not linked: the page sends no one to another site. */}
+          Based on: {estimate.sources.map((source) => source.label).join('; ')}.
         </p>
       </div>
     </section>

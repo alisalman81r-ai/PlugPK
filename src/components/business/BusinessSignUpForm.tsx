@@ -37,13 +37,12 @@ import {
   type PaymentDraft,
 } from './application/PaymentFields'
 import { sendApplication } from './application/send-application'
-import { CONNECTOR_TYPES, PAKISTAN_CITIES } from '@/lib/constants'
+import { CONNECTOR_TYPES, cityOptions } from '@/lib/constants'
 import { registerBusiness, saveMyChargers } from '@/lib/db/business-actions'
 import { deleteChargerPhoto, uploadChargerPhoto } from '@/lib/db/upload-actions'
 import {
   formatPkr,
   idTypeFor,
-  licenceKindLabel,
   maskCnic,
   normalizeCnic,
   PAYMENT_METHOD_LABEL,
@@ -71,6 +70,11 @@ export interface BusinessSignUpFormProps {
   fee: number
   /** Where the fee can be paid. Empty when no account is configured. */
   accounts: PaymentAccountView[]
+  /**
+   * False while no payment account is configured (isListingFeeRequired): the
+   * Payment step is left out and the listing goes to review without a fee.
+   */
+  feeRequired?: boolean
 }
 
 interface FormData {
@@ -114,7 +118,12 @@ const FIELD =
 
 const MAX_CHARGERS = 10
 
-export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFormProps) {
+export function BusinessSignUpForm({ account, fee, accounts, feeRequired = true }: BusinessSignUpFormProps) {
+  // Step numbers stay 1–5 internally; without a fee, step 4 (Payment) is skipped.
+  const PAYMENT_STEP = 4
+  const shownSteps = STEPS.map((label, index) => ({ label, step: index + 1 })).filter(
+    (entry) => feeRequired || entry.step !== PAYMENT_STEP,
+  )
   const [currentStep, setCurrentStep] = React.useState(1)
   const [isLoading, setIsLoading] = React.useState(false)
   const [isComplete, setIsComplete] = React.useState(false)
@@ -210,7 +219,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
         return 'Add a primary photo of every charger before continuing.'
       }
     }
-    if (step === 4) {
+    if (step === 4 && feeRequired) {
       if (accounts.length === 0) return 'Payment is not available right now, so the listing cannot be submitted yet.'
       const paymentError = paymentProblem(payment)
       if (paymentError) return paymentError
@@ -230,7 +239,8 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
       setError(found)
       return
     }
-    goTo(Math.min(currentStep + 1, STEPS.length))
+    const next = currentStep + 1 === PAYMENT_STEP && !feeRequired ? PAYMENT_STEP + 1 : currentStep + 1
+    goTo(Math.min(next, STEPS.length))
   }
 
   const handleSubmit = async () => {
@@ -343,7 +353,8 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
 
       const application = await sendApplication(
         businessId,
-        { idType, identity, payment },
+        // No fee while no payment account is configured: only the identity goes.
+        feeRequired ? { idType, identity, payment } : { idType, identity },
         sentDocuments.current,
         setProgress,
       )
@@ -373,23 +384,27 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
           <CheckCircle2 size={72} className="mx-auto text-green-500" aria-hidden="true" />
           {/* No turnaround is promised because none is measured, and the outcome
               is shown where it really appears: on the dashboard. */}
-          <h2 className="mb-3 mt-6 text-3xl font-black text-slate-900">Application submitted</h2>
+          <h2 className="mb-3 mt-6 font-display text-3xl leading-[1.1] text-ink">Application submitted</h2>
           <p className="mx-auto max-w-lg text-slate-500">
-            Thank you. Your listing, verification documents and payment details have reached the plugpk team.
+            Thank you. Your listing{feeRequired ? ', CNIC and payment details have' : ' and CNIC have'} reached the plugpk team.
           </p>
         </div>
 
         <ol className="mx-auto mt-8 max-w-lg space-y-4">
           {[
-            {
-              icon: ShieldCheck,
-              title: 'Payment check',
-              body: `We match your ${formatPkr(fee)} payment against our account.`,
-            },
+            ...(feeRequired
+              ? [
+                  {
+                    icon: ShieldCheck,
+                    title: 'Payment check',
+                    body: `We match your ${formatPkr(fee)} payment against our account.`,
+                  },
+                ]
+              : []),
             {
               icon: Clock,
               title: 'Listing review',
-              body: 'A person checks your details, documents and every charger photo.',
+              body: 'A person checks your details, your CNIC and every charger photo.',
             },
             {
               icon: CheckCircle2,
@@ -454,8 +469,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
     <div>
       {/* ── Step indicator ───────────────────────────────────── */}
       <ol className="mb-10 flex items-start" aria-label="Application steps">
-        {STEPS.map((label, index) => {
-          const step = index + 1
+        {shownSteps.map(({ label, step }, index) => {
           const isDone = step < currentStep
           const isCurrent = step === currentStep
 
@@ -469,7 +483,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
                     isCurrent && 'ring-4 ring-plug-blue-100',
                   )}
                 >
-                  {isDone ? <Check size={16} aria-hidden="true" /> : step}
+                  {isDone ? <Check size={16} aria-hidden="true" /> : index + 1}
                 </span>
                 <span
                   className={cn(
@@ -481,7 +495,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
                 </span>
               </li>
 
-              {index < STEPS.length - 1 ? (
+              {index < shownSteps.length - 1 ? (
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -499,10 +513,9 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
         {/* ── Step 1 — What is being listed ──────────────────── */}
         {currentStep === 1 ? (
           <>
-            <h2 className="mb-2 text-2xl font-bold text-slate-900">What are you listing?</h2>
+            <h2 className="mb-2 font-display text-[28px] leading-[1.1] text-ink">What are you listing?</h2>
             <p className="mb-8 text-slate-500">
-              This decides what we ask for next — a home charger is verified with your CNIC, a business with its
-              licence or registration.
+              Every listing is verified with the owner&rsquo;s CNIC number and a phone number.
             </p>
 
             <fieldset className="mb-6">
@@ -536,8 +549,8 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
               <p className="mb-6 flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-3 text-ui-sm text-slate-600">
                 <ShieldCheck size={16} className="mt-0.5 shrink-0 text-plug-blue-600" aria-hidden="true" />
                 {isHome
-                  ? 'Next you will need your CNIC — a photo of the front and the back.'
-                  : 'Next you will need your business licence or registration — NTN, SECP or trade licence.'}
+                  ? 'Next you will need your CNIC number and a phone number.'
+                  : 'Next you will need the owner’s CNIC number and a phone number.'}
               </p>
             ) : null}
 
@@ -574,7 +587,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
         {/* ── Step 2 — Details and verification ──────────────── */}
         {currentStep === 2 ? (
           <>
-            <h2 className="mb-2 text-2xl font-bold text-slate-900">
+            <h2 className="mb-2 font-display text-[28px] leading-[1.1] text-ink">
               {isHome ? 'Your charger’s details' : 'Your business details'}
             </h2>
             <p className="mb-6 text-slate-500">Who is listing, and how we confirm it is genuine</p>
@@ -647,7 +660,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
         {/* ── Step 3 — Chargers ──────────────────────────────── */}
         {currentStep === 3 ? (
           <>
-            <h2 className="mb-2 text-2xl font-bold text-slate-900">Your chargers</h2>
+            <h2 className="mb-2 font-display text-[28px] leading-[1.1] text-ink">Your chargers</h2>
             <p className="mb-8 text-slate-500">Where they are installed, and a clear photo of each one</p>
 
             {/*
@@ -670,7 +683,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
                   onChange={(city) => update('city', city)}
                   className={FIELD_PICK}
                   wrapperClassName="w-full sm:max-w-sm"
-                  options={[{ value: '', label: 'Select the city' }, ...PAKISTAN_CITIES.map((option) => ({ value: option, label: option }))]}
+                  options={[{ value: '', label: 'Select the city' }, ...cityOptions(data.city).map((option) => ({ value: option, label: option }))]}
                 />
               </div>
 
@@ -834,14 +847,14 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
             ) : null}
 
             <div className="mt-6">{errorLine}</div>
-            {navigation(2, 'Continue to payment')}
+            {navigation(2, feeRequired ? 'Continue to payment' : 'Review application')}
           </>
         ) : null}
 
         {/* ── Step 4 — Payment ───────────────────────────────── */}
         {currentStep === 4 ? (
           <>
-            <h2 className="mb-2 text-2xl font-bold text-slate-900">Pay the listing fee</h2>
+            <h2 className="mb-2 font-display text-[28px] leading-[1.1] text-ink">Pay the listing fee</h2>
             <p className="mb-8 text-slate-500">
               Your listing goes to our review team once the payment is sent. Nothing is published before it is
               confirmed and approved.
@@ -872,7 +885,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
         {/* ── Step 5 — Review and submit ─────────────────────── */}
         {currentStep === 5 ? (
           <>
-            <h2 className="mb-2 text-2xl font-bold text-slate-900">Review and submit</h2>
+            <h2 className="mb-2 font-display text-[28px] leading-[1.1] text-ink">Review and submit</h2>
             <p className="mb-8 text-slate-500">Check everything before it goes to the plugpk review team</p>
 
             <div className="mb-6 divide-y divide-slate-200 rounded-2xl bg-slate-50 px-6">
@@ -889,18 +902,10 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
                 {
                   title: 'Verification',
                   step: 2,
-                  rows:
-                    idType === 'cnic'
-                      ? [
-                          ['CNIC', normalizeCnic(identity.idNumber) ? maskCnic(normalizeCnic(identity.idNumber) as string) : '—'],
-                          ['Address on CNIC', identity.address.trim()],
-                          ['Documents', 'Front and back of CNIC'],
-                        ]
-                      : [
-                          ['Document', licenceKindLabel(identity.idDetail)],
-                          ['Number', identity.idNumber],
-                          ['Registered address', identity.address.trim()],
-                        ],
+                  rows: [
+                    ['CNIC', normalizeCnic(identity.idNumber) ? maskCnic(normalizeCnic(identity.idNumber) as string) : '—'],
+                    ['Phone', data.phone],
+                  ],
                 },
                 {
                   title: 'Chargers',
@@ -913,16 +918,21 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
                     ]),
                   ],
                 },
-                {
-                  title: 'Payment',
-                  step: 4,
-                  rows: [
-                    ['Amount', formatPkr(fee)],
-                    ['Method', payment.method ? PAYMENT_METHOD_LABEL[payment.method] : '—'],
-                    ['Transaction ID', payment.reference],
-                    ['Paid on', payment.paidOn],
-                  ],
-                },
+                // Only while a fee is being taken.
+                ...(feeRequired
+                  ? [
+                      {
+                        title: 'Payment',
+                        step: 4,
+                        rows: [
+                          ['Amount', formatPkr(fee)],
+                          ['Method', payment.method ? PAYMENT_METHOD_LABEL[payment.method] : '—'],
+                          ['Transaction ID', payment.reference],
+                          ['Paid on', payment.paidOn],
+                        ],
+                      },
+                    ]
+                  : []),
               ].map((section) => (
                 <div key={section.title} className="py-5">
                   <div className="mb-3 flex items-center justify-between">
@@ -961,7 +971,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
                 <a href="/terms#partners" target="_blank" rel="noopener" className="font-semibold text-plug-blue-600 hover:underline">
                   plugpk Business Terms
                 </a>
-                , confirm my information and documents are genuine
+                , confirm my information is genuine
                 {isHome ? ', and understand my home address and phone number will be shown publicly' : ''}.
               </span>
             </label>
@@ -974,7 +984,7 @@ export function BusinessSignUpForm({ account, fee, accounts }: BusinessSignUpFor
             ) : null}
 
             <div className="flex gap-3">
-              <Button variant="secondary" size="lg" className="h-14" onClick={() => goTo(4)}>Back</Button>
+              <Button variant="secondary" size="lg" className="h-14" onClick={() => goTo(feeRequired ? 4 : 3)}>Back</Button>
               <Button fullWidth size="lg" className="h-14 bg-gradient-brand" isLoading={isLoading} onClick={handleSubmit}>
                 Submit for review
               </Button>

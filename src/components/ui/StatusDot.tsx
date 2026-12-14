@@ -10,6 +10,7 @@ const DOT_COLOR: Record<StationStatus, string> = {
   limited: 'bg-amber-500',
   offline: 'bg-red-500',
   unknown: 'bg-slate-400',
+  'coming-soon': 'bg-sky-500',
 }
 
 const DOT_SIZE: Record<DotSize, string> = {
@@ -67,6 +68,7 @@ const BADGE_COLOR: Record<StationStatus, string> = {
   limited: 'border-amber-200 bg-amber-50 text-amber-700',
   offline: 'border-red-200 bg-red-50 text-red-700',
   unknown: 'border-slate-200 bg-slate-50 text-slate-600',
+  'coming-soon': 'border-sky-200 bg-sky-50 text-sky-700',
 }
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {

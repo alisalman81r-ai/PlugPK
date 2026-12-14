@@ -51,7 +51,7 @@ export default function MainError({
             Something went wrong
           </p>
 
-          <h1 className="mt-4 text-[clamp(1.75rem,4vw,2.5rem)] font-black leading-[1.1] tracking-[-0.03em] text-slate-900">
+          <h1 className="mt-4 font-display text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] tracking-[-0.01em] text-ink">
             This page did not load
           </h1>
 

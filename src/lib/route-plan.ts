@@ -24,7 +24,7 @@
  */
 
 import { estimateCharge } from '@/lib/charging-time'
-import { stationsAlongRoute } from '@/lib/route-corridor'
+import { positionOnRoute, stationsAlongRoute } from '@/lib/route-corridor'
 import type { ConnectorType, Coordinates, EVModel } from '@/lib/types'
 
 // ─── Assumptions, stated once ───────────────────────────────────────
@@ -41,8 +41,51 @@ import type { ConnectorType, Coordinates, EVModel } from '@/lib/types'
  */
 export const RANGE_DERATE = 0.85
 
-/** Never plan to arrive anywhere — a stop or the destination — below this. */
+/** The old single reserve; kept for anything that still reads it. The plan uses STOP_MIN_PERCENT and ARRIVE_MIN_PERCENT. */
 export const RESERVE_PERCENT = 10
+
+/**
+ * The safety margins every trip is planned with.
+ *
+ * STOP_MIN is the least charge the plan arrives at a charger with: if that
+ * charger is busy or broken, there is still enough to reach another.
+ * ARRIVE_MIN is the least it arrives at the destination with: arriving on
+ * 10% leaves nothing for driving about once there, or for finding a charger
+ * in a town you do not know.
+ */
+export const STOP_MIN_PERCENT = 25
+export const ARRIVE_MIN_PERCENT = 40
+
+/**
+ * Below this the plan will still drive, only when there is no other way (a
+ * trip started on a low battery), and says so in red. Lower is not a plan.
+ */
+export const HARD_FLOOR_PERCENT = 5
+
+/**
+ * The three charge levels offered at a stop, from what the car arrives with:
+ * a short top-up, the usual, and a long one. On 11%: 50, 70, 90. On 55%: 70,
+ * 80, 100. Never a level the car is already at or within 10 of.
+ */
+export function chargeOptions(arrival: number): number[] {
+  const low = Math.max(50, Math.ceil((arrival + 10) / 10) * 10)
+  if (low >= 100) return [100]
+  const high = Math.min(100, low + 40)
+  const mid = Math.floor((low + high) / 2 / 10) * 10
+  return [...new Set([low, mid, high])].filter((level) => level > arrival)
+}
+
+/** The options at a stop with the level it actually charges to in place of the nearest one. */
+function withChosen(options: number[], chosen: number): number[] {
+  if (options.includes(chosen)) return options
+  let nearest = 0
+  options.forEach((level, i) => {
+    if (Math.abs(level - chosen) < Math.abs(options[nearest]! - chosen)) nearest = i
+  })
+  const next = [...options]
+  next[nearest] = chosen
+  return [...new Set(next)].sort((a, b) => a - b)
+}
 
 /**
  * What a stop charges to.
@@ -107,6 +150,22 @@ export interface PlanInput<T extends PlanStation> {
   /** State of charge on departure, 0–100. */
   startPercent: number
   stations: readonly T[]
+  /**
+   * Stations the driver added to the route by hand: the plan stops at each of
+   * them, in road order, and adds its own stops only where one is out of reach.
+   */
+  include?: readonly string[]
+  /** Stations the driver took off the route: never chosen as a stop. */
+  exclude?: readonly string[]
+  /** The charge the driver chose at a stop, by station id (one of its options). */
+  chargeTo?: Readonly<Record<string, number>>
+  /**
+   * The road the trip takes, as [lng, lat] points from the routing service.
+   * With it, only chargers close to that road are considered, at their real
+   * place along it and with the detour to reach them counted. Without it (the
+   * routing service could not be reached), the old straight-line corridor.
+   */
+  road?: readonly [number, number][]
 }
 
 // ─── Outputs ────────────────────────────────────────────────────────
@@ -128,6 +187,12 @@ export interface PlanStop<T extends PlanStation> {
    * DC-charge here, or that we could not confirm its socket fits.
    */
   note: string | null
+  /** The charge levels the driver can pick here (chargeOptions), the chosen one among them. */
+  options: number[]
+  /** The driver picked this stop's charge level, rather than the plan. */
+  chosenByDriver: boolean
+  /** The car gets here below the safety mode's stopMin: only a low start forced it. */
+  lowArrival: boolean
 }
 
 export interface PlanLeg {
@@ -153,6 +218,9 @@ export interface RoutePlan<T extends PlanStation> {
   warnings: string[]
   /** How far the car is assumed to go on a full battery, after the derate. */
   usableRangeKm: number
+  /** The two safety margins the plan keeps (STOP_MIN_PERCENT, ARRIVE_MIN_PERCENT). */
+  stopMin: number
+  arriveMin: number
 }
 
 // ─── Charger fit ────────────────────────────────────────────────────
@@ -214,7 +282,41 @@ interface Candidate<T> {
   station: T
   /** Road km from the start to the point beside the station. */
   atKm: number
+  /** Km from the road to the station, one way: driven there and back again. */
+  detourKm: number
   fit: Fit
+}
+
+/** A charger counts as on the way when it is this close to the road, km. */
+export const ROAD_CORRIDOR_KM = 15
+
+/**
+ * Where a point sits against a road: how far along it (km from the start) is
+ * the nearest place on the road, and how far off the road the point is.
+ * A local flat projection, exact enough at these distances.
+ */
+export function placeOnRoad(road: readonly [number, number][], point: Coordinates): { alongKm: number; offKm: number; roadKm: number } {
+  const kx = 111.32 * Math.cos((point.lat * Math.PI) / 180)
+  const ky = 110.57
+  const px = point.lng * kx
+  const py = point.lat * ky
+  let walked = 0
+  let best = { alongKm: 0, offKm: Infinity }
+  for (let i = 1; i < road.length; i++) {
+    const [lng1, lat1] = road[i - 1]!
+    const [lng2, lat2] = road[i]!
+    const ax = lng1 * kx
+    const ay = lat1 * ky
+    const dx = lng2 * kx - ax
+    const dy = lat2 * ky - ay
+    const len2 = dx * dx + dy * dy
+    const len = Math.sqrt(len2)
+    const t = len2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0
+    const off = Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+    if (off < best.offKm) best = { alongKm: walked + t * len, offKm: off }
+    walked += len
+  }
+  return { ...best, roadKm: walked }
 }
 
 const round = (n: number) => Math.round(n)
@@ -224,6 +326,11 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
   const usableRangeKm = vehicle.rangeKm * RANGE_DERATE
   const kmPerPercent = usableRangeKm / 100
   const start = Math.min(100, Math.max(0, input.startPercent))
+  const stopMin = STOP_MIN_PERCENT
+  const arriveMin = ARRIVE_MIN_PERCENT
+  const chargeTo = input.chargeTo ?? {}
+  const included = new Set(input.include ?? [])
+  const excluded = new Set(input.exclude ?? [])
 
   const warnings: string[] = []
   const stops: PlanStop<T>[] = []
@@ -238,6 +345,8 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
     totalChargingMinutes: sumMinutes(stops),
     warnings,
     usableRangeKm: round(usableRangeKm),
+    stopMin,
+    arriveMin,
   })
 
   if (!(kmPerPercent > 0) || !(totalDistanceKm > 0)) {
@@ -258,33 +367,85 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
     area look out of reach. The cost is that a charger genuinely off the road
     is undercounted by its detour, which the 10% reserve is there to absorb.
   */
-  const candidates: Candidate<T>[] = stationsAlongRoute(
-    input.origin,
-    input.destination,
-    input.stations,
-    (station) => station.coordinates,
-  )
+  /*
+    With the road (the usual case): only chargers within ROAD_CORRIDOR_KM of
+    it, placed where they sit along it, with the drive off the road and back
+    counted. A charger in another town, well off the road, is no longer "on
+    the way" just because it is near the straight line: that is how a
+    Faisalabad to Islamabad trip was sent through Gujrat. Road km are scaled
+    to the trip's own distance, which may come from the distance table.
+  */
+  const road = input.road && input.road.length > 1 ? input.road : null
+  const placed = road
+    ? input.stations.flatMap((station) => {
+        const { alongKm, offKm, roadKm } = placeOnRoad(road, station.coordinates)
+        const along = roadKm > 0 ? alongKm / roadKm : 0
+        if (offKm > ROAD_CORRIDOR_KM || along < 0.05 || along > 0.95) return []
+        return [{ item: station, along, detourKm: offKm }]
+      })
+    : stationsAlongRoute(input.origin, input.destination, input.stations, (station) => station.coordinates).map((c) => ({
+        item: c.item,
+        along: c.along,
+        detourKm: 0,
+      }))
+  const candidates: Candidate<T>[] = placed
     .map((c) => {
       const fit = bestFit(vehicle, c.item.connectors)
-      return fit
-        ? { station: c.item, atKm: c.along * totalDistanceKm, fit }
-        : null
+      return fit ? { station: c.item, atKm: c.along * totalDistanceKm, detourKm: c.detourKm, fit } : null
     })
     .filter((c): c is Candidate<T> => c !== null)
+    .filter((c) => !excluded.has(c.station.id) || included.has(c.station.id))
     .sort((a, b) => a.atKm - b.atKm)
 
+  /*
+    The driver's own stops. Placed on the journey the same way, but without
+    the corridor test: they chose it, so it is on their way. One behind the
+    start or past the destination cannot be driven to in order, and one with
+    no socket the car takes cannot charge it; both are said, not planned.
+  */
+  const required: Candidate<T>[] = []
+  for (const station of input.stations) {
+    if (!included.has(station.id)) continue
+    const onRoad = road ? placeOnRoad(road, station.coordinates) : null
+    const along = onRoad
+      ? onRoad.roadKm > 0
+        ? onRoad.alongKm / onRoad.roadKm
+        : 0
+      : positionOnRoute(input.origin, input.destination, station.coordinates).along
+    const fit = bestFit(vehicle, station.connectors)
+    if (!fit) {
+      warnings.push(`${station.name} has no socket your car can charge from, so it is not a stop.`)
+      continue
+    }
+    if (along <= 0 || along >= 1) {
+      warnings.push(`${station.name} is not between ${originName} and ${destinationName}, so it is not a stop.`)
+      continue
+    }
+    required.push({ station, atKm: along * totalDistanceKm, detourKm: onRoad?.offKm ?? 0, fit })
+  }
+  required.sort((a, b) => a.atKm - b.atKm)
+
   let soc = start
+  // A leg driven into the safety margin (a low start), and the stop it goes to.
+  let lowLeg = false
+  let forced: Candidate<T> | undefined
   let positionKm = 0
+  // The detour back to the road from the stop the car is at (0 at the start).
+  let detourHere = 0
+  /** Km driven from where the car is to a charger: back to the road, along it, and off it again. */
+  const legTo = (c: Candidate<T>) => c.atKm - positionKm + c.detourKm + detourHere
   let fromLabel = originName
   // A stop bumped to 100% once to bridge a gap is not bumped again.
   let bumped = false
 
   for (let guard = 0; guard < 50; guard += 1) {
-    const toDestinationKm = totalDistanceKm - positionKm
+    const toDestinationKm = totalDistanceKm - positionKm + detourHere
     const needPercent = toDestinationKm / kmPerPercent
+    // The next stop the driver asked for, if any is still ahead.
+    const mustStop = required.find((c) => c.atKm > positionKm + 0.5)
 
     // ── The rest of the trip fits in the battery, with the reserve kept.
-    if (soc - needPercent >= RESERVE_PERCENT) {
+    if (!mustStop && soc - needPercent >= arriveMin) {
       const arrival = soc - needPercent
       legs.push({ from: fromLabel, to: destinationName, km: round(toDestinationKm), startPercent: round(soc), endPercent: round(arrival) })
       return {
@@ -296,17 +457,24 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
         totalChargingMinutes: sumMinutes(stops),
         warnings,
         usableRangeKm: round(usableRangeKm),
+        stopMin,
+        arriveMin,
       }
     }
 
     // ── It does not. Find the furthest usable charger in reach.
-    const reachKm = (soc - RESERVE_PERCENT) * kmPerPercent
-    const inReach = candidates.filter((c) => {
-      if (c.atKm < positionKm + MIN_STOP_GAP_KM) return false
-      const legKm = c.atKm - positionKm
-      return legKm <= reachKm
-    })
-    let next = inReach[inReach.length - 1]
+    const reachKm = (soc - stopMin) * kmPerPercent
+    // A stop the driver asked for, in reach, is the next stop. Out of reach,
+    // the plan finds one of its own before it, as it would before the end.
+    const mustReach = mustStop !== undefined && legTo(mustStop) <= reachKm
+    const inReach = mustReach
+      ? []
+      : candidates.filter((c) => {
+          if (c.atKm < positionKm + MIN_STOP_GAP_KM) return false
+          if (mustStop && c.atKm >= mustStop.atKm) return false
+          return legTo(c) <= reachKm
+        })
+    let next = forced ?? (mustReach ? mustStop : inReach[inReach.length - 1])
 
     /*
       A hop that barely moves the car is a worse plan than a fuller charge at
@@ -317,13 +485,13 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
       41 km later.
     */
     const lastStop = stops[stops.length - 1]
-    if (next && lastStop && !bumped && lastStop.departureBatteryPercent < 100) {
+    if (next && !forced && !mustReach && lastStop && !lastStop.chosenByDriver && !bumped && lastStop.departureBatteryPercent < 100) {
       const nextAtKm = next.atKm
-      const hop = nextAtKm - positionKm
-      const fullReachKm = (100 - RESERVE_PERCENT) * kmPerPercent
+      const hop = legTo(next)
+      const fullReachKm = (100 - stopMin) * kmPerPercent
       const fullGetsFurther =
-        totalDistanceKm - positionKm <= fullReachKm ||
-        candidates.some((c) => c.atKm > nextAtKm && c.atKm - positionKm <= fullReachKm)
+        toDestinationKm <= fullReachKm ||
+        candidates.some((c) => c.atKm > nextAtKm && legTo(c) <= fullReachKm)
       if (hop < usableRangeKm / 4 && fullGetsFurther) next = undefined
     }
 
@@ -331,14 +499,42 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
       // A previous stop charged only to 80%: try once more as if it went to
       // 100%, which is what a driver facing a long gap would do.
       const last = stops[stops.length - 1]
-      if (last && !bumped && last.departureBatteryPercent < 100) {
+      // Never over a level the driver picked: their choice stands, and the plan
+      // adds a stop or says it is not enough instead.
+      if (last && !last.chosenByDriver && !bumped && last.departureBatteryPercent < 100) {
         bumped = true
         const extra = recharge(vehicle, last.arrivalBatteryPercent, 100, last)
         last.departureBatteryPercent = 100
         last.chargingTimeMinutes = extra
+        last.options = withChosen(last.options, 100)
         soc = 100
         warnings.push(`Charge to 100% at ${last.station.name}: from there an 80% charge would not reach the next charger, or only one a short hop away.`)
         continue
+      }
+
+      /*
+        Nothing in reach with the safety margin kept. Before giving up, look
+        again down to the hard floor: a trip started on a low battery can
+        still be driven, as long as the driver is told plainly (lowArrival,
+        shown in red) that the first charger is reached on very little.
+      */
+      if (!lowLeg) {
+        const floorKm = (soc - HARD_FLOOR_PERCENT) * kmPerPercent
+        const rescue = (mustStop && legTo(mustStop) <= floorKm ? [mustStop] : candidates)
+          .filter((c) => c.atKm > positionKm + 0.5 && legTo(c) <= floorKm && (!mustStop || c.atKm <= mustStop.atKm))
+          .pop()
+        if (rescue) {
+          lowLeg = true
+          forced = rescue
+          continue
+        }
+      }
+
+      // A stop the driver asked for that the car cannot get to.
+      if (mustStop) {
+        return fail(
+          `${mustStop.station.name} is about ${round(legTo(mustStop))} km on from ${fromLabel}, more than the charge allows, and no listed charger before it is in reach. Remove it, or choose a stop closer to ${fromLabel}.`,
+        )
       }
 
       // Not reachable even dipping into the reserve? Then say why plainly.
@@ -349,7 +545,7 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
         const arrival = soc - needPercent
         legs.push({ from: fromLabel, to: destinationName, km: round(toDestinationKm), startPercent: round(soc), endPercent: round(arrival) })
         warnings.push(
-          `You would arrive with about ${round(arrival)}%, below the ${RESERVE_PERCENT}% reserve this plan keeps, and there is no listed charger on the way to top up. Charge more before you set off.`,
+          `You would arrive with about ${round(arrival)}%, below the ${arriveMin}% this plan keeps for arrival, and there is no listed charger on the way to top up. Charge more before you set off.`,
         )
         return {
           status: 'ok',
@@ -360,12 +556,14 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
           totalChargingMinutes: sumMinutes(stops),
           warnings,
           usableRangeKm: round(usableRangeKm),
+          stopMin,
+          arriveMin,
         }
       }
 
-      if (stops.length === 0 && soc <= RESERVE_PERCENT) {
+      if (stops.length === 0 && soc <= HARD_FLOOR_PERCENT) {
         return fail(
-          `Starting at ${round(soc)}% leaves nothing above the ${RESERVE_PERCENT}% reserve, and no listed charger is close enough to reach. Charge before you set off.`,
+          `Starting at ${round(soc)}% leaves almost nothing to drive on, and no listed charger is close enough to reach. Charge before you set off.`,
         )
       }
       return fail(
@@ -374,17 +572,32 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
     }
 
     // ── Drive there.
-    const legKm = next.atKm - positionKm
+    const legKm = legTo(next)
     const arrival = soc - legKm / kmPerPercent
     legs.push({ from: fromLabel, to: next.station.name, km: round(legKm), startPercent: round(soc), endPercent: round(arrival) })
 
     // ── Charge only as much as is needed, and no more than the target.
-    const remainingKm = totalDistanceKm - next.atKm
-    const neededToFinish = remainingKm / kmPerPercent + RESERVE_PERCENT
+    const remainingKm = totalDistanceKm - next.atKm + next.detourKm
+    const neededToFinish = remainingKm / kmPerPercent + arriveMin
     let departure = Math.min(TARGET_PERCENT, Math.ceil(neededToFinish))
     // Arriving above the target (a big battery, a short hop): charge to 100
     // rather than "charge" to a lower figure than the one already in the car.
     if (departure <= arrival) departure = Math.min(100, Math.max(Math.ceil(arrival) + 1, Math.ceil(neededToFinish)))
+    // A stop the driver chose is a real charge, not a token one: the plan
+    // would otherwise add only what the rest of the trip needs, which can be
+    // nothing at all. Up to the usual target, or more if the trip needs it.
+    if (mustReach && arrival < TARGET_PERCENT) departure = Math.min(100, Math.max(TARGET_PERCENT, Math.ceil(neededToFinish)))
+
+    /*
+      The levels offered here, and the one used: the driver's pick if they
+      made one, otherwise the smallest offered level that covers what the plan
+      worked out (so the plan and the boxes on screen always agree).
+    */
+    const levels = chargeOptions(arrival)
+    const picked = chargeTo[next.station.id]
+    const chosenByDriver = typeof picked === 'number' && picked > arrival && picked <= 100
+    if (chosenByDriver) departure = picked
+    else if (levels.length > 0) departure = levels.find((level) => level >= departure) ?? levels[levels.length - 1]!
 
     const stop: PlanStop<T> = {
       order: stops.length + 1,
@@ -396,6 +609,9 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
       chargeKw: next.fit.carLimitKw ? Math.min(next.fit.chargerKw, next.fit.carLimitKw) : next.fit.chargerKw,
       mode: next.fit.mode,
       note: next.fit.note,
+      options: withChosen(levels, Math.round(departure)),
+      chosenByDriver,
+      lowArrival: arrival < stopMin,
     }
     stop.chargingTimeMinutes = recharge(vehicle, stop.arrivalBatteryPercent, stop.departureBatteryPercent, stop, next.fit)
     stops.push(stop)
@@ -406,8 +622,11 @@ export function planRoute<T extends PlanStation>(input: PlanInput<T>): RoutePlan
 
     soc = stop.departureBatteryPercent
     positionKm = next.atKm
+    detourHere = next.detourKm
     fromLabel = next.station.name
     bumped = false
+    forced = undefined
+    lowLeg = false
   }
 
   return fail('This journey needs more stops than the planner will chain together.')

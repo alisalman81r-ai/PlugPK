@@ -269,7 +269,14 @@ export function ChargingCalculator({ cars }: ChargingCalculatorProps) {
 
   return (
     <Lift className="overflow-visible">
-      <div className="grid gap-x-[clamp(32px,4vw,64px)] px-4 pb-7 pt-[22px] sm:p-[clamp(28px,3.4vw,48px)] lg:grid-cols-[minmax(0,1fr)_minmax(340px,410px)]">
+      <div className="px-4 pb-7 pt-[22px] sm:p-[clamp(28px,3.4vw,48px)]">
+      {/*
+        The steps and the result card get a grid of their own. A sticky element
+        is held inside its containing block, and for a grid item that is the
+        whole grid container, not the item's grid area. While the comparison row
+        below shared this grid, the result card slid down over it on scroll.
+      */}
+      <div className="grid gap-x-[clamp(32px,4vw,64px)] lg:grid-cols-[minmax(0,1fr)_minmax(340px,410px)]">
         {/* ── The car, the charge, the charger ───────────────────────── */}
         <div className="min-w-0 lg:col-start-1">
           <Step first>
@@ -482,15 +489,15 @@ export function ChargingCalculator({ cars }: ChargingCalculatorProps) {
             </p>
           </Step>
         </div>
+      </div>
 
         {/*
           ── The same charge, everywhere ─────────────────────────────────
 
-          A row of its own under both columns. A sticky element is held inside
-          its containing block — here the result's grid area, rows 1–2 — so the
-          result card stops at the rate step rather than sliding over these.
+          Outside the grid above, so the sticky result card stops at the rate
+          step rather than sliding over these.
         */}
-        <div className="col-span-full mt-7 grid gap-[clamp(32px,3vw,40px)] border-t border-ink/10 pt-9 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="mt-7 grid gap-[clamp(32px,3vw,40px)] border-t border-ink/10 pt-9 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <ChargerComparison
             batteryKwh={parse(batteryText)}
             from={from}

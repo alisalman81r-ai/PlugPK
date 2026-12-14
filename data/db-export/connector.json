@@ -1,142 +1,1692 @@
 [
   {
-    "id": "stn-001-c1",
-    "stationId": "stn-001",
+    "id": "rs-a-charge-bhera-service-area-north-m-2-c0",
+    "stationId": "rs-a-charge-bhera-service-area-north-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-a-charge-metro-thokar-niaz-baig-lahore-c0",
+    "stationId": "rs-a-charge-metro-thokar-niaz-baig-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-a-charge-metro-thokar-niaz-baig-lahore-c1",
+    "stationId": "rs-a-charge-metro-thokar-niaz-baig-lahore",
+    "type": "CHAdeMO",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-a-charge-metro-thokar-niaz-baig-lahore-c2",
+    "stationId": "rs-a-charge-metro-thokar-niaz-baig-lahore",
+    "type": "Type2",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-abdul-hakim-toll-plaza-charger-m-4-c0",
+    "stationId": "rs-abdul-hakim-toll-plaza-charger-m-4",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-al-madina-cng-nooriabad-m-9-c0",
+    "stationId": "rs-al-madina-cng-nooriabad-m-9",
+    "type": "CCS2",
+    "maxPowerKw": 0,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-ali-baba-cng-nooriabad-m-9-c0",
+    "stationId": "rs-ali-baba-cng-nooriabad-m-9",
     "type": "CCS2",
     "maxPowerKw": 150,
     "ports": 2,
     "availablePorts": 2,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"BYD Seal\",\"MG ZS EV\",\"Hyundai Ioniq 5\",\"KIA EV6\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-001-c2",
-    "stationId": "stn-001",
+    "id": "rs-aramco-expo-centre-johar-town-lahore-c0",
+    "stationId": "rs-aramco-expo-centre-johar-town-lahore",
     "type": "CCS2",
-    "maxPowerKw": 60,
-    "ports": 1,
-    "availablePorts": 0,
-    "status": "in-use",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"MG ZS EV\",\"Proton e.MAS 7\"]"
-  },
-  {
-    "id": "stn-001-c3",
-    "stationId": "stn-001",
-    "type": "Type2",
-    "maxPowerKw": 22,
+    "maxPowerKw": 120,
     "ports": 2,
-    "availablePorts": 1,
+    "availablePorts": 2,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"MG HS PHEV\",\"BMW i4\",\"Audi e-tron\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-002-c1",
-    "stationId": "stn-002",
+    "id": "rs-aramco-g-6-4-islamabad-c0",
+    "stationId": "rs-aramco-g-6-4-islamabad",
     "type": "CCS2",
     "maxPowerKw": 120,
     "ports": 1,
     "availablePorts": 1,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"BYD Han\",\"MG ZS EV\",\"BMW iX\",\"Proton e.MAS 7\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-002-c2",
-    "stationId": "stn-002",
+    "id": "rs-aramco-g-6-4-islamabad-c1",
+    "stationId": "rs-aramco-g-6-4-islamabad",
+    "type": "CHAdeMO",
+    "maxPowerKw": 62,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-attock-petroleum-blue-area-islamabad-c0",
+    "stationId": "rs-attock-petroleum-blue-area-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-attock-petroleum-blue-area-islamabad-c1",
+    "stationId": "rs-attock-petroleum-blue-area-islamabad",
+    "type": "Type2",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-attock-petroleum-jhanda-chichi-rawalpindi-c0",
+    "stationId": "rs-attock-petroleum-jhanda-chichi-rawalpindi",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-attock-petroleum-jhanda-chichi-rawalpindi-c1",
+    "stationId": "rs-attock-petroleum-jhanda-chichi-rawalpindi",
+    "type": "CHAdeMO",
+    "maxPowerKw": 60,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-aziz-light-and-solar-ev-charging-khairpur-c0",
+    "stationId": "rs-aziz-light-and-solar-ev-charging-khairpur",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-balakot-ev-hub-c0",
+    "stationId": "rs-balakot-ev-hub",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-basilico-by-sara-gulberg-lahore-c0",
+    "stationId": "rs-basilico-by-sara-gulberg-lahore",
+    "type": "Type2",
+    "maxPowerKw": 11,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-basilico-by-sara-lake-city-lahore-c0",
+    "stationId": "rs-basilico-by-sara-lake-city-lahore",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-bilal-petroleum-ev-charger-karachi-c0",
+    "stationId": "rs-bilal-petroleum-ev-charger-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 150,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-byd-pine-avenue-lahore-c0",
+    "stationId": "rs-byd-pine-avenue-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-caltex-ev-charger-site-karachi-c0",
+    "stationId": "rs-caltex-ev-charger-site-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-caltex-model-colony-karachi-c0",
+    "stationId": "rs-caltex-model-colony-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-cedarwood-hotel-shogran-c0",
+    "stationId": "rs-cedarwood-hotel-shogran",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-chan-ev-bhera-interchange-c0",
+    "stationId": "rs-chan-ev-bhera-interchange",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-chan-ev-bhera-interchange-c1",
+    "stationId": "rs-chan-ev-bhera-interchange",
+    "type": "CHAdeMO",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-changan-auto-rahim-yar-khan-c0",
+    "stationId": "rs-changan-auto-rahim-yar-khan",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-cita-ev-charger-kababjees-super-highway-karachi-c0",
+    "stationId": "rs-cita-ev-charger-kababjees-super-highway-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 160,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-civic-ev-charging-station-faisalabad-c0",
+    "stationId": "rs-civic-ev-charging-station-faisalabad",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-dolmen-mall-clifton-karachi-c0",
+    "stationId": "rs-dolmen-mall-clifton-karachi",
+    "type": "Type2",
+    "maxPowerKw": 22,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-dongfeng-x-chawla-green-motors-gulberg-lahore-c0",
+    "stationId": "rs-dongfeng-x-chawla-green-motors-gulberg-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-doubletree-by-hilton-nathia-gali-c0",
+    "stationId": "rs-doubletree-by-hilton-nathia-gali",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-euro-express-18-lahore-c0",
+    "stationId": "rs-euro-express-18-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 6,
+    "availablePorts": 6,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-euro-express-18-lahore-c1",
+    "stationId": "rs-euro-express-18-lahore",
+    "type": "CHAdeMO",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-ev-charging-peshawar-cantt-c0",
+    "stationId": "rs-ev-charging-peshawar-cantt",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-ev-charging-pindi-bhattian-interchange-c0",
+    "stationId": "rs-ev-charging-pindi-bhattian-interchange",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-ev-station-north-karachi-industrial-12-d-c0",
+    "stationId": "rs-ev-station-north-karachi-industrial-12-d",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-ev-station-north-nazimabad-block-a-karachi-c0",
+    "stationId": "rs-ev-station-north-nazimabad-block-a-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-evx-centaurus-mall-basement-1-islamabad-c0",
+    "stationId": "rs-evx-centaurus-mall-basement-1-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-evx-centaurus-mall-basement-1-islamabad-c1",
+    "stationId": "rs-evx-centaurus-mall-basement-1-islamabad",
+    "type": "CHAdeMO",
+    "maxPowerKw": 60,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-evx-musiari-link-road-murree-c0",
+    "stationId": "rs-evx-musiari-link-road-murree",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-five-star-ev-charging-bahawalpur-c0",
+    "stationId": "rs-five-star-ev-charging-bahawalpur",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-five-star-ev-charging-bahawalpur-c1",
+    "stationId": "rs-five-star-ev-charging-bahawalpur",
     "type": "Type2",
     "maxPowerKw": 22,
     "ports": 2,
     "availablePorts": 2,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"MG HS PHEV\",\"BMW i4\",\"Mercedes EQS\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-003-c1",
-    "stationId": "stn-003",
+    "id": "rs-gmsa-ev-charging-shell-canal-expressway-faisalabad-c0",
+    "stationId": "rs-gmsa-ev-charging-shell-canal-expressway-faisalabad",
     "type": "CCS2",
-    "maxPowerKw": 50,
+    "maxPowerKw": 120,
     "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-gmsa-ev-charging-shell-canal-expressway-faisalabad-c1",
+    "stationId": "rs-gmsa-ev-charging-shell-canal-expressway-faisalabad",
+    "type": "CHAdeMO",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-bahria-town-gt-road-c0",
+    "stationId": "rs-go-green-avenue-bahria-town-gt-road",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-centaurus-mall-basement-2-islamabad-c0",
+    "stationId": "rs-go-green-avenue-centaurus-mall-basement-2-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 1,
     "availablePorts": 1,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"MG ZS EV\",\"Changan Lumin\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-003-c2",
-    "stationId": "stn-003",
+    "id": "rs-go-green-avenue-centaurus-mall-basement-2-islamabad-c1",
+    "stationId": "rs-go-green-avenue-centaurus-mall-basement-2-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-giga-mall-rawalpindi-c0",
+    "stationId": "rs-go-green-avenue-giga-mall-rawalpindi",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 3,
+    "availablePorts": 3,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-giga-mall-rawalpindi-c1",
+    "stationId": "rs-go-green-avenue-giga-mall-rawalpindi",
+    "type": "CHAdeMO",
+    "maxPowerKw": 60,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-gulberg-lahore-c0",
+    "stationId": "rs-go-green-avenue-gulberg-lahore",
+    "type": "Type2",
+    "maxPowerKw": 22,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-hascol-dha-phase-2-lahore-c0",
+    "stationId": "rs-go-green-avenue-hascol-dha-phase-2-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-i-9-3-islamabad-c0",
+    "stationId": "rs-go-green-avenue-i-9-3-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-i-9-3-islamabad-c1",
+    "stationId": "rs-go-green-avenue-i-9-3-islamabad",
+    "type": "CHAdeMO",
+    "maxPowerKw": 60,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-mall-of-lahore-c0",
+    "stationId": "rs-go-green-avenue-mall-of-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-packages-mall-lahore-c0",
+    "stationId": "rs-go-green-avenue-packages-mall-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-green-avenue-packages-mall-lahore-c1",
+    "stationId": "rs-go-green-avenue-packages-mall-lahore",
+    "type": "Type2",
+    "maxPowerKw": 22,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-go-libra-autos-civil-lines-karachi-c0",
+    "stationId": "rs-go-libra-autos-civil-lines-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 160,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-green-filling-station-mandi-bahauddin-c0",
+    "stationId": "rs-green-filling-station-mandi-bahauddin",
+    "type": "CCS2",
+    "maxPowerKw": 0,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-gwm-dealership-sukkur-c0",
+    "stationId": "rs-gwm-dealership-sukkur",
+    "type": "CCS2",
+    "maxPowerKw": 20,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-harro-rest-area-north-m-1-c0",
+    "stationId": "rs-harro-rest-area-north-m-1",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-harro-rest-area-north-m-1-c1",
+    "stationId": "rs-harro-rest-area-north-m-1",
+    "type": "Type2",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-harro-rest-area-south-m-1-c0",
+    "stationId": "rs-harro-rest-area-south-m-1",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-harro-rest-area-south-m-1-c1",
+    "stationId": "rs-harro-rest-area-south-m-1",
+    "type": "Type2",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-haval-flagship-motors-landhi-karachi-c0",
+    "stationId": "rs-haval-flagship-motors-landhi-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-haval-gwm-society-khalid-bin-waleed-road-karachi-c0",
+    "stationId": "rs-haval-gwm-society-khalid-bin-waleed-road-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 40,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hotel-elites-regency-nathia-gali-c0",
+    "stationId": "rs-hotel-elites-regency-nathia-gali",
+    "type": "CCS2",
+    "maxPowerKw": 20,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-alpine-hotel-nathia-gali-c0",
+    "stationId": "rs-hubco-green-alpine-hotel-nathia-gali",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-attock-f-11-markaz-islamabad-c0",
+    "stationId": "rs-hubco-green-attock-f-11-markaz-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-hakla-rest-area-north-m-1-c0",
+    "stationId": "rs-hubco-green-hakla-rest-area-north-m-1",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-hakla-rest-area-south-m-1-c0",
+    "stationId": "rs-hubco-green-hakla-rest-area-south-m-1",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-hakla-rest-area-south-m-1-c1",
+    "stationId": "rs-hubco-green-hakla-rest-area-south-m-1",
+    "type": "CHAdeMO",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-metro-safari-karachi-c0",
+    "stationId": "rs-hubco-green-metro-safari-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-multan-service-area-north-m-5-c0",
+    "stationId": "rs-hubco-green-multan-service-area-north-m-5",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-multan-service-area-south-m-5-c0",
+    "stationId": "rs-hubco-green-multan-service-area-south-m-5",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-painsra-service-area-north-m-4-c0",
+    "stationId": "rs-hubco-green-painsra-service-area-north-m-4",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-painsra-service-area-south-m-4-c0",
+    "stationId": "rs-hubco-green-painsra-service-area-south-m-4",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-pso-al-falah-hyderabad-c0",
+    "stationId": "rs-hubco-green-pso-al-falah-hyderabad",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-pso-bedal-rohri-sukkur-c0",
+    "stationId": "rs-hubco-green-pso-bedal-rohri-sukkur",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-pso-magic-river-m-2-lahore-c0",
+    "stationId": "rs-hubco-green-pso-magic-river-m-2-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-pso-marwat-i-8-markaz-islamabad-c0",
+    "stationId": "rs-hubco-green-pso-marwat-i-8-markaz-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-pso-new-ali-moro-c0",
+    "stationId": "rs-hubco-green-pso-new-ali-moro",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-pso-q-star-karachi-c0",
+    "stationId": "rs-hubco-green-pso-q-star-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-the-ocean-mall-karachi-c0",
+    "stationId": "rs-hubco-green-the-ocean-mall-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-total-parco-mm-alam-road-lahore-c0",
+    "stationId": "rs-hubco-green-total-parco-mm-alam-road-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-zahir-pir-service-area-north-m-5-c0",
+    "stationId": "rs-hubco-green-zahir-pir-service-area-north-m-5",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-zahir-pir-service-area-south-m-5-c0",
+    "stationId": "rs-hubco-green-zahir-pir-service-area-south-m-5",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-zeta-mall-islamabad-c0",
+    "stationId": "rs-hubco-green-zeta-mall-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hyundai-gujrat-c0",
+    "stationId": "rs-hyundai-gujrat",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-indigost-chakri-service-area-north-m-2-c0",
+    "stationId": "rs-indigost-chakri-service-area-north-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 240,
+    "ports": 4,
+    "availablePorts": 4,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-indigost-kallar-kahar-service-area-south-m-2-c0",
+    "stationId": "rs-indigost-kallar-kahar-service-area-south-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-indigost-kallar-kahar-service-area-south-m-2-c1",
+    "stationId": "rs-indigost-kallar-kahar-service-area-south-m-2",
+    "type": "CHAdeMO",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-indigost-sial-service-area-north-m-2-c0",
+    "stationId": "rs-indigost-sial-service-area-north-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 240,
+    "ports": 4,
+    "availablePorts": 4,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-inverex-charging-station-shahrah-e-faisal-karachi-c0",
+    "stationId": "rs-inverex-charging-station-shahrah-e-faisal-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-inverex-ev-faisal-town-lahore-c0",
+    "stationId": "rs-inverex-ev-faisal-town-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-inverex-ev-faisal-town-lahore-c1",
+    "stationId": "rs-inverex-ev-faisal-town-lahore",
+    "type": "GBT",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-jac-sialkot-city-motors-c0",
+    "stationId": "rs-jac-sialkot-city-motors",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-luxus-hotel-naran-c0",
+    "stationId": "rs-luxus-hotel-naran",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-malik-85-ev-charging-muzaffargarh-c0",
+    "stationId": "rs-malik-85-ev-charging-muzaffargarh",
+    "type": "CCS2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-mall-viii-mumtaz-city-c0",
+    "stationId": "rs-mall-viii-mumtaz-city",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-nha-ev-network-kallar-kahar-service-area-north-m-2-c0",
+    "stationId": "rs-nha-ev-network-kallar-kahar-service-area-north-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 240,
+    "ports": 4,
+    "availablePorts": 4,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-okla-west-evs-pia-housing-lahore-c0",
+    "stationId": "rs-okla-west-evs-pia-housing-lahore",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-oto-kashtkar-traders-kahna-lahore-c0",
+    "stationId": "rs-oto-kashtkar-traders-kahna-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-premier-inn-grand-gulberg-lahore-c0",
+    "stationId": "rs-premier-inn-grand-gulberg-lahore",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-bahria-filling-station-bahria-town-lahore-c0",
+    "stationId": "rs-pso-bahria-filling-station-bahria-town-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-bhera-service-area-north-m-2-c0",
+    "stationId": "rs-pso-bhera-service-area-north-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-bhera-service-area-south-m-2-c0",
+    "stationId": "rs-pso-bhera-service-area-south-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-bhera-service-area-south-m-2-c1",
+    "stationId": "rs-pso-bhera-service-area-south-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-bhera-service-area-south-m-2-c2",
+    "stationId": "rs-pso-bhera-service-area-south-m-2",
     "type": "Type2",
     "maxPowerKw": 11,
     "ports": 1,
     "availablePorts": 1,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"MG HS PHEV\",\"BMW i4\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-004-c1",
-    "stationId": "stn-004",
-    "type": "Type2",
-    "maxPowerKw": 22,
-    "ports": 3,
-    "availablePorts": 2,
-    "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"MG ZS EV\",\"MG HS PHEV\",\"BMW i4\",\"Mercedes EQS\"]"
-  },
-  {
-    "id": "stn-004-c2",
-    "stationId": "stn-004",
-    "type": "Type1",
-    "maxPowerKw": 7.4,
-    "ports": 1,
-    "availablePorts": 1,
-    "status": "available",
-    "compatibleVehicles": "[\"Nissan Leaf (imported)\",\"Toyota Prius PHV (imported)\"]"
-  },
-  {
-    "id": "stn-005-c1",
-    "stationId": "stn-005",
-    "type": "CCS2",
-    "maxPowerKw": 150,
-    "ports": 2,
-    "availablePorts": 2,
-    "status": "available",
-    "compatibleVehicles": "[\"BYD Seal\",\"BYD Han\",\"BMW iX\",\"Mercedes EQS\",\"KIA EV6\"]"
-  },
-  {
-    "id": "stn-005-c2",
-    "stationId": "stn-005",
-    "type": "Type2",
-    "maxPowerKw": 22,
-    "ports": 2,
-    "availablePorts": 2,
-    "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"BMW i4\",\"Mercedes EQS\"]"
-  },
-  {
-    "id": "stn-006-c1",
-    "stationId": "stn-006",
+    "id": "rs-pso-dha-multan-c0",
+    "stationId": "rs-pso-dha-multan",
     "type": "CCS2",
     "maxPowerKw": 120,
     "ports": 2,
     "availablePorts": 2,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"BYD Seal\",\"MG ZS EV\",\"Hyundai Ioniq 5\",\"BMW iX\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-006-c2",
-    "stationId": "stn-006",
+    "id": "rs-pso-gas-centre-2-ev-charge-hub-peshawar-c0",
+    "stationId": "rs-pso-gas-centre-2-ev-charge-hub-peshawar",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-gas-centre-2-ev-charge-hub-peshawar-c1",
+    "stationId": "rs-pso-gas-centre-2-ev-charge-hub-peshawar",
+    "type": "CHAdeMO",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-girja-chowk-lahore-c0",
+    "stationId": "rs-pso-girja-chowk-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-girja-chowk-lahore-c1",
+    "stationId": "rs-pso-girja-chowk-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 50,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-khursheed-akbar-sambrial-c0",
+    "stationId": "rs-pso-khursheed-akbar-sambrial",
+    "type": "CCS2",
+    "maxPowerKw": 160,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-neon-filling-station-g-13-1-islamabad-c0",
+    "stationId": "rs-pso-neon-filling-station-g-13-1-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-rehmat-petroleum-faisalabad-c0",
+    "stationId": "rs-pso-rehmat-petroleum-faisalabad",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-vehari-road-apex-multan-c0",
+    "stationId": "rs-pso-vehari-road-apex-multan",
+    "type": "CCS2",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-vehari-road-apex-multan-c1",
+    "stationId": "rs-pso-vehari-road-apex-multan",
+    "type": "CHAdeMO",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-punjab-filling-station-satiana-road-faisalabad-c0",
+    "stationId": "rs-punjab-filling-station-satiana-road-faisalabad",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-amanat-hassan-zahid-khurrianwala-c0",
+    "stationId": "rs-shell-amanat-hassan-zahid-khurrianwala",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-askari-iv-karachi-c0",
+    "stationId": "rs-shell-recharge-askari-iv-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 50,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-askari-iv-karachi-c1",
+    "stationId": "rs-shell-recharge-askari-iv-karachi",
     "type": "CHAdeMO",
     "maxPowerKw": 50,
     "ports": 1,
     "availablePorts": 1,
     "status": "available",
-    "compatibleVehicles": "[\"Nissan Leaf\",\"Nissan Leaf e+\",\"Mitsubishi Outlander PHEV\"]"
+    "compatibleVehicles": "[]"
   },
   {
-    "id": "stn-006-c3",
-    "stationId": "stn-006",
-    "type": "Type2",
-    "maxPowerKw": 22,
+    "id": "rs-shell-recharge-bhatta-chowk-lahore-c0",
+    "stationId": "rs-shell-recharge-bhatta-chowk-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 180,
     "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-bhatta-chowk-lahore-c1",
+    "stationId": "rs-shell-recharge-bhatta-chowk-lahore",
+    "type": "CHAdeMO",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-dha-phase-5-karachi-c0",
+    "stationId": "rs-shell-recharge-dha-phase-5-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 50,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-karachi-toll-plaza-m-9-c0",
+    "stationId": "rs-shell-recharge-karachi-toll-plaza-m-9",
+    "type": "CCS2",
+    "maxPowerKw": 50,
+    "ports": 1,
     "availablePorts": 1,
     "status": "available",
-    "compatibleVehicles": "[\"BYD Atto 3\",\"MG HS PHEV\",\"BMW i4\"]"
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-shami-road-lahore-c0",
+    "stationId": "rs-shell-recharge-shami-road-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-skyline-tower-sargodha-c0",
+    "stationId": "rs-skyline-tower-sargodha",
+    "type": "CCS2",
+    "maxPowerKw": 20,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-skyline-tower-sargodha-c1",
+    "stationId": "rs-skyline-tower-sargodha",
+    "type": "CHAdeMO",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-skyline-tower-sargodha-c2",
+    "stationId": "rs-skyline-tower-sargodha",
+    "type": "GBT",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-skyline-tower-sargodha-c3",
+    "stationId": "rs-skyline-tower-sargodha",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-skyline-tower-sargodha-c4",
+    "stationId": "rs-skyline-tower-sargodha",
+    "type": "Type1",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-sona-chandi-ev-charging-bahawalpur-c0",
+    "stationId": "rs-sona-chandi-ev-charging-bahawalpur",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-star-filling-station-dadu-c0",
+    "stationId": "rs-star-filling-station-dadu",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-sunny-star-filling-station-gujranwala-c0",
+    "stationId": "rs-sunny-star-filling-station-gujranwala",
+    "type": "CCS2",
+    "maxPowerKw": 80,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-sunny-star-filling-station-gujranwala-c1",
+    "stationId": "rs-sunny-star-filling-station-gujranwala",
+    "type": "CHAdeMO",
+    "maxPowerKw": 80,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-suzuki-gujar-khan-motors-c0",
+    "stationId": "rs-suzuki-gujar-khan-motors",
+    "type": "CCS2",
+    "maxPowerKw": 30,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-tesla-industries-i-10-3-islamabad-c0",
+    "stationId": "rs-tesla-industries-i-10-3-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 240,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-thal-ev-chowk-azam-layyah-c0",
+    "stationId": "rs-thal-ev-chowk-azam-layyah",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-total-parco-al-quraish-sahianwala-c0",
+    "stationId": "rs-total-parco-al-quraish-sahianwala",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-total-redclay-filling-station-multan-c0",
+    "stationId": "rs-total-redclay-filling-station-multan",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-vital-canal-filling-station-lahore-c0",
+    "stationId": "rs-vital-canal-filling-station-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-hamsafar-ii-multan-c0",
+    "stationId": "rs-shell-recharge-hamsafar-ii-multan",
+    "type": "CCS2",
+    "maxPowerKw": 60,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-iqra-ev-charging-station-sahiwal-c0",
+    "stationId": "rs-iqra-ev-charging-station-sahiwal",
+    "type": "Type2",
+    "maxPowerKw": 22,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-khan-g-ev-station-attock-c0",
+    "stationId": "rs-khan-g-ev-station-attock",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-brix-ev-charging-station-faisalabad-c0",
+    "stationId": "rs-brix-ev-charging-station-faisalabad",
+    "type": "CCS2",
+    "maxPowerKw": 22,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-cita-chargers-mall-of-faisalabad-c0",
+    "stationId": "rs-cita-chargers-mall-of-faisalabad",
+    "type": "CCS2",
+    "maxPowerKw": 160,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-total-parco-al-quraish-sahianwala-c1",
+    "stationId": "rs-total-parco-al-quraish-sahianwala",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-kaira-motors-haval-baic-gujrat-c0",
+    "stationId": "rs-kaira-motors-haval-baic-gujrat",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-plug-point-sial-service-area-south-m-2-c0",
+    "stationId": "rs-plug-point-sial-service-area-south-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 240,
+    "ports": 4,
+    "availablePorts": 4,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-a-charge-bhera-service-area-south-m-2-c0",
+    "stationId": "rs-a-charge-bhera-service-area-south-m-2",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-malik-petroleum-talagang-chakwal-road-c0",
+    "stationId": "rs-malik-petroleum-talagang-chakwal-road",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shangrila-hotel-resort-murree-c0",
+    "stationId": "rs-shangrila-hotel-resort-murree",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-tesla-mumtaz-city-c0",
+    "stationId": "rs-tesla-mumtaz-city",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-tesla-mumtaz-city-c1",
+    "stationId": "rs-tesla-mumtaz-city",
+    "type": "CHAdeMO",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-attock-petroleum-new-blue-area-islamabad-c0",
+    "stationId": "rs-attock-petroleum-new-blue-area-islamabad",
+    "type": "CCS2",
+    "maxPowerKw": 180,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-al-hamra-town-lahore-c0",
+    "stationId": "rs-shell-al-hamra-town-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-smart-solar-johar-town-lahore-c0",
+    "stationId": "rs-smart-solar-johar-town-lahore",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-hubco-green-total-parco-river-crossing-wazirabad-c0",
+    "stationId": "rs-hubco-green-total-parco-river-crossing-wazirabad",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-attock-petroleum-rashakai-service-area-south-m-1-c0",
+    "stationId": "rs-attock-petroleum-rashakai-service-area-south-m-1",
+    "type": "CCS2",
+    "maxPowerKw": 0,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-creek-vista-dha-phase-8-karachi-c0",
+    "stationId": "rs-shell-recharge-creek-vista-dha-phase-8-karachi",
+    "type": "CCS2",
+    "maxPowerKw": 50,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shell-recharge-creek-vista-dha-phase-8-karachi-c1",
+    "stationId": "rs-shell-recharge-creek-vista-dha-phase-8-karachi",
+    "type": "CHAdeMO",
+    "maxPowerKw": 50,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-fossil-petrol-pump-jhamke-sheikhupura-c0",
+    "stationId": "rs-fossil-petrol-pump-jhamke-sheikhupura",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-fossil-petrol-pump-jhamke-sheikhupura-c1",
+    "stationId": "rs-fossil-petrol-pump-jhamke-sheikhupura",
+    "type": "GBT",
+    "maxPowerKw": 0,
+    "ports": 0,
+    "availablePorts": 0,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-landmark-iii-tower-h-13-islamabad-c0",
+    "stationId": "rs-landmark-iii-tower-h-13-islamabad",
+    "type": "Type2",
+    "maxPowerKw": 22,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-pso-pak-filling-station-damthal-narowal-c0",
+    "stationId": "rs-pso-pak-filling-station-damthal-narowal",
+    "type": "CCS2",
+    "maxPowerKw": 120,
+    "ports": 2,
+    "availablePorts": 2,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-rashid-petroleum-services-khawaja-arif-c0",
+    "stationId": "rs-rashid-petroleum-services-khawaja-arif",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-shakir-petroleum-service-depalpur-c0",
+    "stationId": "rs-shakir-petroleum-service-depalpur",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
+  },
+  {
+    "id": "rs-zvolta-work-hall-pechs-karachi-c0",
+    "stationId": "rs-zvolta-work-hall-pechs-karachi",
+    "type": "Type2",
+    "maxPowerKw": 7,
+    "ports": 1,
+    "availablePorts": 1,
+    "status": "available",
+    "compatibleVehicles": "[]"
   }
 ]

@@ -148,7 +148,7 @@ Privacy, Terms.
 | Password reset | Six-digit code, same rules. Never reveals whether an account exists. A reset signs out every other session. |
 | Sessions | Signed `plugpk_session` cookie, httpOnly, 14 days. Checked against the database on every request, so a password change or "sign out everywhere" ends all sessions at once. |
 | Rate limits | Sign-up 5/IP/hour · sign-in 8/email and 30/IP per 15 min · resend 5/email/hour · code entry 15/email per 15 min · reset 5/email/hour · password change 10/hour. Stored in Postgres, IPs hashed. |
-| Email | nodemailer over SMTP (`SMTP_HOST/PORT/USER/PASS`, `MAIL_FROM`). TLS required; message bodies never logged. |
+| Email | Resend HTTP API (`RESEND_API_KEY`, `MAIL_FROM`), plain `fetch`, no SDK. Message bodies never logged. |
 
 Pages: `/login`, `/signup`, `/verify-email`, `/forgot-password`,
 `/reset-password`. Code: `src/lib/db/auth-actions.ts`,

@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 
 import { CarsExplorer } from '@/components/cars/CarsExplorer'
 import { getBrands, getCategories, getConnectors } from '@/lib/cars'
-import { listCars } from '@/lib/db/car-queries'
+import { listPublicCars } from '@/lib/db/car-queries'
 
 /**
  * The Pakistan EV, PHEV and REEV car database.
@@ -22,7 +22,7 @@ import { listCars } from '@/lib/db/car-queries'
  */
 
 export async function generateMetadata(): Promise<Metadata> {
-  const total = (await listCars()).length
+  const total = (await listPublicCars()).length
 
   return {
     title: 'EV & PHEV Cars in Pakistan — Prices, Range & Specifications',
@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CarsPage() {
-  const cars = await listCars()
+  const cars = await listPublicCars()
   return (
     <CarsExplorer
       cars={cars}

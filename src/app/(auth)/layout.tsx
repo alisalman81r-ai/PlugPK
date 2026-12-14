@@ -138,7 +138,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
               agreement, and signing in agrees to nothing new. */}
           <footer className="flex justify-center gap-[22px]">
             <Link href="/terms" className="inline-flex min-h-11 items-center text-[13px] text-muted hover:text-ink">
-              Terms of Service
+              Terms and Conditions
             </Link>
             <Link href="/privacy" className="inline-flex min-h-11 items-center text-[13px] text-muted hover:text-ink">
               Privacy Policy
@@ -150,7 +150,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <aside
           data-theme="dark"
           aria-label="What your account gives you"
-          className="relative isolate flex items-center overflow-hidden bg-ink px-[clamp(16px,6vw,56px)] pb-16 pt-14 text-white [background-image:linear-gradient(rgba(255,255,255,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.045)_1px,transparent_1px)] [background-size:56px_56px] min-[1080px]:p-[clamp(48px,6vw,96px)]"
+          className="relative isolate flex items-center overflow-hidden bg-ink px-[clamp(16px,6vw,56px)] pb-16 pt-14 text-white [background-image:linear-gradient(rgba(255,255,255,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.045)_1px,transparent_1px)] [background-size:56px_56px] min-[1080px]:p-[clamp(48px,6vw,96px)] min-[1640px]:pr-[calc(34%+72px)]"
         >
           <div
             aria-hidden="true"
@@ -179,7 +179,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <AuthRoute className="pointer-events-none absolute inset-0 hidden h-full w-full min-[1080px]:block min-[1640px]:w-[62%]" />
 
           <div className="relative z-[1] mx-auto w-full max-w-[620px] min-[1080px]:mx-0 min-[1080px]:max-w-[480px]">
-            <h2 className={`m-0 mb-11 font-display text-[clamp(40px,4.2vw,64px)] leading-none ${RISE} ${motion.d10}`}>
+            <h2 className={`m-0 mb-11 font-display text-[clamp(40px,4.2vw,64px)] leading-none min-[1640px]:text-[clamp(44px,3vw,64px)] ${RISE} ${motion.d10}`}>
               Pakistan&apos;s EV network, <span className="pg-bold block text-volt">in one account.</span>
             </h2>
 

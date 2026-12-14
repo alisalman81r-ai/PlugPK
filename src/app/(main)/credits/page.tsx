@@ -74,6 +74,7 @@ export default function CreditsPage() {
   return (
     <div>
       <PageHero
+        back={{ href: '/', label: 'Home' }}
         lift={false}
         eyebrow="Credits"
         title={
@@ -100,7 +101,7 @@ export default function CreditsPage() {
             Vehicle and charging data
           </h2>
 
-          <ul className="mt-8 grid gap-4 lg:grid-cols-2">
+          <ul className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
             {DATA_SOURCE_CREDITS.map((credit) => (
               <li key={credit.id} className={cn(CARD, CARD_HOVER, 'p-[clamp(22px,3vw,30px)]')}>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

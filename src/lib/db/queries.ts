@@ -3,8 +3,11 @@ import 'server-only'
 
 import { cache } from 'react'
 
+import { parseAmenities } from '@/lib/amenities'
+import type { ActiveClosure } from '@/lib/closures'
+import { parseWeek } from '@/lib/weekly-hours'
 import { SERVICE_CATEGORY_KEYS } from '@/lib/constants'
-import type { CommunityPost, EVClub, EVService, ServiceCategory, Station } from '@/lib/types'
+import type { AmenityType, CommunityPost, EVClub, EVService, OperatingHours, ServiceCategory, Station } from '@/lib/types'
 
 /*
   The hero map's shapes and its fast/standard threshold live in lib/charging,
@@ -22,12 +25,15 @@ import type { HeroMapPin, HeroStats, HowItWorksData, ShowcaseStation } from '@/l
 import { isSampleListing } from '@/lib/sample-listings'
 
 import { businessToStation } from './business-to-station'
+import { applyLiveStatus, applyLiveStatusOne } from './live-status'
+import { getActiveClosures } from './closure-queries'
 import { prisma } from './client'
 import { getPaymentAccounts } from './listing-fee'
 import { countActiveMembers, listActiveMembershipIds } from './membership'
 import {
   toConnector,
   toPost,
+  toPublicService,
   toService,
   toStation,
   toVehicle,
@@ -116,21 +122,71 @@ export async function getStations(): Promise<Station[]> {
  * fetch the businesses separately, so an admin's edit to a station never
  * reached the map at all.
  */
+/**
+ * A researched station as the browser may see it. Its description and each
+ * amenity's note are research notes that name the directories they came from
+ * ("Listed on …"); nothing on the map or the route planner reads them, and the
+ * station page builds its key points on the server. An owner's own
+ * description (a partner listing) is theirs and stays.
+ */
+export function withoutResearchNotes(station: Station): Station {
+  return {
+    ...station,
+    description: station.businessId ? station.description : undefined,
+    amenities: station.amenities.map(({ type, available }) => ({ type, available })),
+  }
+}
+
 export async function getMapStations(): Promise<Station[]> {
   const [stations, businesses] = await Promise.all([getStations(), getMappableBusinesses()])
   const ids = businesses.map((business) => business.id)
-  const [ratings, bookable, bookableStations] = await Promise.all([
+  const [ratings, bookable, bookableStations, prices] = await Promise.all([
     getBusinessRatings(ids),
     getBookableBusinessIds(ids),
     getBookableStationIds(),
+    getPublishedPrices(ids),
   ])
-  return [
-    ...stations.map((station) => (bookableStations.has(station.id) ? { ...station, bookable: true } : station)),
+  const priced = (price: number | null | undefined) => (price ? { pricePerKwh: price } : {})
+  return applyLiveStatus([
+    ...stations.map((station) => ({
+      ...withoutResearchNotes(station),
+      ...(bookableStations.has(station.id) ? { bookable: true } : {}),
+      ...priced(prices.stations.get(station.id)),
+    })),
     ...businesses.map((business) => ({
       ...businessToStation(business, ratings[business.id]),
       ...(bookable.has(business.id) ? { bookable: true } : {}),
+      ...priced(prices.businesses.get(business.id)),
     })),
-  ]
+  ])
+}
+
+/**
+ * The price per kWh each listing has published: a partner's from its own
+ * settings, an operator station's from the team's. Only a price someone set
+ * is returned; nothing is estimated. A failed lookup returns none.
+ */
+async function getPublishedPrices(businessIds: string[]): Promise<{ businesses: Map<string, number>; stations: Map<string, number> }> {
+  try {
+    const [hosts, stations] = await Promise.all([
+      businessIds.length
+        ? prisma.hostSettings.findMany({
+            where: { businessId: { in: businessIds }, pricePerKwh: { gt: 0 } },
+            select: { businessId: true, pricePerKwh: true },
+          })
+        : Promise.resolve([]),
+      prisma.stationBookingSettings.findMany({ where: { pricePerKwh: { gt: 0 } }, select: { stationId: true, pricePerKwh: true } }),
+    ])
+    return {
+      businesses: new Map(hosts.map((row) => [row.businessId, row.pricePerKwh as number])),
+      stations: new Map(
+        stations.filter((row) => !isSampleListing(row.stationId)).map((row) => [row.stationId, row.pricePerKwh as number]),
+      ),
+    }
+  } catch (error) {
+    console.error('[map] could not read published prices', error)
+    return { businesses: new Map(), stations: new Map() }
+  }
 }
 
 /**
@@ -197,9 +253,10 @@ export const getStationBySlug = cache(async (slug: string): Promise<Station | nu
       reviews: { orderBy: { date: 'desc' }, take: STATION_REVIEW_PAGE },
     },
   })
-  if (row) return withRating(toStation(row), await stationRatings([row.id]))
+  if (row) return applyLiveStatusOne(withRating(toStation(row), await stationRatings([row.id])))
 
-  return getBusinessAsStation(slug)
+  const business = await getBusinessAsStation(slug)
+  return business ? applyLiveStatusOne(business) : null
 })
 
 export const getStationById = cache(async (id: string): Promise<Station | null> => {
@@ -244,7 +301,8 @@ export async function getRelatedStations(
 
   const rows = [...sameCity, ...others]
   const ratings = await stationRatings(rows.map((row) => row.id))
-  return rows.map((row) => withRating(toStation(row), ratings))
+  // Cards only: no research notes in what the page sends.
+  return rows.map((row) => withoutResearchNotes(withRating(toStation(row), ratings)))
 }
 
 /** Slugs only — for generateStaticParams, which needs nothing else. */
@@ -278,7 +336,7 @@ export async function getServices(): Promise<EVService[]> {
     where: PUBLIC_SERVICE,
     orderBy: { name: 'asc' },
   })
-  return rows.map(toService)
+  return rows.map(toPublicService)
 }
 
 /** cache()d: the detail page's metadata and body ask for the same row in one render. */
@@ -293,7 +351,7 @@ export const getServiceBySlug = cache(async (
   // An unapproved listing is a 404 on the public site, not a preview. Guessing
   // a slug should not be a way to read an application before it is reviewed.
   if (row.status !== 'approved') return null
-  return toService(row)
+  return toPublicService(row)
 })
 
 export const getServiceById = cache(async (id: string): Promise<EVService | null> => {
@@ -691,6 +749,9 @@ export interface BusinessCharger {
   id?: string
   condition?: 'working' | 'maintenance' | 'not-working'
   conditionAt?: string
+  /** Ports free as the host last reported, and when (setFreePorts). */
+  freePorts?: number
+  freePortsAt?: string
   connectorType: string
   maxPowerKw: number
   ports: number
@@ -716,7 +777,23 @@ export interface BusinessRow {
   lat: number | null
   lng: number | null
   chargers: BusinessCharger[]
+  /** What a driver finds at or beside the site (src/lib/amenities.ts). */
+  amenities: AmenityType[]
+  /** The listing's week, or null where none has been set (src/lib/weekly-hours.ts). */
+  weeklyHours: OperatingHours | null
+  /**
+   * The closure in force right now, where the caller looked (the public map
+   * and listing do); undefined where nobody asked, null where there is none.
+   */
+  closure?: ActiveClosure | null
   status: string
+  /**
+   * The plugpk team's own Verified switch (lib/station-verification.ts).
+   * Approval puts a listing on the map; it does not verify it.
+   */
+  isVerified: boolean
+  /** When the team last checked it (ISO); null when never checked. */
+  verifiedAt: string | null
   /** Set when the listing was submitted through the public form. */
   userId: string | null
   createdAt: string
@@ -741,8 +818,10 @@ export async function getBusinesses(): Promise<BusinessRow[]> {
     return {
       ...row,
       chargers,
+      amenities: parseAmenities(row.amenities), weeklyHours: parseWeek(row.weeklyHours),
       // A Prisma Date cannot cross into a Server Component payload unserialised.
       createdAt: row.createdAt.toISOString(),
+      verifiedAt: row.verifiedAt?.toISOString() ?? null,
     }
   })
 }
@@ -759,7 +838,7 @@ export async function getBusinessById(id: string): Promise<BusinessRow | null> {
     chargers = []
   }
 
-  return { ...row, chargers, createdAt: row.createdAt.toISOString() }
+  return { ...row, chargers, amenities: parseAmenities(row.amenities), weeklyHours: parseWeek(row.weeklyHours), verifiedAt: row.verifiedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() }
 }
 
 /** Every listing belonging to one account, newest first. */
@@ -777,7 +856,7 @@ export async function getBusinessesForUser(userId: string): Promise<BusinessRow[
     } catch {
       chargers = []
     }
-    return { ...row, chargers, createdAt: row.createdAt.toISOString() }
+    return { ...row, chargers, amenities: parseAmenities(row.amenities), weeklyHours: parseWeek(row.weeklyHours), verifiedAt: row.verifiedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() }
   })
 }
 
@@ -846,11 +925,17 @@ export async function getMappableBusinesses({ take = MAX_MAP_BUSINESSES }: { tak
       lat: true,
       lng: true,
       chargers: true,
+      amenities: true,
+      weeklyHours: true,
       status: true,
+      isVerified: true,
+      verifiedAt: true,
       createdAt: true,
     },
   })
 
+  // Which are closed right now, in one query for the whole map.
+  const closures = await getActiveClosures(rows.map((row) => row.id))
   return rows.map((row) => {
     let chargers: BusinessCharger[] = []
     try {
@@ -859,7 +944,16 @@ export async function getMappableBusinesses({ take = MAX_MAP_BUSINESSES }: { tak
     } catch {
       chargers = []
     }
-    return { ...row, ownerName: '', email: '', chargers, createdAt: row.createdAt.toISOString() }
+    return {
+      ...row,
+      ownerName: '',
+      email: '',
+      chargers,
+      amenities: parseAmenities(row.amenities), weeklyHours: parseWeek(row.weeklyHours),
+      closure: closures.get(row.id) ?? null,
+      verifiedAt: row.verifiedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    }
   })
 }
 
@@ -946,6 +1040,7 @@ export async function getApprovedBusiness(id: string): Promise<BusinessRow | nul
     where: { id, status: 'approved', lat: { not: null }, lng: { not: null } },
   })
   if (!row) return null
+  const closure = (await getActiveClosures([row.id])).get(row.id) ?? null
 
   let chargers: BusinessCharger[] = []
   try {
@@ -955,7 +1050,7 @@ export async function getApprovedBusiness(id: string): Promise<BusinessRow | nul
     chargers = []
   }
 
-  return { ...row, chargers, createdAt: row.createdAt.toISOString() }
+  return { ...row, chargers, amenities: parseAmenities(row.amenities), weeklyHours: parseWeek(row.weeklyHours), closure, verifiedAt: row.verifiedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() }
 }
 
 export interface BusinessStatsPeriod {
@@ -1123,9 +1218,10 @@ export async function getSavedStationsForUser(userId: string): Promise<Station[]
       where: { id: { in: ids }, status: 'approved', lat: { not: null }, lng: { not: null } },
     }),
   ])
-  const [ratings, businessRatings] = await Promise.all([
+  const [ratings, businessRatings, closures] = await Promise.all([
     stationRatings(stationRows.map((row) => row.id)),
     getBusinessRatings(businessRows.map((row) => row.id)),
+    getActiveClosures(businessRows.map((row) => row.id)),
   ])
 
   const byId = new Map<string, Station>()
@@ -1134,7 +1230,14 @@ export async function getSavedStationsForUser(userId: string): Promise<Station[]
     byId.set(
       row.id,
       businessToStation(
-        { ...row, chargers: parseChargers(row.chargers), createdAt: row.createdAt.toISOString() },
+        {
+          ...row,
+          chargers: parseChargers(row.chargers),
+          amenities: parseAmenities(row.amenities), weeklyHours: parseWeek(row.weeklyHours),
+          closure: closures.get(row.id) ?? null,
+          verifiedAt: row.verifiedAt?.toISOString() ?? null,
+          createdAt: row.createdAt.toISOString(),
+        },
         businessRatings[row.id],
       ),
     )
@@ -1803,7 +1906,9 @@ export async function getHowItWorksData(): Promise<HowItWorksData> {
   const selected = types.find((t) => t.type === 'CCS2')?.type ?? types[0]?.type ?? 'CCS2'
   const minKw = 50
   const matches = stations.filter((s) =>
-    s.connectors.some((c) => c.type === selected && c.maxPowerKw >= minKw && c.availablePorts > 0),
+    // As the map's connector filter counts: by what is installed. Nothing
+    // reports free ports live, and imported records leave the count unstated.
+    s.connectors.some((c) => c.type === selected && c.maxPowerKw >= minKw),
   ).length
 
   return {

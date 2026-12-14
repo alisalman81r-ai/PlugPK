@@ -15,7 +15,6 @@ import {
   Package,
   Phone,
   Shield,
-  ShieldCheck,
   Star,
   Wrench,
   type IconType,
@@ -26,11 +25,18 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
-import { ExampleBadge, Eyebrow, FLABEL, Lift, Tag, btnClass } from '@/components/v2/ui'
+import {
+  ProfileContactRows,
+  ServicePinMap,
+  ServiceProfileSections,
+} from '@/components/services/ServiceProfileDetails'
+import { VerifiedMascot } from '@/components/station/VerifiedBadge'
+import { BackLink, ExampleBadge, Eyebrow, FLABEL, Lift, Tag, btnClass } from '@/components/v2/ui'
 
 import { SERVICE_CATEGORY_KEYS, SERVICE_CATEGORY_META, SERVICE_OFFERINGS } from '@/lib/constants'
 import { prebuiltParams } from '@/lib/db/build-params'
 import { getServiceBySlug, getServiceParams } from '@/lib/db/queries'
+import { formatVerifiedDate, showsServiceVerifiedBadge } from '@/lib/station-verification'
 import type { DayHours, ServiceCategory } from '@/lib/types'
 import { isInPakistan, safeHref } from '@/lib/validate'
 
@@ -119,6 +125,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   const meta = SERVICE_CATEGORY_META[service.category]
   const Icon = ICONS[meta.icon] ?? Package
   const offerings = SERVICE_OFFERINGS[service.category]
+  const profile = service.profile
+  const verified = showsServiceVerifiedBadge(service)
+  // Researched providers may publish no phone number (contact by email or a
+  // form only); the call buttons are left out rather than dialling nothing.
+  const hasPhone = service.phone.trim() !== ''
   const telHref = `tel:${service.phone.replace(/[^\d+]/g, '')}`
   /*
     No directions without a real pin. Applications used to be stored at 0,0,
@@ -132,7 +143,15 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   // Rendered through safeHref: a website stored before input was checked
   // could be a javascript: link.
   const website = safeHref(service.website)
-  const social = safeHref(service.socialUrl)
+  const rawSocial = safeHref(service.socialUrl)
+  // A researched profile lists Facebook, Instagram and LinkedIn by name; the
+  // generic "Social page" row is dropped when it is one of those.
+  const sameUrl = (a: string | null | undefined, b: string) =>
+    !!a && a.replace(/\/+$/, '').replace('://www.', '://') === b.replace(/\/+$/, '').replace('://www.', '://')
+  const social =
+    rawSocial && service.profile && [service.profile.facebook, service.profile.instagram, service.profile.linkedin].some((u) => sameUrl(u, rawSocial))
+      ? null
+      : rawSocial
   const whatsappHref = service.whatsapp ? `https://wa.me/${waNumber(service.whatsapp)}` : null
   const fullAddress = [service.address.street, service.address.area, service.address.city]
     .filter((part) => part && part.trim())
@@ -164,6 +183,10 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         />
 
         <div className="mx-auto grid w-[min(980px,calc(100%-2*clamp(16px,4vw,64px)))] justify-items-center">
+          {/* Back to this service's category, in the same place as every page's. */}
+          <div className="mb-5 flex w-full justify-start">
+            <BackLink href={`/services/${service.category}`} label={meta.label} />
+          </div>
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-xs font-semibold uppercase tracking-[0.12em]">
             <Link
               href="/services"
@@ -187,17 +210,27 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               <Icon size={14} className="text-volt" aria-hidden="true" />
               {meta.label}
             </Tag>
-            {/* Shown only when an operator has ticked isVerified on the row.
-                There is no verification procedure in the code beyond the
-                approval every listing gets, so this is the operator's own
-                assertion, never inferred from anything else. */}
-            {service.isVerified === true ? (
-              <Tag tone="dark" mono className="h-[30px] border-volt/40 bg-volt/10 px-3 text-volt" >
-                <ShieldCheck size={14} aria-hidden="true" />
-                Verified
-              </Tag>
-            ) : null}
           </div>
+
+          {/* Shown only when the plugpk team has switched Verified on in the
+              admin within six months (lib/station-verification.ts): the whole
+              mechanic character with his sign. The researched "matched on
+              their own website" level is not shown as a Verified claim. */}
+          {verified ? <VerifiedMascot kind="service" onDark height={180} verifiedAt={service.verifiedAt} className="mt-6" /> : null}
+
+          {/* The business's own logo, taken from its website (source kept in
+              the profile), on the surface it was drawn for. */}
+          {profile?.logo ? (
+            <span
+              className={`mt-6 inline-flex h-[84px] w-[min(260px,70vw)] items-center justify-center rounded-[22px] px-5 py-3 ring-1 ${
+                profile.logo.background === 'dark' ? 'bg-ink ring-white/15' : 'bg-white ring-white/10'
+              }`}
+            >
+              <span className="relative h-full w-full">
+                <Image src={profile.logo.src} alt={`${service.name} logo`} fill sizes="260px" className="object-contain" priority />
+              </span>
+            </span>
+          ) : null}
 
           <h1 data-hero-title="" className="mt-6 text-balance font-display text-[clamp(38px,5.2vw,80px)] leading-none">{service.name}</h1>
 
@@ -216,10 +249,12 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 {area}
               </span>
             ) : null}
-            <span className="inline-flex items-center gap-1.5 font-mono">
-              <Phone size={15} className="shrink-0" aria-hidden="true" />
-              {service.phone}
-            </span>
+            {hasPhone ? (
+              <span className="inline-flex items-center gap-1.5 font-mono">
+                <Phone size={15} className="shrink-0" aria-hidden="true" />
+                {service.phone}
+              </span>
+            ) : null}
           </div>
 
           <div data-hero-item="" className="mt-[34px] flex flex-wrap justify-center gap-3">
@@ -229,10 +264,17 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 Get directions
               </a>
             ) : null}
-            <a href={telHref} className={btnClass(directionsHref ? 'ghostDark' : 'volt', 'lg')}>
-              <Phone aria-hidden="true" />
-              Call now
-            </a>
+            {hasPhone ? (
+              <a href={telHref} className={btnClass(directionsHref ? 'ghostDark' : 'volt', 'lg')}>
+                <Phone aria-hidden="true" />
+                Call now
+              </a>
+            ) : service.email ? (
+              <a href={`mailto:${service.email}`} className={btnClass(directionsHref ? 'ghostDark' : 'volt', 'lg')}>
+                <Mail aria-hidden="true" />
+                Email
+              </a>
+            ) : null}
           </div>
         </div>
       </section>
@@ -275,6 +317,9 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               </section>
             ) : null}
 
+            {profile ? (
+              <ServiceProfileSections profile={profile} roadside={service.category === 'roadside-assistance'} />
+            ) : (
             <section className="mt-10 border-t border-ink/10 pt-10">
               <Eyebrow>Services offered</Eyebrow>
               <ul className="grid gap-2.5 sm:grid-cols-2">
@@ -288,6 +333,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 ))}
               </ul>
             </section>
+            )}
 
             {/* The station reviews widget used to sit here with an empty list
                 and the row's seeded rating, and its form posted a "station"
@@ -305,6 +351,8 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 </p>
               </div>
             </section>
+
+            {/* The research trail (sources and notes) is admin-only: the public page names no other site. */}
           </div>
 
           <aside className="flex min-w-0 flex-col gap-4">
@@ -312,9 +360,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               <h2 className="font-display text-[24px] leading-[1.1] text-ink">Contact &amp; location</h2>
 
               <dl className="mt-5 grid grid-cols-1 gap-4">
-                <ContactRow icon={Phone} label="Phone">
-                  <span className="font-mono">{service.phone}</span>
-                </ContactRow>
+                {hasPhone ? (
+                  <ContactRow icon={Phone} label="Phone">
+                    <span className="font-mono">{service.phone}</span>
+                  </ContactRow>
+                ) : null}
                 {service.email ? (
                   <ContactRow icon={Mail} label="Email">
                     <a href={`mailto:${service.email}`} className="hover:underline">
@@ -325,7 +375,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 {website ? (
                   <ContactRow icon={Globe} label="Website">
                     <a href={website} target="_blank" rel="noopener noreferrer" className="underline decoration-volt decoration-2 underline-offset-4">
-                      {website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                      {/* The link keeps the full address; the label is the site's
+                          name. A deep link such as a dealer-locator query ran
+                          to three broken lines on a phone. safeHref only
+                          returns a URL that parses, so new URL() cannot throw. */}
+                      {new URL(website).hostname.replace(/^www\./, '')}
                     </a>
                   </ContactRow>
                 ) : null}
@@ -336,13 +390,16 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                     </a>
                   </ContactRow>
                 ) : null}
+                {profile ? <ProfileContactRows profile={profile} Row={ContactRow} /> : null}
               </dl>
 
               <div className="mt-5 grid gap-2">
-                <a href={telHref} className={btnClass('ink', 'md', 'w-full')}>
-                  <Phone aria-hidden="true" />
-                  Call now
-                </a>
+                {hasPhone ? (
+                  <a href={telHref} className={btnClass('ink', 'md', 'w-full')}>
+                    <Phone aria-hidden="true" />
+                    Call now
+                  </a>
+                ) : null}
                 {whatsappHref ? (
                   <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={btnClass('ghost', 'md', 'w-full')}>
                     <MessageCircle aria-hidden="true" />
@@ -355,9 +412,15 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
               <dl>
                 <ContactRow icon={MapPin} label="Location">
-                  <span className="whitespace-normal font-normal leading-relaxed">{fullAddress}</span>
+                  <span className="whitespace-normal font-normal leading-relaxed">
+                    {fullAddress || (service.address.city === 'Nationwide' ? 'Serves customers across Pakistan; no street address published' : 'Street address not published')}
+                  </span>
                 </ContactRow>
               </dl>
+
+              {hasPin && profile ? (
+                <ServicePinMap lat={service.coordinates.lat} lng={service.coordinates.lng} name={service.name} />
+              ) : null}
 
               {directionsHref ? (
                 <a href={directionsHref} target="_blank" rel="noopener noreferrer" className={btnClass('ghost', 'md', 'mt-4 w-full')}>
@@ -389,12 +452,14 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               )}
             </div>
 
-            {service.isVerified === true ? (
-              <div className="flex items-start gap-3 rounded-[28px] bg-ink p-6 text-white">
-                <ShieldCheck size={24} className="shrink-0 text-volt" aria-hidden="true" />
+            {verified ? (
+              <div className="flex items-center gap-4 rounded-[28px] bg-ink p-6 text-white">
+                <VerifiedMascot kind="service" height={104} showDate={false} onDark verifiedAt={service.verifiedAt} className="shrink-0" />
                 <span>
-                  <span className="block font-semibold">Verified business</span>
-                  <span className="block text-sm text-white/60">Marked as verified by the plugpk team.</span>
+                  <span className="block font-semibold">Verified service</span>
+                  <span className="block text-sm text-white/60">
+                    Checked by the plugpk team{service.verifiedAt ? ` on ${formatVerifiedDate(service.verifiedAt)}` : ''}.
+                  </span>
                 </span>
               </div>
             ) : null}

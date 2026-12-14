@@ -36,7 +36,7 @@ export function PartnerMeeting() {
               Rather talk it <Hl>through first?</Hl>
             </>
           }
-          lead="A listing is PKR 4,999 a month. Tell us about your sites and we will reply by email to find a time."
+          lead="Listing is free. Tell us about your sites and we will reply by email to find a time."
         />
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

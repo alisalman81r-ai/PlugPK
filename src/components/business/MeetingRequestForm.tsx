@@ -159,8 +159,7 @@ export function MeetingRequestForm() {
       </button>
 
       <p className="mt-3 text-center text-ui-xs leading-relaxed text-slate-500">
-        A listing is PKR 4,999 a month. We will talk through what you need before anything
-        is agreed.
+        Listing is free. We will talk through what you need before anything is agreed.
       </p>
     </form>
   )

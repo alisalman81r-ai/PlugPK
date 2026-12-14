@@ -87,7 +87,15 @@ model Station {
   ///
   /// Values are the VenueType union in src/lib/types.ts.
   venueType  String  @default("other")
+  /// Switched on by the plugpk team in the admin after checking the station.
+  /// The public badge also needs verifiedAt within six months; see
+  /// src/lib/station-verification.ts.
   isVerified Boolean @default(false)
+  /// When the team last checked it. Set when Verified is switched on or
+  /// "Checked again today" is ticked; other edits leave it alone.
+  verifiedAt DateTime?
+  /// Who checked it (the admin's name), for the admin only.
+  verifiedBy String?
   network    String  @default("")
   phone      String?
   website    String?
@@ -101,6 +109,8 @@ model Station {
 
   bookingSettings StationBookingSettings?
   bookings        ChargerBooking[]
+  faultReports    ChargerFaultReport[]
+  requests        StationRequest[]
 
   @@index([city])
   @@index([status])
@@ -123,6 +133,11 @@ model Connector {
   availablePorts     Int
   status             String @default("available")
   compatibleVehicles String @default("[]")
+  /// What the operator last reported about this charger right now (available,
+  /// occupied, reserved, offline, out-of-service) and when. Null is "not
+  /// reported": `status` above is a stored default, never a live reading.
+  liveStatus   String?
+  liveStatusAt DateTime?
 
   // Deleting a station takes its connectors with it. A connector without a
   // station is meaningless, and leaving orphans would corrupt every port
@@ -225,11 +240,21 @@ model EVService {
   brands          String?
   /// Typical prices, as typed ("Home charger install from PKR 25,000").
   pricing         String?
+  /// Researched provider profile, as JSON (see ServiceProfile in
+  /// src/lib/types.ts): verification level, charger types, power ratings,
+  /// connectors, coverage, social links and the source URLs behind every
+  /// fact. Null for listings that did not come from the EV provider research.
+  profile         String?
 
   rating         Float   @default(0)
   reviewCount    Int     @default(0)
   operatingHours String  @default("{}")
+  /// The plugpk team checked this provider and switched Verified on in the
+  /// admin. Same rules as Station.isVerified: the badge also needs verifiedAt
+  /// within six months (src/lib/station-verification.ts).
   isVerified     Boolean @default(false)
+  verifiedAt     DateTime?
+  verifiedBy     String?
 
   /// Whether a person has approved this listing for the public site.
   ///
@@ -316,7 +341,21 @@ model User {
    * Path to an uploaded profile picture, e.g. /uploads/avatars/<id>.jpg.
    */
   avatar       String?
-  passwordHash String
+  /// Null for an account made with Google or Apple. It can set one later
+  /// from Settings.
+  passwordHash String?
+
+  /// The account's verified mobile number in E.164 (+923001234567): a second
+  /// way to sign in, with the same password as the email. Set only once its
+  /// owner has entered the code sent to it on WhatsApp, so nobody can claim
+  /// another person's number (src/lib/db/phone-verification.ts).
+  phone           String?   @unique
+  /// When `phone` was last confirmed with a WhatsApp code.
+  phoneVerifiedAt DateTime?
+  /// A number typed at sign-up or in Settings, waiting for its WhatsApp code.
+  /// Not unique and not a sign-in identifier: it becomes `phone` only once
+  /// confirmed, so an unconfirmed number never blocks its real owner.
+  pendingPhone    String?
 
   /// Whether this account may use the operator portal at /admin.
   ///
@@ -340,7 +379,8 @@ model User {
   /// account chooses its own.
   mustChangePassword Boolean @default(false)
 
-  /// Where the account was created: 'web' or 'app' (the mobile app).
+  /// Where the account was created: 'web', 'app' (the mobile app), or 'admin'
+  /// (Members → Add account).
   signupSource    String    @default("web")
   /// Last time this account did anything from the mobile app. Null for an
   /// account that has never used it.
@@ -355,16 +395,28 @@ model User {
   createdAt DateTime @default(now())
 
   businesses  Business[]
+
+  /// Operators this account has invited to help run its charger listings.
+  teamInvites BusinessTeamMember[] @relation("TeamOwner")
+  /// Teams this account has joined as an operator.
+  teamSeats   BusinessTeamMember[] @relation("TeamOperator")
+  /// Questions and change requests this driver has sent to stations.
+  stationRequests StationRequest[]
   saved       SavedStation[]
   vehicles    UserVehicle[]
   routes      SavedRoute[]
   clubs       ClubMember[]
   memberships Membership[]
   emailTokens EmailToken[]
+  /// Google and Apple accounts that sign in as this one.
+  identities  AuthIdentity[]
 
   meetingRequests     MeetingRequest[]
   serviceApplications EVService[]
   chargerBookings     ChargerBooking[]
+  faultReports        ChargerFaultReport[]
+  communityReports    CommunityReport[] @relation("CommunityReportsMade")
+  blocksMade          UserBlock[]       @relation("UserBlocksMade")
 
   @@index([createdAt])
   @@index([lastAppActiveAt])
@@ -544,6 +596,13 @@ model Business {
    * JSON array of { connectorType, maxPowerKw, ports } from the form.
    */
   chargers     String    @default("[]")
+  /// JSON array of AmenityType — what a driver finds at or beside the site
+  /// (src/lib/amenities.ts). Set by the owner or an operator with Station details.
+  amenities    String    @default("[]")
+  /// JSON OperatingHours: the listing's week (src/lib/weekly-hours.ts). Null
+  /// until set on the Opening hours page; bookings then follow HostSettings'
+  /// single daily window, and drivers are told the hours were not given.
+  weeklyHours  String?
   /**
    * pending | approved | rejected — a string, not an enum, so SQLite stays simple.
    */
@@ -551,17 +610,30 @@ model Business {
   /// Why the listing was rejected, shown to the owner on their dashboard.
   reviewNote   String?
   reviewedAt   DateTime?
+  /// The plugpk team checked this listing and switched Verified on in the
+  /// admin. Separate from approval, which only puts it on the map. Same rules
+  /// as Station.isVerified (src/lib/station-verification.ts).
+  isVerified   Boolean   @default(false)
+  verifiedAt   DateTime?
+  verifiedBy   String?
   createdAt    DateTime  @default(now())
 
   reviews      Review[]
   dailyStats   BusinessDailyStat[]
   photoReports BusinessPhotoReport[]
+  faultReports ChargerFaultReport[]
 
   application ListingApplication?
   documents   BusinessDocument[]
   payments    ListingPayment[]
 
   hostSettings   HostSettings?
+  pricing        HostPricing?
+
+  teamListings BusinessTeamListing[]
+  activity     BusinessActivity[]
+  closures     BusinessClosure[]
+  requests     StationRequest[]
   payoutAccounts PayoutAccount[]
   bookings       ChargerBooking[]
 
@@ -658,6 +730,18 @@ model HostSettings {
   /// HH:MM, Pakistan time.
   openTime       String   @default("09:00")
   closeTime      String   @default("21:00")
+  /// Slot rules (src/lib/charger-host.ts): a gap kept after each booking, how far
+  /// ahead and how soon before a slot drivers may book, and the longest booking.
+  bufferMinutes     Int      @default(0)
+  daysAhead         Int      @default(14)
+  minNoticeMinutes  Int      @default(0)
+  maxBookingMinutes Int      @default(480)
+  /// Booking policy overrides; null uses the platform default (BookingPolicy).
+  freeCancelHours      Int?
+  lateCancelKeepPct    Int?
+  graceMinutes         Int?
+  noShowKeepPct        Int?
+  confirmWithinMinutes Int?
   updatedAt      DateTime @updatedAt
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -707,6 +791,9 @@ model ChargerBooking {
   fee          Int
   /// The price per kWh shown when booking, for the driver's reference.
   pricePerKwh  Int?
+  /// The terms the driver booked on, as they stood then (src/lib/pricing.ts).
+  minimumCharge    Int?
+  idleFeePerMinute Int?
   payMethod    String
   payerName    String
   reference    String
@@ -721,16 +808,50 @@ model ChargerBooking {
   durationMinutes Int?
   hostNote     String?
   decidedAt    DateTime?
+  /// The slot it was booked for before the host moved it, e.g. '2026-11-20 14:00'.
+  rescheduledFrom String?
+  /// driver | host — who cancelled, when status is cancelled.
+  cancelledBy     String?
+  /// Live monitoring: when the car arrived (status active) and when it left (completed).
+  arrivedAt       DateTime?
+  completedAt     DateTime?
+  /// "qr" (the host scanned the driver's code) or "manual" ("Driver arrived").
+  /// arrivedAt above is when.
+  checkInMethod     String?
+  /// Random, unguessable: the driver's check-in QR opens /check-in/<token>.
+  checkInToken      String?   @unique
+  chargingStartedAt DateTime?
+  /// The session as the host recorded it when the car left (status
+  /// "completed"): the figures the invoice is made from.
+  sessionStart      String?
+  sessionEnd        String?
+  deliveredKwh      Float?
+  /// The whole bill in rupees: energy (or the minimum charge) plus any overstay fee.
+  amountCharged     Int?
+  /// How the part of the bill above the advance was settled.
+  balancePaidVia    String?
+  invoiceNo         String?   @unique
+  /// Pending must be confirmed by then, or it is cancelled and refunded.
+  confirmBy         DateTime?
+  /// The cancellation / grace / no-show rules in force when it was booked
+  /// (JSON). Null on bookings made before policies existed.
+  policy            String?
+  /// Rupees owed back to the driver, and when / how the host sent it.
+  refundDue         Int?
+  refundSentAt      DateTime?
+  refundReference   String?
   createdAt    DateTime  @default(now())
 
   business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
   station  Station?  @relation(fields: [stationId], references: [id], onDelete: Cascade)
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requests StationRequest[]
 
   @@index([businessId, date])
   @@index([stationId, date])
   @@index([chargerId, date, startTime])
   @@index([userId, createdAt])
+  @@index([status, date])
 }
 
 /// Booking rules for an operator station, set by the Plug.pk team in the admin
@@ -744,6 +865,18 @@ model StationBookingSettings {
   slotMinutes    Int      @default(30)
   openTime       String   @default("09:00")
   closeTime      String   @default("21:00")
+  /// Slot rules (src/lib/charger-host.ts): a gap kept after each booking, how far
+  /// ahead and how soon before a slot drivers may book, and the longest booking.
+  bufferMinutes     Int      @default(0)
+  daysAhead         Int      @default(14)
+  minNoticeMinutes  Int      @default(0)
+  maxBookingMinutes Int      @default(480)
+  /// Booking policy overrides; null uses the platform default (BookingPolicy).
+  freeCancelHours      Int?
+  lateCancelKeepPct    Int?
+  graceMinutes         Int?
+  noShowKeepPct        Int?
+  confirmWithinMinutes Int?
   updatedAt      DateTime @updatedAt
 
   station Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
@@ -1029,6 +1162,12 @@ model Car {
   /// kWh per 100 km, as a span.
   consumption    Float?
   consumptionMax Float?
+
+  /// Petrol, in litres per 100 km, as a span — for a self-charging hybrid,
+  /// which has no plug and so no kWh figure. Several hybrids' published economy
+  /// had been parked in notes because `consumption` could not hold it.
+  fuelConsumption    Float?
+  fuelConsumptionMax Float?
 
   /// Hours for a full AC charge, and minutes for a DC charge to 80%.
   acChargingHours   Float?
@@ -1650,6 +1789,51 @@ model PostLike {
   @@index([userId])
 }
 
+/// A member's report of a community post or reply, for an admin to act on
+/// (Admin › Community › Reports). Required by Google Play and the App Store for
+/// apps with user posts. targetId is not a foreign key: a report outlives
+/// nothing, it is resolved when its post or reply is removed.
+model CommunityReport {
+  id         String    @id
+  /// 'post' or 'comment'
+  targetType String
+  targetId   String
+  /// The post the target is on (the post itself for a post report), for links.
+  postId     String
+  /// 'spam', 'abuse', 'wrong-info' or 'other' (src/lib/community-moderation.ts)
+  reason     String
+  /// 'new' until an admin removes the content or dismisses the report.
+  status     String    @default("new")
+  /// 'removed' or 'dismissed', once resolved.
+  resolution String?
+  resolvedAt DateTime?
+  reporterId String
+  createdAt  DateTime  @default(now())
+
+  reporter User @relation("CommunityReportsMade", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  /// One report per member per post or reply.
+  @@unique([reporterId, targetType, targetId])
+  @@index([status])
+  @@index([targetType, targetId])
+}
+
+/// A member hiding another member's posts and replies from themselves.
+/// blockedId is not a foreign key: community authors include seeded names that
+/// have no account, and blocking one of them must work too.
+model UserBlock {
+  blockerId   String
+  blockedId   String
+  /// The name shown in the member's blocked list, as it was when blocked.
+  blockedName String
+  createdAt   DateTime @default(now())
+
+  blocker User @relation("UserBlocksMade", fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
 /// A single-use secret sent by email — today the six-digit code that verifies
 /// an address ('verify-code'; 'verify' rows are links from before codes and
 /// are no longer accepted).
@@ -1679,6 +1863,24 @@ model EmailToken {
 /// Fixed-window counters for rate limiting (sign-in attempts, public forms,
 /// analytics de-duplication). Keyed by purpose plus a hashed identity; a row
 /// past resetAt is overwritten on its next hit.
+/// A Google or Apple account linked to a plugpk account. `subject` is the
+/// provider's stable id for the person (the ID token's `sub`), never the
+/// email, which a person can change at the provider.
+model AuthIdentity {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 'google' | 'apple'
+  provider  String
+  subject   String
+  /// The email the provider reported at link time, for display only.
+  email     String?
+  createdAt DateTime @default(now())
+
+  @@unique([provider, subject])
+  @@index([userId])
+}
+
 model RateLimit {
   key     String   @id
   count   Int      @default(0)
@@ -1731,6 +1933,157 @@ model AppEvent {
 /// A mobile-app update as told to users: written in the admin portal, and
 /// shown once in the app as "What's new" after it is sent. sentAt null means
 /// a draft nobody has seen.
+/// An operator: someone an owner has invited to help run their charger
+/// listings. The owner stays in charge — they choose which listings each
+/// operator works on and what they may do there (src/lib/team-permissions.ts).
+/// Payouts, the application, the team itself and adding listings are the
+/// owner's alone and cannot be granted.
+///
+/// Named "team member" in code because "operator" already means the plugpk
+/// staff who use /admin; the business portal shows it as "Operator".
+model BusinessTeamMember {
+  id          String    @id
+  /// The listing owner whose team this is.
+  ownerId     String
+  /// The operator's account, once they have accepted. Null while invited.
+  userId      String?
+  /// Who was invited, lower-cased. Accepting needs an account with this email.
+  email       String
+  name        String
+  /// invited | active | removed
+  status      String    @default("invited")
+  /// JSON array of permission keys (team-permissions.ts).
+  permissions String    @default("[]")
+  /// Every listing the owner has, including ones added later; otherwise only
+  /// the listings in BusinessTeamListing.
+  allListings Boolean   @default(false)
+  /// SHA-256 of the invite token. Only the hash is stored; cleared on accept.
+  inviteHash  String?   @unique
+  inviteSentAt DateTime?
+  acceptedAt  DateTime?
+  removedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  owner    User                  @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  user     User?                 @relation("TeamOperator", fields: [userId], references: [id], onDelete: SetNull)
+  listings BusinessTeamListing[]
+
+  @@index([ownerId])
+  @@index([userId])
+  @@index([email])
+}
+
+/// Which of the owner's listings an operator works on, when not all of them.
+model BusinessTeamListing {
+  memberId   String
+  businessId String
+
+  member   BusinessTeamMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  business Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, businessId])
+  @@index([businessId])
+}
+
+/// A time a listing is closed: shut right now from the Availability page, or
+/// a holiday, maintenance window or temporary closure planned on the Schedule
+/// page. While one is running the listing shows as closed to drivers and no
+/// booking can overlap it (src/lib/closures.ts).
+model BusinessClosure {
+  id            String    @id
+  businessId    String
+  /// closed | holiday | maintenance
+  kind          String
+  startsAt      DateTime
+  /// Null: closed until someone reopens it.
+  endsAt        DateTime?
+  /// Shown to drivers, e.g. "Transformer repair".
+  note          String?
+  createdById   String?
+  createdByName String
+  createdAt     DateTime  @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, startsAt])
+}
+
+/// Pricing beyond the base price per kWh (HostSettings): time-of-day prices,
+/// a minimum charge, an overstay fee, and a price change scheduled for a day
+/// (src/lib/pricing.ts). Set on the Pricing page by the owner or an operator
+/// given Pricing.
+model HostPricing {
+  businessId       String   @id
+  minimumCharge    Int      @default(0)
+  idleFeePerMinute Int      @default(0)
+  idleGraceMinutes Int      @default(10)
+  /// JSON array of { from, to, pricePerKwh, label }.
+  timePrices       String   @default("[]")
+  nextPricePerKwh  Int?
+  /// YYYY-MM-DD (Pakistan) the next price takes over.
+  nextPriceFrom    String?
+  updatedAt        DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+/// A driver asking a station something: to move their booking to another
+/// time (slot-change, tied to the booking), or whether a charger is free at a
+/// time they have in mind (availability). The owner, or an operator given
+/// Bookings, answers it; accepting a slot change moves the booking.
+model StationRequest {
+  id             String    @id
+  /// The partner listing, or (stationId) one of the team's own stations.
+  businessId     String?
+  stationId      String?
+  userId         String
+  bookingId      String?
+  /// slot-change | availability
+  kind           String
+  /// The time the driver is asking about (Pakistan date and wall-clock time).
+  date           String
+  startTime      String
+  /// A move to another charger at the same listing; null keeps the booking's own.
+  chargerId      String?
+  /// "extend": how many minutes more the driver asks for.
+  extraMinutes   Int?
+  note           String?
+  /// open | accepted | declined | answered
+  status         String    @default("open")
+  reply          String?
+  answeredByName String?
+  createdAt      DateTime  @default(now())
+  answeredAt     DateTime?
+
+  business Business?       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  station  Station?        @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking  ChargerBooking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status, createdAt])
+  @@index([stationId, status, createdAt])
+  @@index([userId, createdAt])
+}
+/// Who changed what on a listing, owner or operator. Shown to the owner.
+model BusinessActivity {
+  id         String   @id
+  businessId String
+  /// The account that acted. Kept as text with the name beside it, so the
+  /// record still reads correctly after the account is gone.
+  actorId    String?
+  actorName  String
+  /// owner | operator
+  actorRole  String
+  /// A stable key, e.g. charger.status, booking.confirm, team.invite.
+  action     String
+  summary    String
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+}
+
 model AppRelease {
   id        String    @id
   version   String
@@ -1742,4 +2095,45 @@ model AppRelease {
   updatedAt DateTime  @updatedAt
 
   @@index([sentAt])
+}
+
+/// A driver reporting that a charger is not working properly. Shown to the
+/// host (or the team, for its own stations) to acknowledge and resolve.
+model ChargerFaultReport {
+  id           String    @id
+  stationId    String?
+  businessId   String?
+  chargerId    String
+  chargerLabel String
+  userId       String
+  category     String
+  note         String?
+  /// open, acknowledged, resolved, dismissed
+  status       String    @default("open")
+  hostNote     String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  resolvedAt   DateTime?
+
+  station  Station?  @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@index([stationId, status])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// The platform's default booking rules, one row (id "platform"), set by the
+/// Super Admin. Hosts may override each value for their own listing.
+model BookingPolicy {
+  id                   String   @id
+  freeCancelHours      Int
+  lateCancelKeepPct    Int
+  graceMinutes         Int
+  noShowKeepPct        Int
+  confirmWithinMinutes Int
+  updatedAt            DateTime @updatedAt
+  updatedBy            String?
 }

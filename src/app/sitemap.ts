@@ -35,6 +35,7 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: 'daily' 
   { path: '/community', priority: 0.7, changeFrequency: 'daily' },
   { path: '/community/clubs', priority: 0.5, changeFrequency: 'weekly' },
   { path: '/partners', priority: 0.6, changeFrequency: 'monthly' },
+  { path: '/app', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/credits', priority: 0.2, changeFrequency: 'monthly' },
   { path: '/terms', priority: 0.2, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },

@@ -57,7 +57,7 @@ function unexpected(where: string, error: unknown): CarActionResult {
 
 const DENIED: CarActionResult = {
   ok: false,
-  message: 'Your admin session has expired. Sign in again and retry.',
+  message: 'Your Super Admin session has expired. Sign in again and retry.',
 }
 
 const CATEGORIES = ['EV', 'PHEV', 'REEV', 'Hybrid'] as const

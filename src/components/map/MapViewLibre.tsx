@@ -12,7 +12,7 @@ import { prefersReduced } from '@/lib/gsap'
 import type { Coordinates, Station } from '@/lib/types'
 import { calculateDistance, cn } from '@/lib/utils'
 
-import { MAP_PALETTE, MAP_STYLE, brandMap } from './map-style'
+import { MAP_PALETTE, brandMap, useMapStyle } from './map-style'
 import { PAKISTAN_BOUNDS } from './pakistan-bounds'
 import { MapLoadingMark } from './MapLoadingMark'
 import { ClusterPin, StationPin, UserLocationPin, pinTitle } from './StationPin'
@@ -29,6 +29,14 @@ export interface MapViewLibreProps {
    * ?city= link on that city.
    */
   fitOnLoad?: boolean
+  /**
+   * Pixels on the left covered by the station list. Applied as the camera's
+   * own padding, so every fit, fly-to and reset frames the part of the map
+   * that is actually visible rather than centring things under the panel.
+   */
+  padLeft?: number
+  /** A station whose row in the list is hovered: its pin lifts and shows its name. */
+  highlightId?: string | null
 }
 
 /**
@@ -188,10 +196,24 @@ export function MapViewLibre({
   onMapClick,
   userLocation,
   fitOnLoad = false,
+  padLeft = 0,
+  highlightId = null,
 }: MapViewLibreProps) {
   const mapRef = React.useRef<MapRef | null>(null)
+  // The trimmed style, fetched once per visit (see map-style.ts). Until it
+  // lands the loading mark shows on the map's own ground colour.
+  const mapStyle = useMapStyle()
   const hasFramed = React.useRef(false)
   const [loaded, setLoaded] = React.useState(false)
+  const padLeftRef = React.useRef(padLeft)
+  padLeftRef.current = padLeft
+
+  // The list opening or closing slides the visible centre with it.
+  React.useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded) return
+    map.easeTo({ padding: { top: 0, right: 0, bottom: 0, left: padLeft }, duration: ms(450) })
+  }, [padLeft, loaded])
   const [tilted, setTilted] = React.useState(false)
   const [groups, setGroups] = React.useState<PinGroup[]>(() => ungrouped(stations))
   const selectedId = selectedStation?.id
@@ -384,10 +406,11 @@ export function MapViewLibre({
     // map has loaded (page-map.css .mapbox__loading.is-done).
     <div className="relative h-full w-full" style={{ backgroundColor: MAP_PALETTE.bg }}>
       <div className="h-full w-full">
+        {mapStyle ? (
         <Map
           ref={mapRef}
           initialViewState={INITIAL_VIEW}
-          mapStyle={MAP_STYLE}
+          mapStyle={mapStyle}
           // No `reuseMaps`: with reactStrictMode the component mounts, unmounts
           // and remounts, and the reused instance keeps a canvas detached from
           // the new container — every Marker then projects to the same point.
@@ -414,6 +437,7 @@ export function MapViewLibre({
           onLoad={(event) => {
             const map = event.target
             map.touchZoomRotate.disableRotation()
+            map.setPadding({ top: 0, right: 0, bottom: 0, left: padLeftRef.current })
             brandMap(map)
             // MapLibre opens a compact attribution expanded and only folds it
             // on the first drag; start it folded to its (i).
@@ -432,7 +456,8 @@ export function MapViewLibre({
           style={{ width: '100%', height: '100%' }}
         >
           {/* OpenStreetMap data is ODbL-licensed, so the credit is required. */}
-          <AttributionControl compact position="bottom-left" />
+          {/* Bottom-right: the station list covers the left edge on a desktop. */}
+          <AttributionControl compact position="bottom-right" />
 
           {/* Pins arrive with the loaded map, as page-map.js renders them on "load". */}
           {loaded && groups.map((group) => {
@@ -457,6 +482,7 @@ export function MapViewLibre({
             const [station] = group.stations
             if (!station) return null
             const isSelected = station.id === selectedId
+            const isHovered = station.id === highlightId
             return (
               <Marker
                 key={station.id}
@@ -464,7 +490,7 @@ export function MapViewLibre({
                 longitude={station.coordinates.lng}
                 anchor="bottom"
                 // The chosen pin sits above its neighbours.
-                style={{ zIndex: isSelected ? 2 : 1 }}
+                style={{ zIndex: isSelected ? 3 : isHovered ? 2 : 1 }}
                 onClick={(event) => {
                   // Without this the click reaches the map and immediately
                   // clears the selection this marker is setting.
@@ -473,7 +499,7 @@ export function MapViewLibre({
                 }}
               >
                 <span title={pinTitle(station)}>
-                  <StationPin station={station} isSelected={isSelected} force={pinsForced.current} />
+                  <StationPin station={station} isSelected={isSelected} isHovered={isHovered} force={pinsForced.current} />
                 </span>
               </Marker>
             )
@@ -485,13 +511,15 @@ export function MapViewLibre({
             </Marker>
           ) : null}
         </Map>
+        ) : null}
       </div>
 
       {/* Zoom, 3D and reset. Solid white rather than frosted: a backdrop blur
-          over a live map is re-blurred on every frame. On a phone they sit
-          under the locate button, clear of the station card that docks at the
-          bottom; from md up, bottom-right. */}
-      <div className="absolute bottom-10 right-3 z-10 grid gap-1.5 sm:right-4">
+          over a live map is re-blurred on every frame. Below lg the station
+          list is a sheet whose peek covers the bottom of the map, so there
+          they sit under the legend and locate button (--top-h is the floating
+          search's height, set by MapExplorer); from lg up, bottom-right. */}
+      <div className="absolute right-3 top-[calc(var(--top-h,0px)+52px)] z-10 grid gap-1.5 sm:right-4 lg:bottom-10 lg:top-auto">
         <div className="contents">
           <ControlButton label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
             <Plus size={18} aria-hidden="true" />

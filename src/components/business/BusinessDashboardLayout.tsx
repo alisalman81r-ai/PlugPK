@@ -17,6 +17,7 @@ import {
   BusinessDashboardSidebar,
   navFor,
   rememberPortal,
+  type PortalAccessView,
   type PortalListingSummary,
   type PortalMode,
   type PortalUser,
@@ -40,6 +41,8 @@ export interface BusinessDashboardLayoutProps {
   canSwitch?: boolean
   /** The public page of the listing shown, when it is live. */
   publicHref?: string
+  /** Owner or operator on the listing shown, and the pages that opens. */
+  access?: PortalAccessView
 }
 
 const STORAGE_KEY = 'plugpk.business.sidebar.collapsed'
@@ -67,9 +70,10 @@ export function BusinessDashboardLayout({
   mode = 'chargers',
   canSwitch = false,
   publicHref,
+  access,
 }: BusinessDashboardLayoutProps) {
   const pathname = usePathname()
-  const nav = navFor(mode)
+  const nav = navFor(mode, access)
   const pageRef = React.useRef<HTMLElement>(null)
   const sideRef = React.useRef<HTMLElement>(null)
   const [collapsed, setCollapsed] = React.useState(false)
@@ -160,6 +164,7 @@ export function BusinessDashboardLayout({
           collapsed={iconOnly}
           onNavigate={() => setNavOpen(false)}
           user={user}
+          access={access}
         />
       </aside>
       <div className="scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />

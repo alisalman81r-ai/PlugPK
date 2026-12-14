@@ -15,6 +15,11 @@ import { NAV_TOOLS, POPULAR_CITIES, SITE_CONFIG } from '@/lib/constants'
  * the end lifts the page off the footer like a sheet. Below 960×780 the footer
  * may be taller than the screen, so it scrolls normally there.
  *
+ * It is sticky only near the end of the page (data-footer-reveal, set by
+ * FooterReveal; the rule is in globals.css). Sticky all the time, it made the
+ * browser composite the whole page as one huge layer, which flickered on
+ * MacBooks while scrolling. See FooterReveal.
+ *
  * ── Only what is true ─────────────────────────────────────────────────
  *
  * No social icons: the project has no social accounts. No store badges: there
@@ -22,6 +27,12 @@ import { NAV_TOOLS, POPULAR_CITIES, SITE_CONFIG } from '@/lib/constants'
  * one contact route is SITE_CONFIG.email.
  *
  * Every link is at least 44px tall on a phone.
+ *
+ * No prefetching. On a large screen the footer sits on screen (sticky, under
+ * <main>) from the first paint, so Next.js counted all of its links as visible
+ * and prefetched every page they point to — measured at about 300KB of other
+ * pages' code and 22 data requests on every page load. A footer link still
+ * loads its page the moment it is clicked.
  */
 
 interface FooterLink {
@@ -60,11 +71,12 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     heading: 'Business and account',
     links: [
       { label: 'Partner Up', href: '/partners' },
+      { label: 'App', href: '/app' },
       { label: 'Business portal', href: '/business' },
       { label: 'Sign in', href: '/login' },
       { label: 'Create account', href: '/signup' },
       { label: 'Data and image credits', href: '/credits' },
-      { label: 'Terms of Service', href: '/terms' },
+      { label: 'Terms and Conditions', href: '/terms' },
       { label: 'Privacy Policy', href: '/privacy' },
     ],
   },
@@ -78,8 +90,9 @@ export function Footer() {
 
   return (
     <footer
+      data-site-footer=""
       data-theme="dark"
-      className="relative z-[1] bg-[#070809] pb-[calc(4rem+env(safe-area-inset-bottom))] text-white lg:pb-0 [@media(min-width:960px)_and_(min-height:780px)]:sticky [@media(min-width:960px)_and_(min-height:780px)]:bottom-0"
+      className="relative z-[1] bg-[#070809] pb-[calc(4rem+env(safe-area-inset-bottom))] text-white lg:pb-0"
     >
       <div className="mx-auto w-[min(1320px,calc(100%-2*clamp(16px,4vw,64px)))] pt-[clamp(100px,10vw,140px)]">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.3fr]">
@@ -90,7 +103,7 @@ export function Footer() {
                 <ul>
                   {column.links.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className={LINK}>
+                      <Link prefetch={false} href={link.href} className={LINK}>
                         {link.label}
                       </Link>
                     </li>
@@ -127,10 +140,10 @@ export function Footer() {
           </a>
           <span className="lg:ml-auto">
             &copy; {year} plugpk. All rights reserved.
-            <Link href="/credits" className="ml-4 text-white/80 transition-colors hover:text-volt">
+            <Link prefetch={false} href="/credits" className="ml-4 text-white/80 transition-colors hover:text-volt">
               Credits
             </Link>
-            <Link href="/terms#partners" className="ml-4 text-white/80 transition-colors hover:text-volt">
+            <Link prefetch={false} href="/terms#partners" className="ml-4 text-white/80 transition-colors hover:text-volt">
               Terms for partners
             </Link>
           </span>

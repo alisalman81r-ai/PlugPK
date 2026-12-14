@@ -5,9 +5,13 @@ import { StationTable } from '@/components/admin/StationTable'
 import { STATUS_FILTERS, VENUE_FILTERS, type StatusFilter, type VenueFilter } from '@/components/admin/station-filters'
 import { flattenParams, pick } from '@/components/admin/list-params'
 import { AddLink, Strip, StripCell } from '@/components/admin/network-kit'
+import { revalidatePath } from 'next/cache'
+
 import { deleteStation } from '@/lib/db/actions'
+import { deleteBusiness } from '@/lib/db/business-actions'
 import { listStationsPage, toPage, toQuery } from '@/lib/db/admin-queries'
 import { getNetworkHealth } from '@/lib/db/network-health'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +22,7 @@ export default async function AdminStationsPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const q = toQuery(params.q)
   const status = pick<StatusFilter>(params.status, STATUS_FILTERS.map((option) => option.value), 'all')
@@ -44,6 +49,14 @@ export default async function AdminStationsPage({
     return deleteStation(id)
   }
 
+  /** A partner row is a business listing; deleting it is the Businesses page's delete. */
+  async function removePartner(id: string) {
+    'use server'
+    const result = await deleteBusiness(id)
+    if (result.ok) revalidatePath('/admin/stations')
+    return result
+  }
+
   const { stations, connectors, ports } = health
 
   return (
@@ -54,6 +67,8 @@ export default async function AdminStationsPage({
           <>
             <b>Every charging location on your public map.</b> Saving a row here makes it
             appear on the map and in the route planner, and deleting one removes it.
+            Rows tagged Partner are chargers listed through the business portal; they open
+            on their business page, where the owner&apos;s listing is managed.
             Status controls whether people are told they can charge there; venue records
             what kind of place it sits at.
           </>
@@ -90,6 +105,7 @@ export default async function AdminStationsPage({
         status={status}
         venue={venue}
         onDelete={removeStation}
+        onDeletePartner={removePartner}
       />
       <AdminPagination
         path="/admin/stations"

@@ -24,7 +24,8 @@ export interface OnRoadEstimate {
   /** A qualifier over the total, e.g. "Excl. freight". */
   totalNote?: string
   caveat: string
-  sources: Array<{ label: string; url: string }>
+  /** What the figures rest on, by name. Their links stay in src/data/onroad-rates.ts: the page links to no other site. */
+  sources: Array<{ label: string }>
 }
 
 export const PROVINCE_NAMES: Record<Province, string> = {

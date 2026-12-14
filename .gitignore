@@ -59,5 +59,15 @@ playwright-report/
 .vercel
 .env*
 
-# Project archives (e.g. plugpk-project*.zip) are never committed: they hold .env secrets and database exports.
-*.zip
+# Personal data in the database export: password hashes, emails, phone
+# numbers, tokens, activity and the cars users saved to their garage. Kept
+# out of the repository; the public catalogue (cars, dealers, stations,
+# clubs, posts) is still exported. UserVehicle must go with User, since
+# each row points at a user and the import cannot insert it without one.
+# A fresh setup creates its admin with scripts/promote-admin.ts.
+data/db-export/user.json
+data/db-export/emailToken.json
+data/db-export/meetingRequest.json
+data/db-export/appEvent.json
+data/db-export/rateLimit.json
+data/db-export/userVehicle.json

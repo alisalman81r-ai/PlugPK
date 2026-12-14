@@ -12,12 +12,16 @@ import { gsap, prefersReduced } from '@/lib/gsap'
 import { cn } from '@/lib/utils'
 
 import { signInHref } from './auth-links'
+import { ReportBlockControls } from './ReportBlockControls'
 
 export interface PostActionsProps {
   postId: string
   title: string
   /** The stored count the page was rendered with. */
   likeCount: number
+  /** Who wrote the post, for Report and Block. */
+  authorId: string
+  authorName: string
 }
 
 /**
@@ -29,7 +33,7 @@ export interface PostActionsProps {
  * copies the link — or opens the phone's share sheet where there is one — and
  * Save is gone rather than pretending.
  */
-export function PostActions({ postId, title, likeCount }: PostActionsProps) {
+export function PostActions({ postId, title, likeCount, authorId, authorName }: PostActionsProps) {
   const pathname = usePathname()
   const { user, loading } = useCurrentUser()
   const [liked, setLiked] = React.useState(false)
@@ -145,6 +149,17 @@ export function PostActions({ postId, title, likeCount }: PostActionsProps) {
           {copied ? 'Link copied' : 'Share'}
         </button>
       </div>
+
+      {loading ? null : (
+        <ReportBlockControls
+          targetType="post"
+          targetId={postId}
+          authorId={authorId}
+          authorName={authorName}
+          viewerId={user?.id ?? null}
+          className="mt-1"
+        />
+      )}
 
       <p aria-live="polite" className="text-sm">
         {message === 'signin' ? (

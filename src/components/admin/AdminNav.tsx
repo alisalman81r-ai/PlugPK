@@ -2,6 +2,7 @@
 'use client'
 
 import Link from 'next/link'
+import { BOOKINGS_LIVE } from '@/lib/bookings-live'
 import { usePathname } from 'next/navigation'
 import * as React from 'react'
 
@@ -34,6 +35,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
     items: [
       { label: 'Stations', href: '/admin/stations', icon: 'bolt' },
       { label: 'Connectors', href: '/admin/connectors', icon: 'plug' },
+      { label: 'Fault reports', href: '/admin/faults', icon: 'alert' },
     ],
   },
   {
@@ -42,7 +44,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
       { label: 'Members', href: '/admin/members', icon: 'users' },
       { label: 'Businesses', href: '/admin/businesses', icon: 'building' },
       { label: 'Meetings', href: '/admin/meetings', icon: 'cal' },
-      { label: 'Bookings', href: '/admin/bookings', icon: 'calok' },
+      ...(BOOKINGS_LIVE ? [{ label: 'Bookings', href: '/admin/bookings', icon: 'calok' as const }] : []),
     ],
   },
   {
@@ -123,26 +125,26 @@ export function AdminNav({ badges, failedBadges = [], collapsed = false, open = 
     else aside.removeAttribute('inert')
   }, [drawer, open])
 
-  const name = user?.name ?? 'Admin'
+  const name = user?.name ?? 'Super Admin'
 
   return (
     <>
-      <aside ref={asideRef} className="side" aria-label="Admin navigation" id="admin-nav">
+      <aside ref={asideRef} className="side" aria-label="Super Admin navigation" id="admin-nav">
         <Link
           className="side__brand"
           href="/admin"
-          aria-label="plugpk admin home"
-          title={iconOnly ? 'plugpk admin' : undefined}
+          aria-label="plugpk Super Admin home"
+          title={iconOnly ? 'plugpk Super Admin' : undefined}
           onClick={onClose}
         >
           <AdmMark />
           <span className="side__word">
             plug<b>pk</b>
           </span>
-          <span className="side__chip">ADMIN</span>
+          <span className="side__chip">SUPER ADMIN</span>
         </Link>
 
-        <nav className="side__nav" aria-label="Admin" data-lenis-prevent>
+        <nav className="side__nav" aria-label="Super Admin" data-lenis-prevent>
           {SECTIONS.map((section) => (
             <React.Fragment key={section.heading}>
               <p className="side__group">{section.heading}</p>

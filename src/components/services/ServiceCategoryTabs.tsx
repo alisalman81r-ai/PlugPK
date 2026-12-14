@@ -4,7 +4,6 @@
 import {
   Car,
   Home,
-  LayoutGrid,
   LifeBuoy,
   Package,
   Wrench,
@@ -67,14 +66,15 @@ export function ServiceCategoryTabs({
   onCategoryChange,
   categoryCount,
 }: ServiceCategoryTabsProps) {
-  const tabs: { key: ServiceCategory | 'all'; label: string; icon: IconType }[] = [
-    { key: 'all', label: 'All Services', icon: LayoutGrid },
-    ...SERVICE_CATEGORY_KEYS.map((key) => ({
-      key,
-      label: SERVICE_CATEGORY_META[key].label,
-      icon: CATEGORY_ICON[SERVICE_CATEGORY_META[key].icon] ?? Package,
-    })),
-  ]
+  /*
+    No "All Services" chip. With nothing pressed every category shows, and
+    pressing the lit chip again lets it go and brings everything back.
+  */
+  const tabs: { key: ServiceCategory; label: string; icon: IconType }[] = SERVICE_CATEGORY_KEYS.map((key) => ({
+    key,
+    label: SERVICE_CATEGORY_META[key].label,
+    icon: CATEGORY_ICON[SERVICE_CATEGORY_META[key].icon] ?? Package,
+  }))
 
   return (
     <Lift id="directory" className="-mt-16 sm:-mt-[72px]">
@@ -94,8 +94,12 @@ export function ServiceCategoryTabs({
                 key={tab.key}
                 type="button"
                 aria-pressed={on}
+                title={on ? 'Show all services' : undefined}
                 onClick={(event) => {
-                  if (on) return
+                  if (on) {
+                    onCategoryChange('all')
+                    return
+                  }
                   onCategoryChange(tab.key)
                   // page-services.js: the pressed chip glides to the middle of the strip.
                   event.currentTarget.scrollIntoView({

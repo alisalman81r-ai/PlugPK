@@ -25,8 +25,21 @@ import type {
  * the same problem against shadow and background colours.
  *
  * Keep these lists in step with tailwind.config.ts.
+ *
+ * Font size does not cancel line height here. By default tailwind-merge drops
+ * an earlier `leading-*` whenever a font size follows it, so
+ * `cn(H2_CLASS, 'text-[clamp(...)]')` lost H2_CLASS's `leading-[1.02]` and the
+ * headline fell back to the body's 1.55 — a two-line heading with a gap the
+ * size of a third line between them. In the compiled CSS a `leading-*` class
+ * always beats the line height bundled into a `text-*` size, so keeping both
+ * is what the markup actually asks for.
  */
 const twMerge = extendTailwindMerge({
+  override: {
+    conflictingClassGroups: {
+      'font-size': [],
+    },
+  },
   extend: {
     classGroups: {
       'font-size': [
@@ -79,6 +92,14 @@ export function getStatusConfig(status: StationStatus) {
       bgClass: 'bg-slate-50',
       textClass: 'text-slate-600',
       borderClass: 'border-slate-200',
+      pulse: false,
+    },
+    'coming-soon': {
+      label: 'Coming soon',
+      color: '#4C8DFF',
+      bgClass: 'bg-sky-50',
+      textClass: 'text-sky-700',
+      borderClass: 'border-sky-200',
       pulse: false,
     },
   }
@@ -327,4 +348,15 @@ export function calculateDistance(
     Math.sin(dLng / 2) * Math.sin(dLng / 2)
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   return R * c
+}
+
+/**
+ * The short form of an account name for greetings and compact UI: a person's
+ * first name ("Usman"), but a role-style name in full — "Super Admin", never
+ * "Super".
+ */
+export function shortName(name: string | null | undefined, fallback = 'Super Admin'): string {
+  const trimmed = name?.trim()
+  if (!trimmed) return fallback
+  return /\badmin\b/i.test(trimmed) ? trimmed : (trimmed.split(/\s+/)[0] ?? trimmed)
 }

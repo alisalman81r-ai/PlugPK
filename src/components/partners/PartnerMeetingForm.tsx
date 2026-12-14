@@ -212,13 +212,13 @@ export function PartnerMeetingForm() {
             to confirm a suitable time. Nothing is booked yet.
           </p>
           <p className="text-[13.5px] leading-[1.6] text-muted">
-            A listing is PKR 4,999 a month. We will talk through what you need before anything is agreed. In a hurry?
+            Listing is free. We will talk through what you need before anything is agreed. In a hurry?
             Write to{' '}
             <a
-              href="mailto:hello@plug.pk"
+              href="mailto:support@qubitdynamics.ai"
               className="font-semibold text-ink underline decoration-volt-2 decoration-2 underline-offset-[3px]"
             >
-              hello@plug.pk
+              support@qubitdynamics.ai
             </a>
             .
           </p>
@@ -344,7 +344,7 @@ export function PartnerMeetingForm() {
               {isPending ? 'Sending…' : 'Request a meeting'}
             </Btn>
             <p className="mt-3 text-center text-[13px] leading-[1.55] text-muted">
-              A listing is PKR 4,999 a month. We will talk through what you need before anything is agreed.
+              Listing is free. We will talk through what you need before anything is agreed.
             </p>
           </div>
         </form>

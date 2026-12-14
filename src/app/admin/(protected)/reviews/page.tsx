@@ -4,6 +4,7 @@ import { listReviewsPage, toPage, toQuery } from '@/lib/db/admin-queries'
 import { prisma } from '@/lib/db/client'
 
 import { ReviewsView, type ReviewSummary } from './reviews-view'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * Every driver review, newest first, with a way to take one down.
@@ -23,6 +24,7 @@ export default async function AdminReviewsPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const q = toQuery(params.q)
   const listingFilter = /^(station|business):[\w-]{1,100}$/.test(params.listing ?? '') ? params.listing! : ''

@@ -22,7 +22,7 @@ export default async function BusinessProfilePage({
 }: {
   searchParams: { listing?: string | string[] }
 }) {
-  const portal = await requireOwnerPortal('/business/profile', searchParams.listing)
+  const portal = await requireOwnerPortal('/business/profile', searchParams.listing, 'station')
 
   return (
     <BusinessDashboardLayout

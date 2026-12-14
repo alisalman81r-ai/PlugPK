@@ -9,6 +9,7 @@ import type { AdminBusinessRow } from '@/lib/db/admin-queries'
 import { deleteBusiness, setBusinessStatus } from '@/lib/db/business-actions'
 import { validateForApproval, type ListingCharger } from '@/lib/db/business-listing'
 import type { ApplicationDetail } from '@/lib/db/listing-application-queries'
+import { isListingFeeRequired } from '@/lib/db/listing-fee'
 import { applicationProblem, applicationProgress } from '@/lib/listing-application'
 import { cn, formatRelativeTime } from '@/lib/utils'
 import { safeHref } from '@/lib/validate'
@@ -77,9 +78,9 @@ export function BusinessCard({
   const website = safeHref(row.website)
   const approveBlocked = isPending
     ? (validateForApproval({ lat: row.lat, lng: row.lng, chargers: row.chargers as ListingCharger[] }) ??
-      (application ? applicationProblem(application, row.businessType) : null))
+      (application ? applicationProblem(application, row.businessType, isListingFeeRequired()) : null))
     : null
-  const ownerUnfinished = isPending && application ? applicationProgress(application, row.businessType).needsOwner : false
+  const ownerUnfinished = isPending && application ? applicationProgress(application, row.businessType, isListingFeeRequired()).needsOwner : false
 
   const edit = (
     <Link href={`/admin/businesses/${row.id}`} className={btnClass('line', 'sm')}>

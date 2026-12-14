@@ -82,7 +82,10 @@ export async function getOwnerServices(userId: string): Promise<OwnerService[]> 
 /** How many charger listings and service listings an account has. */
 export async function countPortalSides(userId: string): Promise<{ chargers: number; services: number }> {
   const [chargers, services] = await Promise.all([
-    prisma.business.count({ where: { userId } }),
+    // Listings it owns, plus teams it operates for: either opens the charger side.
+    prisma.business
+      .count({ where: { userId } })
+      .then(async (owned) => owned + (await prisma.businessTeamMember.count({ where: { userId, status: 'active' } }))),
     prisma.eVService.count({ where: { userId } }),
   ])
   return { chargers, services }
@@ -105,12 +108,26 @@ export async function requireServicePortal(path: string, requested?: string | st
   const user = await getCurrentUser()
   if (!user) redirect(`/login?redirect=${encodeURIComponent(path)}`)
 
+  const portal = await loadServicePortal(user, requested)
+  if (!portal) redirect('/business')
+  return portal
+}
+
+/**
+ * requireServicePortal without its redirects, for an account already known to
+ * be signed in: null when it has no service listing. Used by the phone app's
+ * API (src/app/api/app/business), which answers in JSON.
+ */
+export async function loadServicePortal(
+  user: ServicePortal['user'],
+  requested?: string | string[],
+): Promise<ServicePortal | null> {
   const [services, chargers] = await Promise.all([
     getOwnerServices(user.id),
-    prisma.business.count({ where: { userId: user.id } }),
+    countPortalSides(user.id).then((sides) => sides.chargers),
   ])
   const first = services[0]
-  if (!first) redirect('/business')
+  if (!first) return null
 
   const wanted = Array.isArray(requested) ? requested[0] : requested
   const service = services.find((item) => item.id === wanted) ?? first

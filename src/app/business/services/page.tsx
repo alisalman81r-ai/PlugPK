@@ -7,7 +7,8 @@ import { BusinessDashboardLayout } from '@/components/business/BusinessDashboard
 import { BizMotion, BizStat, BizStrip, LIFT } from '@/components/business/host/biz-kit'
 import { listingHref } from '@/components/business/listing-state'
 import { SERVICE_CATEGORY_META } from '@/lib/constants'
-import { requireServicePortal, type OwnerService } from '@/lib/db/service-owner-queries'
+import { requireServicePortal } from '@/lib/db/service-owner-queries'
+import { describeHours } from '@/lib/service-hours'
 import type { ServiceCategory } from '@/lib/types'
 import { cn, formatRelativeTime } from '@/lib/utils'
 import { safeHref } from '@/lib/validate'
@@ -22,7 +23,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = { title: 'Your services' }
 
-const SUPPORT = 'hello@plug.pk'
+const SUPPORT = 'support@qubitdynamics.ai'
 
 const STATUS = {
   pending: {
@@ -44,20 +45,6 @@ const STATUS = {
     icon: 'x',
   },
 } as const
-
-const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const
-
-/** Opening hours as one line. */
-function describeHours(hours: OwnerService['operatingHours']): string {
-  if (!hours) return 'Not given'
-  if (hours.is24Hours) return 'Open 24 hours'
-  const open = DAYS.filter((day) => hours[day] && !hours[day]?.isClosed)
-  if (open.length === 0) return 'Not given'
-  const first = hours[open[0]!]!
-  const same = open.every((day) => hours[day]?.open === first.open && hours[day]?.close === first.close)
-  const days = open.length === 7 ? 'Every day' : `${open.length} days a week`
-  return same ? `${days}, ${first.open}–${first.close}` : `${days}, hours vary by day`
-}
 
 function categoryLabel(category: string): string {
   return SERVICE_CATEGORY_META[category as ServiceCategory]?.label ?? category

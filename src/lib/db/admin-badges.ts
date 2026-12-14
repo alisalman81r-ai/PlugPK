@@ -57,13 +57,21 @@ interface Queue {
 
 const QUEUES: Queue[] = [
   {
-    // A community post is a notification until the admin opens Community.
+    // A community post is a notification until the admin opens Community, and
+    // a member's report waits until the post or reply is removed or the
+    // report dismissed (Community › Reports). One nav entry, so one count.
     href: '/admin/community',
-    title: 'Community posts',
-    one: 'community post not yet reviewed',
-    many: 'community posts not yet reviewed',
-    count: () =>
-      prisma.communityPost.count({ where: { adminViewedAt: null } }),
+    title: 'Community posts and reports',
+    one: 'community post or report to review',
+    many: 'community posts or reports to review',
+    count: async () => {
+      const [posts, reports] = await Promise.all([
+        prisma.communityPost.count({ where: { adminViewedAt: null } }),
+        // Per reported item, as the Reports list shows them, not per report.
+        prisma.communityReport.groupBy({ by: ['targetType', 'targetId'], where: { status: 'new' } }),
+      ])
+      return posts + reports.length
+    },
   },
   {
     // Applications from the public "list your business" form.

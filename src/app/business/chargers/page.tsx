@@ -19,7 +19,7 @@ export default async function BusinessChargersPage({
 }: {
   searchParams: { listing?: string | string[] }
 }) {
-  const portal = await requireOwnerPortal('/business/chargers', searchParams.listing)
+  const portal = await requireOwnerPortal('/business/chargers', searchParams.listing, 'chargers')
   const { listing } = portal
 
   return (

@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 import { getLenis } from '@/components/motion/MotionProvider'
 import { cn } from '@/lib/utils'
 import { reportBusinessPhoto } from '@/lib/db/actions'
+import { stationPhotoCredits } from '@/data/stationPhotoCredits'
 
 export interface PhotoGalleryProps {
   photos: string[]
@@ -61,6 +62,8 @@ export function PhotoGallery({ photos, stationName, businessId, isExample = fals
 
   // Bound once so noUncheckedIndexedAccess narrowing carries into the JSX.
   const currentPhoto = photos[selectedIndex]
+  // Where a directory or map photo came from, credited on the photo itself.
+  const credit = currentPhoto ? stationPhotoCredits[currentPhoto] : undefined
   const visibleThumbs = photos.slice(0, MAX_THUMBS)
   const remaining = photos.length - MAX_THUMBS
 
@@ -152,6 +155,17 @@ export function PhotoGallery({ photos, stationName, businessId, isExample = fals
             <span className="absolute left-3 top-3 inline-flex h-7 items-center rounded-full border border-[#FFE0A3] bg-[#FFF6E3] px-3 text-xs font-semibold text-[#8A5300]">
               Example photo
             </span>
+          ) : null}
+
+          {credit ? (
+            <a
+              href={credit.page}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="absolute bottom-3 right-3 z-[1] inline-flex h-7 items-center rounded-full bg-ink/70 px-3 font-mono text-[11px] font-medium text-white/85 backdrop-blur-md transition-colors hover:text-volt"
+            >
+              Photo: {credit.source}
+            </a>
           ) : null}
 
           {photos.length > 1 ? (

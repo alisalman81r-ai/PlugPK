@@ -3,13 +3,18 @@
 
 import { randomUUID } from 'node:crypto'
 
+import { Prisma } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 
 import { hashPassword, verifyPassword } from '@/lib/passwords'
+import { looksLikeEmail, normalizePhone } from '@/lib/phone'
+import { safeRedirect } from '@/lib/safe-redirect'
 import { getUserAuthConfigError } from '@/lib/user-auth'
+import { isWhatsAppConfigured } from '@/lib/whatsapp'
 
 import { prisma } from './client'
 import { sendVerificationCode } from './email-verification'
+import { phoneTakenByOther } from './phone-verification'
 import { checkLimits, clientFingerprint, keyPart, retryMessage } from './rate-limit'
 import { clearSession, getSessionUserId, revokeSessions, startSession } from './session'
 import { recordSiteEvent } from './site-events'
@@ -32,6 +37,8 @@ export interface SessionResult {
   unverified?: boolean
   /** With `unverified`: whether a code is in the inbox (sent now, or within the last minute). */
   emailSent?: boolean
+  /** With `unverified`: the account's email, which the code went to (the person may have typed a phone number). */
+  email?: string
 }
 
 export interface CurrentUser {
@@ -40,10 +47,10 @@ export interface CurrentUser {
   email: string
 }
 
-/** Sign-in attempts allowed per window, per email and per IP. */
-function signInLimits(email: string) {
+/** Sign-in attempts allowed per window, per email or phone, and per IP. */
+function signInLimits(identifier: string) {
   return [
-    { key: `signin:email:${keyPart(email)}`, limit: 8, windowSeconds: 15 * 60 },
+    { key: `signin:email:${keyPart(identifier)}`, limit: 8, windowSeconds: 15 * 60 },
     { key: `signin:ip:${clientFingerprint()}`, limit: 30, windowSeconds: 15 * 60 },
   ]
 }
@@ -51,31 +58,50 @@ function signInLimits(email: string) {
 /**
  * Signs someone in and issues the session cookie.
  *
- * The failure message is identical whether the email is unknown or the
- * password is wrong, so this cannot be used to test which addresses hold
- * accounts. Attempts are rate limited per email and per IP before any
- * password is hashed, which also stops the endpoint being used to burn CPU.
+ * The `email` field takes either the email or the phone number on the
+ * account; the password is the same for both. The failure message is
+ * identical whether the account is unknown or the password is wrong, so this
+ * cannot be used to test which addresses or numbers hold accounts. Attempts
+ * are rate limited per identifier and per IP before any password is hashed,
+ * which also stops the endpoint being used to burn CPU.
  */
 export async function signIn(form: FormData): Promise<SessionResult> {
-  const email = String(form.get('email') ?? '').trim().toLowerCase()
+  const typed = String(form.get('email') ?? '').trim()
   const password = String(form.get('password') ?? '')
+  const WRONG = { ok: false as const, message: 'Email, phone number or password is incorrect.' }
 
-  if (!email || !password) {
-    return { ok: false, message: 'Enter your email and password.' }
+  if (!typed || !password) {
+    return { ok: false, message: 'Enter your email or phone number, and your password.' }
   }
-  if (email.length > 254 || password.length > 200) {
-    return { ok: false, message: 'Email or password is incorrect.' }
-  }
+  if (typed.length > 254 || password.length > 200) return WRONG
 
-  const limit = await checkLimits(signInLimits(email))
+  // An email is matched as typed (lower-cased); a phone number in whatever
+  // form it was typed is first turned into the stored +92… form.
+  let where: { email: string } | { phone: string }
+  if (looksLikeEmail(typed)) {
+    where = { email: typed.toLowerCase() }
+  } else {
+    const phone = normalizePhone(typed)
+    if (!phone.ok) return { ok: false, message: 'Enter a valid email address or phone number.' }
+    where = { phone: phone.value }
+  }
+  const identifier = 'email' in where ? where.email : where.phone
+
+  const limit = await checkLimits(signInLimits(identifier))
   if (!limit.allowed) {
     return { ok: false, message: retryMessage(limit.retryAfterSeconds, 'Too many sign-in attempts') }
   }
 
-  const user = await prisma.user.findUnique({ where: { email } })
-  const WRONG = { ok: false as const, message: 'Email or password is incorrect.' }
+  const user = await prisma.user.findUnique({ where })
 
   if (!user) return WRONG
+  // An account made with Google or Apple has no password until it sets one.
+  // Saying so does reveal that the address is registered, but sign-up already
+  // does ("An account already exists"), and a plain "wrong password" would
+  // leave these people retrying a password they never had.
+  if (!user.passwordHash) {
+    return { ok: false, message: 'This account has no password yet. Sign in with Google or Apple — whichever you used to create it.' }
+  }
   if (!(await verifyPassword(password, user.passwordHash))) return WRONG
 
   // Said only after the password matched, so it reveals nothing to a guesser.
@@ -88,6 +114,7 @@ export async function signIn(form: FormData): Promise<SessionResult> {
       ok: false,
       unverified: true,
       emailSent: delivered,
+      email: user.email,
       message: delivered
         ? 'Confirm your email first: enter the 6-digit code we just emailed you.'
         : 'Confirm your email first. We could not send the code just now — tap "Send a new code".',
@@ -152,6 +179,14 @@ export interface CurrentProfile {
   id: string
   name: string
   email: string
+  /** E.164, confirmed on WhatsApp; signs in with the same password. Null until confirmed. */
+  phone: string | null
+  /** A number added but not yet confirmed with its WhatsApp code. */
+  pendingPhone: string | null
+  /** Whether numbers can be added and confirmed on this deployment (WhatsApp set up). */
+  phoneEnabled: boolean
+  /** False for an account made with Google or Apple that has not chosen one. */
+  hasPassword: boolean
   city: string | null
   vehicle: string | null
   avatar: string | null
@@ -193,6 +228,9 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
       id: true,
       name: true,
       email: true,
+      phone: true,
+      pendingPhone: true,
+      passwordHash: true,
       isAdmin: true,
       mustChangePassword: true,
       city: true,
@@ -203,7 +241,13 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   })
   if (!user) return null
 
-  return { ...user, createdAt: user.createdAt.toISOString() }
+  const { passwordHash, ...rest } = user
+  return {
+    ...rest,
+    hasPassword: !!passwordHash,
+    phoneEnabled: isWhatsAppConfigured(),
+    createdAt: user.createdAt.toISOString(),
+  }
 }
 
 /** Saves the vehicle chosen during onboarding. */
@@ -236,26 +280,63 @@ export async function updateMyProfile(form: FormData): Promise<SessionResult> {
   if (name.length > 80) return { ok: false, message: 'Name must be 80 characters or fewer.' }
   if (city.length > 80) return { ok: false, message: 'City must be 80 characters or fewer.' }
 
+  // The phone number signs in with the same password as the email, once it is
+  // confirmed on WhatsApp. Sent only by forms that show it. An empty value
+  // removes it (the email still works); a new number is kept as pending and
+  // the caller is sent to /verify-phone (verifyPhone below).
+  let phoneData: Prisma.UserUpdateInput = {}
+  let verifyPhone = false
+  if (form.has('phone')) {
+    const raw = String(form.get('phone') ?? '').trim()
+    const current = await prisma.user.findUnique({ where: { id: userId }, select: { phone: true, pendingPhone: true } })
+    if (!raw) {
+      phoneData = { phone: null, pendingPhone: null, phoneVerifiedAt: null }
+    } else {
+      const checked = normalizePhone(raw)
+      if (!checked.ok) return { ok: false, message: checked.message }
+      if (checked.value === current?.phone) {
+        // Typed back the confirmed number: drop any other number left pending.
+        phoneData = { pendingPhone: null }
+      } else {
+        if (!isWhatsAppConfigured()) {
+          return { ok: false, message: 'Adding a phone number is unavailable right now. Please try again later.' }
+        }
+        if (await phoneTakenByOther(checked.value, userId)) {
+          return { ok: false, message: 'Another account already uses that phone number.' }
+        }
+        // The confirmed number (if any) keeps working until the new one is confirmed.
+        phoneData = { pendingPhone: checked.value }
+        verifyPhone = true
+      }
+    }
+  }
+
   await prisma.user.update({
     where: { id: userId },
     data: {
       name,
       city: city || null,
+      ...phoneData,
       // The vehicle follows the primary car in the garage (garage-actions.ts).
       // The email is deliberately not editable: it is the sign-in identifier.
     },
   })
 
   revalidatePath('/dashboard')
-  return { ok: true }
+  if (!verifyPhone) return { ok: true }
+  const back = safeRedirect(form.get('returnTo'), '/dashboard/settings')
+  return { ok: true, redirectTo: `/verify-phone?next=${encodeURIComponent(back)}` }
 }
 
 /**
- * Changes the password.
+ * Changes the password, or sets a first one.
  *
  * The current one is required even though the session proves who this is, so
  * a borrowed, unlocked browser cannot lock the real owner out. Every other
  * session the account has open is ended; this browser gets a fresh cookie.
+ *
+ * An account made with Google or Apple has no password to give, so it sets
+ * its first one directly.
  */
 export async function changeMyPassword(
   currentPassword: string,
@@ -279,11 +360,13 @@ export async function changeMyPassword(
   const user = await prisma.user.findUnique({ where: { id: userId } })
   if (!user) return { ok: false, message: 'That account no longer exists.' }
 
-  if (!(await verifyPassword(String(currentPassword ?? ''), user.passwordHash))) {
-    return { ok: false, message: 'Your current password is not correct.' }
-  }
-  if (await verifyPassword(newPassword, user.passwordHash)) {
-    return { ok: false, message: 'Choose a password different from your current one.' }
+  if (user.passwordHash) {
+    if (!(await verifyPassword(String(currentPassword ?? ''), user.passwordHash))) {
+      return { ok: false, message: 'Your current password is not correct.' }
+    }
+    if (await verifyPassword(newPassword, user.passwordHash)) {
+      return { ok: false, message: 'Choose a password different from your current one.' }
+    }
   }
 
   await prisma.user.update({

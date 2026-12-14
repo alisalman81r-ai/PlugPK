@@ -169,7 +169,9 @@ save = function () { _save(); if (SYNC.ready) push() }
 async function bootSync() {
   const snapshot = await api('session')
   if (snapshot.offline) return
+  SYNC.auth = snapshot.auth || { providers: [] }
   applyServer(snapshot)
+  returnFromProvider(snapshot)
   SYNC.ready = true
   await loadFeed()
   render()
@@ -190,9 +192,10 @@ const VERIFY = '__verify__'
  * sign-up, or signing in before confirming) — U.verify then holds the state.
  */
 async function signInRemote(mode, values) {
-  const r = await api('session', { method: 'POST', body: { mode, name: values.name, email: values.email, password: values.password } })
+  const r = await api('session', { method: 'POST', body: { mode, name: values.name, email: values.email, phone: values.phone, password: values.password } })
   if (r.offline) return 'You seem to be offline. Connect and try again.'
-  if (!r.ok && r.unverified) return startVerify(values.email, r.emailSent, r.message)
+  // Signing in by phone: the code went to the account's email, which the server names.
+  if (!r.ok && r.unverified) return startVerify(r.email || values.email, r.emailSent, r.message)
   if (!r.ok) return r.message || 'That did not work. Please try again.'
   // A new account has no session until its email is confirmed.
   if (r.verifyEmail) return startVerify(r.verifyEmail, r.emailSent, r.message)
@@ -426,6 +429,50 @@ A.resetResend = async () => {
 
 A.resetToEmail = () => { U.reset.step = 'email'; U.reset.err = null; U.reset.note = null; reRenderAuth() }
 A.resetBack = () => { U.reset = null; U.authMode = 'signin'; U.authErr = null; reRenderAuth() }
+
+// ─── Other ways in: Google and Apple ───────────────────────────────
+//
+// The website's own routes (/api/auth/<provider>/start), a full-page trip
+// that comes back to /app-prototype/ — signed in, or with ?auth_error=. A
+// button shows only when the server offers that provider (snapshot.auth).
+
+const APP_HOME = '/app-prototype/'
+
+const AUTH_ERRORS = {
+  unavailable: 'That sign-in option is not available right now.',
+  'not-configured': 'That sign-in option is not set up on this server yet.',
+  cancelled: 'Sign-in was cancelled.',
+  expired: 'That sign-in took too long. Please try again.',
+  'in-use': 'That account is already connected to a different plugpk account.',
+  'no-email': 'No verified email was shared, so we could not make an account. Try another way.',
+  'too-many': 'Too many attempts. Wait a few minutes and try again.',
+  failed: 'We could not sign you in. Please try again.',
+}
+
+function otherWaysHtml() {
+  const auth = SYNC.auth || { providers: [] }
+  const back = encodeURIComponent(APP_HOME + '?signedin=1')
+  const label = { google: 'Continue with Google', apple: 'Continue with Apple' }
+  const buttons = auth.providers.map((p) => `<a class="btn ${p === 'apple' ? 'btn-primary' : 'btn-secondary'} btn-lg btn-block" href="/api/auth/${p}/start?redirect=${back}">${label[p] || p}</a>`)
+  if (!buttons.length) return ''
+  return `<div class="stack gap-12">${buttons.join('')}
+    <div class="row" style="gap:12px;color:var(--faint);font-size:13px"><span class="grow" style="height:1px;background:var(--line)"></span>or use your email or phone<span class="grow" style="height:1px;background:var(--line)"></span></div></div>`
+}
+
+/** Back from Google / Apple: carry on signed in, or say what went wrong. */
+function returnFromProvider(snapshot) {
+  const params = new URLSearchParams(location.search)
+  const error = params.get('auth_error')
+  const signedIn = params.get('signedin') === '1'
+  if (!error && !signedIn) return
+  history.replaceState(null, '', location.pathname + location.hash)
+  if (error) return toast(AUTH_ERRORS[error] || AUTH_ERRORS.failed, 'info')
+  if (!snapshot.user) return
+  SYNC.ready = true
+  if (S.onboarded) return toast(`Signed in as ${S.user.name}`, 'user')
+  // Onboarding carries on to choosing a car, as after any sign-in.
+  U.onbStep = SLIDES.length + 1
+}
 
 async function signOutRemote() {
   SYNC.ready = false

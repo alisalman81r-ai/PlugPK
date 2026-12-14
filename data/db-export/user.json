@@ -1,1 +1,34 @@
-[]
+[
+  {
+    "id": "7c111cbc-ac7f-42ab-bc5e-5fd48d32d10e",
+    "email": "admin@plug.pk",
+    "name": "Admin",
+    "city": null,
+    "vehicle": null,
+    "avatar": null,
+    "passwordHash": "6610882daca92882f54625b5d01cf906:2116acf059e2199e55f81e8c6ceb6aca390afd83049821ecf7a5e5c500826faebd3171c56b1eb06180a232f1c8e580353eb594d31e889ac019480aa02c4366a6",
+    "isAdmin": true,
+    "sessionVersion": 0,
+    "mustChangePassword": false,
+    "signupSource": "web",
+    "lastAppActiveAt": null,
+    "emailVerifiedAt": "2026-09-16T13:57:00.232Z",
+    "createdAt": "2026-09-16T13:57:00.232Z"
+  },
+  {
+    "id": "dad12de8-3ba4-4f1c-b65e-560d2dbda5f1",
+    "email": "ahmadx7nadeem@gmail.com",
+    "name": "ahmad nadeem",
+    "city": null,
+    "vehicle": "Rolls-Royce Spectre",
+    "avatar": null,
+    "passwordHash": "31c914e656f88e13eb1c0988bef9e414:8dc3391daad74bb816ce074523622fc3f8485e6236f11cf490186876615045580368eb27cbfe3fc875903661e3cddb5b569748852b78668bad4241bd2abd6ae2",
+    "isAdmin": false,
+    "sessionVersion": 0,
+    "mustChangePassword": false,
+    "signupSource": "web",
+    "lastAppActiveAt": null,
+    "emailVerifiedAt": "2026-11-04T10:03:37.666Z",
+    "createdAt": "2026-11-04T10:02:51.978Z"
+  }
+]

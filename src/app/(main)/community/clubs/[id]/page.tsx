@@ -8,7 +8,7 @@ import { cache } from 'react'
 import { CityScene, citySky } from '@/components/community/CityLandmark'
 import { ClubJoinButton } from '@/components/community/ClubJoinButton'
 import { Avatar } from '@/components/ui/Avatar'
-import { ArrowLeft, ArrowRight, MapPin, MessageSquare, Users } from '@/components/ui/icons'
+import { ArrowRight, MapPin, MessageSquare, Users } from '@/components/ui/icons'
 import { Eyebrow, HeroStats, Hl, Lift, PageHero } from '@/components/v2/ui'
 import { cityPhoto } from '@/lib/city-photos'
 import { getClubDetail } from '@/lib/db/community-queries'
@@ -58,15 +58,7 @@ export default async function ClubPage({ params }: { params: { id: string } }) {
   return (
     <div className="bg-chalk pb-[clamp(56px,6vw,96px)]">
       <PageHero
-        eyebrow={
-          <Link
-            href="/community/clubs"
-            className="group/back -my-3 inline-flex min-h-11 items-center gap-2 rounded-full transition-colors hover:text-white"
-          >
-            <ArrowLeft size={14} aria-hidden="true" className="transition-transform duration-300 group-hover/back:-translate-x-0.5" />
-            All clubs
-          </Link>
-        }
+        back={{ href: '/community/clubs', label: 'All clubs' }}
         title={nameTitle(club.name)}
         sub={club.description || `The ${club.city} EV owners' club on plugpk.`}
       >

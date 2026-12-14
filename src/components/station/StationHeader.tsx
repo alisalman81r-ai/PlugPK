@@ -6,8 +6,12 @@ import type { ReactNode } from 'react'
 import { CONNECTOR_LABEL } from '@/components/map/filter-options'
 import { CountUp } from '@/components/v2/Reveal'
 import { SAMPLE_LISTING_LABEL, isSampleListing } from '@/lib/sample-listings'
+import { COMING_SOON_LABEL, isComingSoon } from '@/lib/station-status'
+import { showsVerifiedBadge } from '@/lib/station-verification'
 import type { Station } from '@/lib/types'
 import { cn, formatRating, getMaxPower, getPortAvailability } from '@/lib/utils'
+
+import { VerifiedMascot } from './VerifiedBadge'
 
 export interface StationHeaderProps {
   station: Station
@@ -19,9 +23,10 @@ export interface StationHeaderProps {
  * facts underneath in mono, and a stats strip. It leaves room at the bottom
  * for the gallery and sidebar to lift into it, like the design's .lift sheets.
  *
- * Every figure is read from the listing. No "Verified" badge — plugpk has no
- * process that verifies a station — but a sample listing is flagged so a
- * driver does not set off for it.
+ * Every figure is read from the listing. The "Verified by plugpk" badge shows
+ * only for a station the team has checked in the admin within six months and
+ * that has nothing wrong reported right now (lib/station-verification.ts). A
+ * sample listing is flagged so a driver does not set off for it.
  */
 export function StationHeader({ station }: StationHeaderProps) {
   const maxPower = station.connectors.length > 0 ? getMaxPower(station) : 0
@@ -68,7 +73,10 @@ export function StationHeader({ station }: StationHeaderProps) {
         className="pointer-events-none absolute -top-[260px] left-1/2 -z-[1] h-[700px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(212,255,58,.14),transparent_70%)] blur-[10px]"
       />
 
-      <div className="mx-auto grid w-[min(1080px,calc(100%-2*clamp(16px,4vw,64px)))] justify-items-center">
+      {/* minmax(0,1fr): without it the column grows to the breadcrumb's
+          one-line station name, and a long name ("… Service Area South
+          (M-2)") pushed the column, and the title with it, off a phone. */}
+      <div className="mx-auto grid w-[min(1080px,calc(100%-2*clamp(16px,4vw,64px)))] grid-cols-[minmax(0,1fr)] justify-items-center">
         {/* The landing-v2 hero entrance (MotionProvider): the title's
             characters rise, the rest follow in order, then the listing lifts. */}
         <nav data-hero-item="" aria-label="Breadcrumb" className="mb-7 flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-2 pr-4 text-sm">
@@ -118,6 +126,12 @@ export function StationHeader({ station }: StationHeaderProps) {
               {SAMPLE_LISTING_LABEL}
             </span>
           ) : null}
+          {isComingSoon(station) ? (
+            <span className="inline-flex h-[26px] items-center gap-[5px] rounded-full border border-[#FFE0A3] bg-[#FFF6E3] px-2.5 text-xs font-semibold text-[#8A5300]">
+              <Info size={13} aria-hidden="true" />
+              {COMING_SOON_LABEL} · not open yet
+            </span>
+          ) : null}
           {types.map((type) => (
             <span
               key={type}
@@ -133,6 +147,13 @@ export function StationHeader({ station }: StationHeaderProps) {
             </span>
           ) : null}
         </div>
+
+        {/* Checked by the plugpk team: the whole character, standing with its sign. */}
+        {showsVerifiedBadge(station) ? (
+          <div data-hero-item="" className="mt-7">
+            <VerifiedMascot onDark height={170} verifiedAt={station.verifiedAt} />
+          </div>
+        ) : null}
 
         <dl data-hero-item="" className="mt-9 grid w-full grid-cols-2 rounded-[22px] border border-white/[0.09] bg-white/[0.03] sm:flex sm:w-auto sm:justify-center">
           {stats.map((item, index) => (

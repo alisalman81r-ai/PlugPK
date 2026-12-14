@@ -4,12 +4,18 @@
 // the server-rendered loading.tsx can read them (a 'use client' module's
 // exports reach a Server Component as references, not values).
 
-/** The map frame's working height: 62vh within limits, taller on a phone. */
-export const MAP_HEIGHT =
-  'h-[72vh] min-h-[440px] max-h-[600px] sm:h-[clamp(460px,62vh,680px)] sm:max-h-none'
+/**
+ * The map stage: the whole screen under the navbar. On a phone the fixed tab
+ * bar (4rem plus the safe area) is taken off too, so the bottom of the map and
+ * the station card docked above the tab bar are never behind it.
+ */
+export const MAP_STAGE =
+  'h-[calc(100dvh-var(--nav-h)-4rem-env(safe-area-inset-bottom))] min-h-[480px] lg:h-[calc(100dvh-var(--nav-h))] lg:min-h-[620px]'
 
-/** How far the filter sheet is pulled up into the hero above it. */
-export const RAIL_LIFT = '-mt-24 sm:-mt-[132px]'
+/** The station list's width beside the map, from lg. */
+export const PANEL_WIDTH = 400
+/** Its inset from the stage's left edge. */
+export const PANEL_GUTTER = 16
 
 /**
  * .scard2 / .card--hover: the card rises 4px on the `translate` property, so

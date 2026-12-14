@@ -8,6 +8,7 @@ import * as React from 'react'
 import type { GarageCar, GarageCatalogueCar } from '@/lib/db/garage'
 import { addMyCar, makePrimaryCar, removeMyCar, replaceMyCar } from '@/lib/db/garage-actions'
 import { ThemedSelect, type ThemedSelectOption } from '@/components/ui/ThemedSelect'
+import { brandBeforeModel } from '@/lib/cars'
 import { cn } from '@/lib/utils'
 
 import { IPlus, IStar, ITrash } from './acct-icons'
@@ -111,7 +112,7 @@ export function VehicleManager({ garage: saved, cars }: VehicleManagerProps) {
     return true
   }
 
-  const nameOf = (car: VehicleCatalogueCar) => `${car.brand} ${car.model}`
+  const nameOf = (car: VehicleCatalogueCar) => [brandBeforeModel(car), car.model].filter(Boolean).join(" ")
 
   const add = (carId: string) => {
     const pick = carById.get(carId)

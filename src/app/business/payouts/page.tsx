@@ -1,5 +1,7 @@
 // src/app/business/payouts/page.tsx
 import type { Metadata } from 'next'
+import { BOOKINGS_LIVE } from '@/lib/bookings-live'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
 import { AdmIcon } from '@/components/admin/admin-icons'
@@ -25,7 +27,9 @@ export default async function BusinessPayoutsPage({
 }: {
   searchParams: { listing?: string | string[] }
 }) {
-  const portal = await requireOwnerPortal('/business/payouts', searchParams.listing)
+  // Bookings are off for now (lib/bookings-live.ts).
+  if (!BOOKINGS_LIVE) redirect('/business/dashboard')
+  const portal = await requireOwnerPortal('/business/payouts', searchParams.listing, 'payouts')
   const { listing, listings } = portal
   const [accounts, settings] = await Promise.all([getPayoutAccounts(listing.id), getHostSettings(listing.id)])
 

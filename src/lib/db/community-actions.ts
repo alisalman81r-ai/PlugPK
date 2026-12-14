@@ -22,6 +22,7 @@ import { checkLimits, retryMessage } from './rate-limit'
 import { getSessionUserId } from './session'
 import { getCurrentProfile } from './session-actions'
 import { recordSiteEvent } from './site-events'
+import { discard, store } from './upload-store'
 
 /**
  * Writing to the community, and the reads the board makes after first paint.
@@ -150,22 +151,52 @@ export async function createPost(form: FormData): Promise<CommunityResult> {
     }
   }
 
+  /*
+    Photos arrive as files with the post and are stored only now, after every
+    check has passed, so an abandoned or refused post never leaves a file
+    behind. Each goes through the same upload pipeline as every other image:
+    format read from the bytes, re-encoded to WebP, metadata (GPS included)
+    stripped. If one fails, the ones already stored are removed and nothing is
+    posted.
+  */
+  const files = form.getAll('photos').filter((file): file is File => file instanceof File && file.size > 0)
+  if (files.length > COMMUNITY_LIMITS.photos) {
+    return { ok: false, message: `A post can have up to ${COMMUNITY_LIMITS.photos} photos.` }
+  }
+  const photos: string[] = []
+  for (const file of files) {
+    const one = new FormData()
+    one.set('file', file)
+    const stored = await store('posts', one)
+    if (!stored.ok || !stored.url) {
+      for (const url of photos) await discard('posts', url).catch(() => undefined)
+      return { ok: false, message: stored.message ?? 'Could not save a photo. Try again.' }
+    }
+    photos.push(stored.url)
+  }
+
   const slug = await uniqueSlug(title.value)
   const postId = randomUUID()
 
-  await prisma.communityPost.create({
-    data: {
-      id: postId,
-      slug,
-      userId: profile.id,
-      userName: profile.name,
-      userAvatar: profile.avatar,
-      userVehicle: profile.vehicle,
-      title: title.value,
-      content: content.value,
-      category,
-    },
-  })
+  try {
+    await prisma.communityPost.create({
+      data: {
+        id: postId,
+        slug,
+        userId: profile.id,
+        userName: profile.name,
+        userAvatar: profile.avatar,
+        userVehicle: profile.vehicle,
+        title: title.value,
+        content: content.value,
+        category,
+        photos: JSON.stringify(photos),
+      },
+    })
+  } catch (error) {
+    for (const url of photos) await discard('posts', url).catch(() => undefined)
+    throw error
+  }
 
   revalidateCommunity(slug)
   await recordSiteEvent({

@@ -22,7 +22,7 @@ import Link from 'next/link'
 import * as React from 'react'
 
 import { CountUp } from '@/components/v2/Reveal'
-import { Btn, BtnArrow, CARD, Eyebrow, ExampleBadge, H2_CLASS, Hl, PageHero, WRAP, btnClass } from '@/components/v2/ui'
+import { Btn, BtnArrow, CARD, Eyebrow, ExampleBadge, Hl, PageHero, WRAP, btnClass } from '@/components/v2/ui'
 import type { Car, CarCategory } from '@/data/cars'
 import { getCarFeatures } from '@/data/car-features'
 import { getImageCredit } from '@/data/carImageCredits'
@@ -35,17 +35,24 @@ import {
   electricDistance,
   electricDistanceMax,
   formatSpan,
+  getPriceRangeComparisons,
   getSimilarCars,
+  brandBeforeModel,
+  distinctVariant,
   specGroups,
+  zeroToHundred,
 } from '@/lib/cars'
 import { RATES_CHECKED, RATES_FISCAL_YEAR, onRoadEstimates, onRoadProvinces } from '@/lib/onroad'
 import { cn } from '@/lib/utils'
 
-import { CarCard } from './CarCard'
 import { CarStickyBar } from './CarStickyBar'
-import { CarGrid, CarPhoto } from './car-motion'
+import { CarPhoto } from './car-motion'
 import { OnRoadPrice } from './OnRoadPrice'
-import { CAR_ENTRANCE_ITEM, STAGE, priceQualifier } from './car-ui'
+import { PriceRangeComparisons } from './PriceRangeComparisons'
+import { RunningCost } from './RunningCost'
+import { WhereToBuy } from './WhereToBuy'
+import type { EVService } from '@/lib/types'
+import { STAGE, priceQualifier } from './car-ui'
 
 /**
  * One car, in full, in the catalogue's language (landing-v2 cars.html): the
@@ -68,6 +75,8 @@ export interface CarDetailsProps {
    * imported, so it is the set the rest of the page is built from.
    */
   pool: Car[]
+  /** The brand's approved dealerships, for "Where to buy". */
+  dealers?: EVService[]
 }
 
 const CATEGORY_NAME: Record<CarCategory, string> = {
@@ -105,7 +114,7 @@ function headlineStats(car: Car): Stat[] {
   const reach = formatSpan(electricDistance(car), electricDistanceMax(car), '')?.trim()
   const candidates: Array<Stat | null> = [
     car.power ? { icon: Zap, value: String(car.power), unit: 'hp', caption: driveLabel(car) ?? 'Power' } : null,
-    car.acceleration
+    zeroToHundred(car)
       ? { icon: Timer, value: String(car.acceleration), unit: car.accelerationUnit, caption: '0–100 km/h' }
       : null,
     car.batteryCapacity
@@ -156,19 +165,33 @@ function SectionTitle({ title, lead, className }: { title: React.ReactNode; lead
   )
 }
 
-export function CarDetails({ car, pool }: CarDetailsProps) {
+export function CarDetails({ car, pool, dealers = [] }: CarDetailsProps) {
   const groups = specGroups(car)
   const similar = getSimilarCars(car, pool)
+  // Head-to-heads in the same price range, at the foot of the page.
+  const comparisons = getPriceRangeComparisons(car, pool)
   const credit = car.image ? getImageCredit(car.id) : undefined
   const stats = headlineStats(car)
   const price = panelPrice(car)
   const qualifier = priceQualifier(car.price.display)
   const name = carDisplayName(car)
+  // Section headings (price, specs, running cost) name the car without a LIST
+  // of trims: "Changan Lumin L / L DC specs and range" read as a typo. A single
+  // trim stays ("Alektra MINI X4 4-door"); the trims are in the hero and below.
+  const trims = car.variant?.split(/\s+\/\s+/).map((t) => t.trim()).filter(Boolean) ?? []
+  const sectionName = trims.length > 1 ? car.fullName : name
+  // The trim, unless the model already ends with it ("HS Hybrid+" / "Hybrid+").
+  const variant = distinctVariant(car)
   const features = getCarFeatures(car.slug)
   const onRoad = onRoadEstimates(car)
+  const runsOnPlug = car.category !== 'Hybrid' && !!car.consumption && car.consumption > 0
+  // A self-charging hybrid is costed from its published petrol figure instead.
+  const runsOnPetrol = car.category === 'Hybrid' && !!car.fuelConsumption && car.fuelConsumption > 0
+  const hasRunningCost = runsOnPlug || runsOnPetrol
   const body = bodyStyle(car)
 
-  const compareHref = `/cars/compare?ids=${[car.id, similar[0]?.id].filter(Boolean).join(',')}`
+  // `from` lets the comparison page offer a way back to this car.
+  const compareHref = `/cars/compare?ids=${[car.id, similar[0]?.id].filter(Boolean).join(',')}&from=${encodeURIComponent(car.id)}`
 
   /*
     The buyer's next steps, each linked only where the destination can use it.
@@ -195,8 +218,9 @@ export function CarDetails({ car, pool }: CarDetailsProps) {
     onRoad ? { id: 'price', label: 'Price' } : null,
     { id: 'specifications', label: 'Specs' },
     features ? { id: 'features', label: 'Features' } : null,
-    car.notes ? { id: 'notes', label: 'Data notes' } : null,
-    similar.length > 0 ? { id: 'alternatives', label: 'Alternatives' } : null,
+    hasRunningCost ? { id: 'running-cost', label: 'Running cost' } : null,
+    { id: 'where-to-buy', label: 'Dealerships' },
+    comparisons.length > 0 ? { id: 'alternatives', label: 'Comparisons' } : null,
   ].filter((s): s is { id: string; label: string } => s !== null)
   const chips = [
     car.range ? `${car.range}${car.rangeMax && car.rangeMax !== car.range ? `–${car.rangeMax}` : ''} km range` : null,
@@ -212,19 +236,21 @@ export function CarDetails({ car, pool }: CarDetailsProps) {
         priceLabel={qualifier ? `Price · ${qualifier}` : price.label}
         price={price.amount.startsWith('PKR') ? price.amount : `PKR ${price.amount}`}
         sections={sections}
+        eyebrow={[car.brand, CATEGORY_NAME[car.category]].filter(Boolean).join(' · ')}
       />
 
       {/* ── Hero ────────────────────────────────────────────────── */}
       <PageHero
+        back={{ href: '/cars', label: 'All cars' }}
         eyebrow={[car.brand, CATEGORY_NAME[car.category], body].filter(Boolean).join(' · ')}
         title={
           <>
-            {car.brand} <Hl dark>{car.model}</Hl>
+            {brandBeforeModel(car)}{brandBeforeModel(car) ? " " : null}<Hl dark>{car.model}</Hl>
             {/* The trim lives inside the h1, on its own smaller line: the
                 heading is the page's one statement of which car this is. */}
-            {car.variant ? (
+            {variant ? (
               <span className="mt-3 block font-sans text-[clamp(16px,1.6vw,21px)] font-medium leading-snug tracking-normal text-white/60 [-webkit-text-stroke:0]">
-                {car.variant}
+                {variant}
               </span>
             ) : null}
           </>
@@ -308,8 +334,8 @@ export function CarDetails({ car, pool }: CarDetailsProps) {
           <div className="flex min-w-0 flex-col px-3 pb-4 pt-3 sm:px-4 lg:py-6 lg:pl-3 lg:pr-5">
             {/* The trim names the figures below, so it heads them — only when
                 the row declares one. */}
-            {car.variant ? (
-              <p className="mb-5 font-display text-[clamp(22px,2vw,28px)] leading-[1.1] text-ink">{car.variant}</p>
+            {variant ? (
+              <p className="mb-5 font-display text-[clamp(22px,2vw,28px)] leading-[1.1] text-ink">{variant}</p>
             ) : null}
 
             <div className="flex flex-wrap items-center gap-2">
@@ -403,7 +429,7 @@ export function CarDetails({ car, pool }: CarDetailsProps) {
           {onRoad ? (
             <div id="price" className="scroll-mt-[calc(var(--nav-h)+120px)]">
             <OnRoadPrice
-              title={`${name} price in Pakistan`}
+              title={`${sectionName} price in Pakistan`}
               provinces={onRoadProvinces().filter((entry) => onRoad[entry.key])}
               estimates={onRoad}
               fiscalYear={RATES_FISCAL_YEAR}
@@ -418,10 +444,14 @@ export function CarDetails({ car, pool }: CarDetailsProps) {
           <section id="specifications" className="scroll-mt-[calc(var(--nav-h)+120px)]">
             <Eyebrow>Specifications</Eyebrow>
             <SectionTitle
-              title={`${name} specs and range`}
+              title={`${sectionName} specs and range`}
               lead={
                 <>
-                  {car.variant ? `Full figures for the ${car.variant} variant, as published.` : 'Full figures, as published.'}{' '}
+                  {trims.length > 1
+                    ? `Full figures for the ${trims.slice(0, -1).join(', ')} and ${trims[trims.length - 1]} variants, as published.`
+                    : variant
+                      ? `Full figures for the ${variant} variant, as published.`
+                      : 'Full figures, as published.'}{' '}
                   Anything absent was not stated by the manufacturer or importer — plugpk does not estimate specifications.
                 </>
               }
@@ -496,69 +526,61 @@ export function CarDetails({ car, pool }: CarDetailsProps) {
                     </div>
                   ))}
                 </div>
+                {/* The sources behind this list stay in src/data/car-features.ts
+                    for the admin; the public page names no other site. */}
                 <p className="border-t border-ink/10 pt-4 text-xs leading-relaxed text-muted">
-                  Equipment as listed for the Pakistan model by{' '}
-                  {/* One link per site: two brochures on the same site read as a
-                      repeated word otherwise. */}
-                  {features.sources
-                    .filter((source, index, all) => all.findIndex((other) => new URL(other).hostname === new URL(source).hostname) === index)
-                    .map((source, index) => (
-                      <React.Fragment key={source}>
-                        {index > 0 ? ', ' : null}
-                        <a href={source} rel="noopener noreferrer nofollow" target="_blank" className="underline hover:text-ink">
-                          {new URL(source).hostname.replace(/^www\./, '')}
-                        </a>
-                      </React.Fragment>
-                    ))}
-                  . Checked {features.checked}. Confirm with the dealer before you buy.
+                  Equipment as listed for the Pakistan model. Checked {features.checked}. Confirm with the dealer before
+                  you buy.
                 </p>
               </div>
             ) : null}
 
-            {/* The research trail — which source said what, where two
-                disagreed. Behind a disclosure: it is not what a buyer came for. */}
-            {car.notes ? (
-              <details id="notes" data-reveal="" className="group/notes scroll-mt-[calc(var(--nav-h)+120px)] mt-3 rounded-[22px] border border-ink/10 bg-white transition-shadow open:shadow-e1">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[16px] font-semibold text-ink sm:px-7 [&::-webkit-details-marker]:hidden">
-                  Data notes
-                  <span className="text-sm font-medium text-muted">
-                    <span className="group-open/notes:hidden">Where these figures came from</span>
-                    <span className="hidden group-open/notes:inline">Hide</span>
-                  </span>
-                </summary>
-                <p className="border-t border-ink/10 px-5 py-4 text-sm leading-relaxed text-muted sm:px-7">{car.notes}</p>
-              </details>
-            ) : null}
+            {/* The research notes (which source said what) are admin-only: they
+                are edited and read in the admin car form, not shown here. */}
           </section>
+
+          {/* ── What it costs to run ───────────────────────────────
+              After the specifications. A car with a plug is costed from its
+              kWh figure; a self-charging hybrid from its published petrol
+              consumption. Neither figure, no section. */}
+          {hasRunningCost ? (
+            <div id="running-cost" className="scroll-mt-[calc(var(--nav-h)+120px)]">
+              <RunningCost
+                title={`What the ${sectionName} costs to run`}
+                consumption={runsOnPlug ? car.consumption : null}
+                consumptionMax={runsOnPlug ? car.consumptionMax : null}
+                fuelConsumption={runsOnPlug ? null : car.fuelConsumption}
+                fuelConsumptionMax={runsOnPlug ? null : car.fuelConsumptionMax}
+                pluginHybrid={runsOnPlug && car.category !== 'EV'}
+              />
+            </div>
+          ) : null}
+
+          {/* ── Dealerships ────────────────────────────────────────
+              After the running cost, on every car: the brand's authorized
+              dealers from its own dealer list, or a plain note that none is on
+              record yet. */}
+          <div id="where-to-buy" className="min-w-0 scroll-mt-[calc(var(--nav-h)+120px)]">
+            <WhereToBuy brand={car.brand} dealers={dealers} />
+          </div>
         </div>
       </section>
 
       {/* ── Similar cars ────────────────────────────────────────────
           The same cards as the catalogue, so a buyer moves between them
           without learning a second layout. */}
-      {similar.length > 0 ? (
+      {comparisons.length > 0 ? (
         <section id="alternatives" data-theme="light" className="scroll-mt-[calc(var(--nav-h)+120px)] bg-paper py-[clamp(64px,7vw,104px)]">
           <div className={WRAP}>
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <Eyebrow>Keep looking</Eyebrow>
-                <h2 data-split="" className={cn(H2_CLASS, 'text-ink')}>
-                  Similar <Hl>cars</Hl>
-                </h2>
-              </div>
+            {/* Head-to-heads in this car's price range, in place of a row of
+                similar cars: the next thing a buyer does is compare. */}
+            <PriceRangeComparisons pairs={comparisons} fromId={car.id} />
+            <div className="mt-8 flex justify-center">
               <Btn href="/cars" variant="ghost">
                 See all cars
                 <BtnArrow />
               </Btn>
             </div>
-            {/* The cards come in as the catalogue's do. */}
-            <CarGrid className="grid grid-cols-1 gap-3 min-[421px]:grid-cols-2 sm:gap-[clamp(14px,1.6vw,22px)] min-[1101px]:grid-cols-3">
-              {similar.map((other) => (
-                <li key={other.id} className={cn('min-w-0', CAR_ENTRANCE_ITEM)}>
-                  <CarCard car={other} />
-                </li>
-              ))}
-            </CarGrid>
           </div>
         </section>
       ) : null}

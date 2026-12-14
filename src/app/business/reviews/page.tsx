@@ -15,7 +15,7 @@ export default async function BusinessReviewsPage({
 }: {
   searchParams: { listing?: string | string[] }
 }) {
-  const portal = await requireOwnerPortal('/business/reviews', searchParams.listing)
+  const portal = await requireOwnerPortal('/business/reviews', searchParams.listing, 'reviews')
   const { listing } = portal
   const reviews = await getReviewsForBusiness(listing.id)
   const isLive = listing.status === 'approved'

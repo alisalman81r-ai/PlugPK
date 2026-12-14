@@ -235,8 +235,11 @@ export function StripCell({
 /* ── Filters ─────────────────────────────────────────────────────────── */
 
 /** .tools: the card the search and filters sit in. */
-export const TOOLS = cn(CARD, 'mb-[18px] grid gap-3.5 p-4')
-export const TOOLS_ROW = 'flex flex-wrap items-center gap-3 max-[640px]:[&>*]:max-w-full'
+// grid-cols-1: one column no wider than the card. Without it the implicit
+// column took the width of the longest filter row and pushed the page sideways
+// (/admin/stations at 1024).
+export const TOOLS = cn(CARD, 'mb-[18px] grid grid-cols-1 gap-3.5 p-4')
+export const TOOLS_ROW = 'flex flex-wrap items-center gap-3 [&>*]:max-w-full'
 
 /** The tally inside a seg button or chip (.c). */
 function Tally({ n, on }: { n: number; on: boolean }) {
@@ -265,7 +268,7 @@ export function SegLinks({ label, current, options }: { label: string; current: 
     <div
       role="group"
       aria-label={label}
-      className="inline-flex gap-0.5 rounded-[14px] border border-ink/[.09] bg-chalk p-1 max-[640px]:max-w-full max-[640px]:flex-wrap"
+      className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[14px] border border-ink/[.09] bg-chalk p-1"
     >
       {options.map((option) => {
         const on = option.value === current
@@ -375,6 +378,8 @@ export function StatusPill({ status }: { status: string }) {
       return <Pill tone="warn" icon="plug">In use</Pill>
     case 'offline':
       return <Pill tone="bad" icon="x">Offline</Pill>
+    case 'coming-soon':
+      return <Pill tone="warn" icon="clock">Coming soon</Pill>
     default:
       return <Pill tone="unk" icon="q">Unknown</Pill>
   }
@@ -604,8 +609,14 @@ export const NOTE_BOX = 'mt-1 max-w-full rounded-2xl border border-ink/[.09] bg-
 export const NOTE_TEXTAREA =
   'mt-2 w-full resize-y rounded-xl border-[1.5px] border-ink/[.09] bg-white px-3 py-2.5 text-sm leading-[1.5] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-fog focus:border-ink focus:shadow-focus'
 
-/** .formc__acts */
-export const FORM_ACTS = 'flex flex-wrap gap-2.5'
+/**
+ * .formc__acts: the Save / Cancel row of an admin form. It floats at the
+ * bottom of the screen while the form scrolls (as the car form's save bar
+ * does), so saving never means scrolling to the end of a long form, and
+ * settles in place once the form's end is reached.
+ */
+export const FORM_ACTS =
+  'sticky bottom-4 z-20 flex flex-wrap items-center gap-2.5 justify-self-start rounded-full border border-ink/[.09] bg-white/90 p-2 shadow-[0_20px_50px_-24px_rgba(11,12,14,.45)] backdrop-blur-xl'
 
 /** A sub-panel inside a card (.chg): paper, hairline, 18px corners. */
 export const PANEL = 'rounded-[18px] border border-ink/[.09] bg-paper p-[18px]'

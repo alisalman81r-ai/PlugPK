@@ -2,50 +2,46 @@
 //
 // Every write the mobile app makes, one `type` at a time: saved stations,
 // garage, clubs, posts, comments, likes, reviews, routes, partner meeting
-// requests, business and service listings, and the profile photo. Each one goes through the website's own
+// requests, business and service listings, the profile photo, reporting
+// posts, replies and listing photos, blocking members, reviews (writing and
+// deleting), listing views and directions, and deleting the account. Each one goes through the website's own
 // server action — the same validation, rate limits and revalidation — and is
 // written to the admin's "Mobile app" feed (AppEvent).
 //
 // Toggles on the website (save, like) are sent here as the state the app wants
 // ("on": true/false), so a retried request can never flip it back.
 
+import { fileFromDataUrl, id, num, str, type Body } from '@/lib/app-portal/request'
+import { COMMUNITY_LIMITS } from '@/lib/constants'
+import { deleteMyAccount } from '@/lib/db/account-deletion-actions'
 import { prisma } from '@/lib/db/client'
 import { FORBIDDEN, json, recordAppEvent, sameOrigin } from '@/lib/db/app-api'
 import { createComment, createPost, joinClub, leaveClub, togglePostLike } from '@/lib/db/community-actions'
 import { addMyCar, removeMyCar, setPrimaryCatalogueCar } from '@/lib/db/garage-actions'
-import { registerBusiness, saveMyChargers } from '@/lib/db/business-actions'
+import { recordBusinessDirections, recordBusinessView, registerBusiness, saveMyChargers } from '@/lib/db/business-actions'
 import { requestMeeting } from '@/lib/db/meeting-actions'
-import { submitReview } from '@/lib/db/review-actions'
+import { reportCommunityContent, setUserBlock } from '@/lib/db/moderation-actions'
+import { reportBusinessPhoto } from '@/lib/db/actions'
+import { deleteMyReview, submitReview } from '@/lib/db/review-actions'
 import { removeMyRoute, saveMyRoute } from '@/lib/db/route-actions'
 import { reverseGeocode } from '@/lib/geocode-actions'
 import { getSessionUserId } from '@/lib/db/session'
+import { selfLoggedRoute } from '@/lib/db/site-events'
 import { applyToListService } from '@/lib/db/service-application-actions'
 import { toggleSavedStation } from '@/lib/db/session-actions'
 import { removeMyAvatar, uploadChargerPhoto, uploadMyAvatar } from '@/lib/db/upload-actions'
 
 export const dynamic = 'force-dynamic'
 
-type Body = Record<string, unknown>
 
-const str = (value: unknown, max = 200) => (typeof value === 'string' ? value.slice(0, max) : '')
-const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
-const id = (value: unknown) => {
-  const s = str(value, 100)
-  return s && /^[\w-]+$/.test(s) ? s : ''
+// This route writes its own activity rows (recordAppEvent), one per app
+// gesture, so the website actions it calls do not record them again
+// (site-events.ts).
+export function POST(request: Request) {
+  return selfLoggedRoute(() => handlePost(request))
 }
 
-/** `data:image/jpeg;base64,…` → a File the upload actions accept. */
-function fileFromDataUrl(dataUrl: string, name = 'avatar'): File | null {
-  // The type here only gets the payload past this parse; upload-store reads the
-  // real format from the bytes and stores WebP, so the name is never used.
-  const match = /^data:(image\/(?:jpeg|png|webp|gif|avif|tiff));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl)
-  if (!match) return null
-  const bytes = Buffer.from(match[2]!, 'base64')
-  if (bytes.length === 0 || bytes.length > 2 * 1024 * 1024) return null
-  return new File([bytes], name, { type: match[1] })
-}
-
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   if (!sameOrigin(request)) return FORBIDDEN()
 
   let body: Body
@@ -62,6 +58,27 @@ export async function POST(request: Request) {
   const log = (type: string, targetType: string, targetId: string | null | undefined, summary: string) =>
     recordAppEvent({ userId: user?.id, userEmail: user?.email, type, targetType, targetId, summary })
   const who = user?.name ?? 'Someone'
+  /**
+   * A charger listing sent from the app, in the feed once: a retried step, or
+   * the photo step after the listing step, never adds a second row. The name
+   * is read from the listing, not the request, which may not carry it.
+   */
+  const logListing = async (businessId: string) => {
+    // A cheap early exit for the common retry; the fixed id below is what
+    // actually guarantees one row when two requests race past this check.
+    if ((await prisma.appEvent.count({ where: { type: 'business.register', targetId: businessId } })) > 0) return
+    const listing = await prisma.business.findUnique({ where: { id: businessId }, select: { businessName: true } })
+    if (!listing) return
+    await recordAppEvent({
+      userId: user?.id,
+      userEmail: user?.email,
+      type: 'business.register',
+      targetType: 'business',
+      targetId: businessId,
+      summary: `${who} listed “${listing.businessName}” for review`,
+      onceKey: `business.register:${businessId}`,
+    })
+  }
 
   switch (body.type) {
     // ── Saved stations ───────────────────────────────────────────────
@@ -114,6 +131,27 @@ export async function POST(request: Request) {
       form.set('title', str(body.title, 300))
       form.set('content', str(body.content, 10_000))
       form.set('category', str(body.category, 40))
+      /*
+        Photos, as on the website: `photos` is a list of data URLs, at most
+        COMMUNITY_LIMITS.photos. createPost does the rest (the count, storing
+        each as WebP without its metadata, removing them if the post fails).
+        A photo that can't be read is refused rather than dropped, so a post
+        never goes up missing a picture the member chose. The whole request
+        must stay under the host's 4.5 MB body limit, so the app shrinks each
+        photo first, as the website does (shrink-image.ts: 1600 px, JPEG).
+      */
+      const photos = Array.isArray(body.photos) ? body.photos : []
+      if (photos.length > COMMUNITY_LIMITS.photos) {
+        return json({ ok: false, message: `A post can have up to ${COMMUNITY_LIMITS.photos} photos.` })
+      }
+      for (const [index, dataUrl] of photos.entries()) {
+        // A data URL longer than 3,000,000 characters is cut here, but what is
+        // left still decodes to over 2 MB, which fileFromDataUrl refuses, so an
+        // oversized photo gets the message below, never a broken image.
+        const file = fileFromDataUrl(str(dataUrl, 3_000_000), `photo-${index + 1}`)
+        if (!file) return json({ ok: false, message: `Photo ${index + 1} could not be used. Try another.` })
+        form.append('photos', file)
+      }
       const result = await createPost(form)
       if (!result.ok || !result.slug) return json(result)
       const post = await prisma.communityPost.findUnique({ where: { slug: result.slug }, select: { id: true, title: true } })
@@ -131,6 +169,37 @@ export async function POST(request: Request) {
       return json(result)
     }
 
+    /*
+      Report a post or a reply ({ id, reason }), for an admin to act on in
+      Admin › Community › Reports. reason is one of REPORT_REASONS
+      (src/lib/community-moderation.ts): spam, abuse, wrong-info, other.
+      Reporting the same item again is ok: true with "already reported"; the
+      member's own post or reply is refused.
+    */
+    case 'post.report':
+    case 'comment.report': {
+      const targetType = body.type === 'post.report' ? 'post' : 'comment'
+      const targetId = id(body.id)
+      const result = await reportCommunityContent(targetType, targetId, str(body.reason, 40))
+      if (result.changed) {
+        await log(body.type, targetType, targetId, `${who} reported a ${targetType === 'post' ? 'post' : 'reply'}`)
+      }
+      return json(result)
+    }
+
+    /*
+      Block (on: true) or unblock (on: false) a community member by the
+      authorId the feed gives each post and reply. Their posts and replies then
+      leave this member's feed; the feed's \`blocked\` list is for unblocking.
+    */
+    case 'user.block': {
+      const on = body.on !== false
+      const result = await setUserBlock(id(body.userId), on)
+      // The feed never says whom: that is between the member and the blocked.
+      if (result.changed) await log('user.block', 'member', null, `${who} ${on ? 'blocked' : 'unblocked'} a member`)
+      return json(result)
+    }
+
     case 'post.like': {
       const postId = id(body.id)
       if (!user) return json({ ok: false, message: 'Sign in to like posts.' })
@@ -145,15 +214,61 @@ export async function POST(request: Request) {
     }
 
     // ── Reviews ──────────────────────────────────────────────────────
+    /*
+      A review of a station or of a partner's listing. The app shows both on
+      its map and sends either id as stationId, so which one it is is decided
+      here: a partner listing is a Business row, not a Station. Without this a
+      review of a partner listing was refused as "not open for reviews".
+    */
     case 'review.create': {
-      const stationId = id(body.stationId)
+      const targetId = id(body.stationId)
       const rating = Math.round(num(body.rating))
-      const result = await submitReview('station', stationId, rating, str(body.text, 1_000), str(body.car, 120))
+      const station = await prisma.station.findUnique({ where: { id: targetId }, select: { name: true } })
+      const listing = station ? null : await prisma.business.findUnique({ where: { id: targetId }, select: { businessName: true } })
+      const result = await submitReview(listing ? 'business' : 'station', targetId, rating, str(body.text, 1_000), str(body.car, 120))
       if (result.ok) {
-        const station = await prisma.station.findUnique({ where: { id: stationId }, select: { name: true } })
-        await log('review.create', 'review', stationId, `${who} rated ${station?.name ?? 'a station'} ${rating}★`)
+        const name = station?.name ?? listing?.businessName ?? 'a station'
+        await log('review.create', 'review', targetId, `${who} rated ${name} ${rating}★`)
       }
       return json(result)
+    }
+
+    /** Deletes one of the member's own reviews ({ id }), as /dashboard/reviews does. */
+    case 'review.delete': {
+      const reviewId = id(body.id)
+      const result = await deleteMyReview(reviewId)
+      if (result.ok) await log('review.delete', 'review', reviewId, `${who} deleted a review`)
+      return json(result.needsSignIn ? { ...result, signedOut: true } : result)
+    }
+
+    /*
+      Reports a photo on a partner's listing ({ listingId, photo, reason }) for
+      an admin to review (Admin › Businesses), as the photo gallery's Report
+      does on the website. photo is the URL exactly as the listing gives it.
+    */
+    case 'photo.report': {
+      if (!user) return json({ ok: false, signedOut: true, message: 'Sign in to report a photo.' })
+      const listingId = id(body.listingId)
+      const result = await reportBusinessPhoto(listingId, str(body.photo, 1_000), str(body.reason, 300))
+      // A repeat report comes back ok with its own message, and is not logged twice.
+      if (result.ok && !result.message) await log('photo.report', 'business', listingId, `${who} reported a listing photo`)
+      return json(result.ok ? { ok: true, message: result.message ?? 'Thanks. Our team will check that photo.' } : result)
+    }
+
+    /*
+      A partner's listing was opened ({ id }), or its Directions was tapped:
+      the counts on the partner's Analytics. Signed in or not, counted once per
+      device per day (views) or hour (directions), exactly as on the website.
+      Never written to the activity feed: it is a counter, not an action.
+    */
+    case 'listing.view':
+    case 'listing.directions': {
+      const listingId = id(body.id)
+      if (listingId) {
+        if (body.type === 'listing.view') await recordBusinessView(listingId)
+        else await recordBusinessDirections(listingId)
+      }
+      return json({ ok: true })
     }
 
     // ── Saved routes ─────────────────────────────────────────────────
@@ -223,6 +338,9 @@ export async function POST(request: Request) {
         chargers,
         businessId: id(body.businessId) || undefined,
       })
+      // Logged here, when the listing exists: an app that stops after this
+      // step (the old short form) still puts the application in the feed.
+      if (result.ok && result.businessId) await logListing(result.businessId)
       return json(result)
     }
 
@@ -248,9 +366,7 @@ export async function POST(request: Request) {
         }
       })
       const result = await saveMyChargers(businessId, chargers)
-      if (result.ok) {
-        await log('business.register', 'business', businessId, `${who} listed “${str(body.businessName, 120)}” for review`)
-      }
+      if (result.ok) await logListing(businessId)
       return json(result)
     }
 
@@ -303,6 +419,28 @@ export async function POST(request: Request) {
       const result = await removeMyAvatar()
       if (result.ok) await log('profile.photoRemove', 'member', user?.id, `${who} removed their profile photo`)
       return json(result)
+    }
+
+    // ── Delete my account ────────────────────────────────────────────
+    /*
+      The website's own action, unchanged: identity from the session, the
+      account's password to confirm (or, with no password — Google / Apple —
+      `confirmText: "DELETE"`), a rate limit, refused for an admin, and
+      everything removed in one transaction. The app learns which to ask for
+      from session `methods` (`hasPassword`).
+
+      The action also removes the member's activity rows, so the feed keeps
+      only an anonymous line: no id, no email, nothing that points back.
+    */
+    case 'account.delete': {
+      if (!user) return json({ ok: false, signedOut: true, message: 'Sign in to delete your account.' })
+      const result = await deleteMyAccount({
+        password: str(body.password, 1_000) || undefined,
+        confirmText: str(body.confirmText, 20) || undefined,
+      })
+      if (!result.ok) return json(result)
+      await recordAppEvent({ type: 'account.delete', targetType: 'member', summary: 'A member deleted their account in the app' })
+      return json({ ok: true, signedOut: true })
     }
 
     default:

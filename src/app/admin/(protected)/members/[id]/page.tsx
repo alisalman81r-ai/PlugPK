@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation'
 
 import { ActivityPanel } from '@/components/admin/ActivityPanel'
-import { getAdminActor } from '@/lib/db/admin-access'
+import { getAdminActor, requireAdminPage } from '@/lib/db/admin-access'
 import { getMemberAdminFacts } from '@/lib/db/admin-queries'
 import { getMemberActivity } from '@/lib/db/member-activity-queries'
 import { getMemberById } from '@/lib/db/queries'
@@ -24,6 +24,7 @@ interface PageProps {
 }
 
 export default async function AdminMemberPage({ params }: PageProps) {
+  await requireAdminPage()
   const [member, facts, actor, activity] = await Promise.all([
     getMemberById(params.id),
     getMemberAdminFacts(params.id),

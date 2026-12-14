@@ -1,47 +1,40 @@
 // src/components/community/CommentSection.tsx
 'use client'
 
-import { Flag, Loader2, MessageSquare } from '@/components/ui/icons'
+import { Loader2, MessageSquare } from '@/components/ui/icons'
 import { usePathname, useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { Btn, INPUT, btnClass } from '@/components/v2/ui'
+import { useBlockedMembers } from '@/hooks/useBlockedMembers'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
-import { COMMUNITY_LIMITS, SITE_CONFIG } from '@/lib/constants'
+import { COMMUNITY_LIMITS } from '@/lib/constants'
 import { createComment, loadComments } from '@/lib/db/community-actions'
 import type { Comment } from '@/lib/types'
 import { cn, formatRelativeTime } from '@/lib/utils'
 
 import { signInHref, signUpHref } from './auth-links'
 import { Avatar } from './PostCard'
+import { ReportBlockControls } from './ReportBlockControls'
 
 export interface CommentSectionProps {
   /** The first page of comments, oldest first, as the server rendered them. */
   comments: Comment[]
   postId: string
-  /** Used in the subject line of a report, so the moderator knows which thread. */
-  postTitle: string
   totalComments: number
 }
 
-/**
- * A report is an email, because there is no moderation queue to post it to.
- *
- * The Report button used to do nothing at all. hello@plug.pk is the address
- * the site already publishes (SITE_CONFIG.email, the footer, the legal pages),
- * and the link fills in which post and which comment, so the operator does not
- * have to ask.
- */
-function reportHref(postTitle: string, url: string, comment: Comment): string {
-  const subject = `Report: ${postTitle}`
-  const body = `${url}\n\nComment by ${comment.userName} (${comment.id}):\n"${comment.content.slice(0, 300)}"\n\nWhat is wrong with it:\n`
-  return `mailto:${SITE_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
-
-export function CommentSection({ comments, postId, postTitle, totalComments }: CommentSectionProps) {
+/*
+  Each reply has Report and Block (ReportBlockControls). A report goes to
+  Admin › Community › Reports; it used to be an email to the support address,
+  because there was no queue to post it to. Replies by members the reader
+  blocked are hidden here, after render, so the post page stays cached.
+*/
+export function CommentSection({ comments, postId, totalComments }: CommentSectionProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user, loading: sessionLoading } = useCurrentUser()
+  const blocked = useBlockedMembers(Boolean(user))
   const [newComment, setNewComment] = React.useState('')
   const [isFocused, setIsFocused] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -58,9 +51,6 @@ export function CommentSection({ comments, postId, postTitle, totalComments }: C
   // Comments this visitor posted that the server has confirmed but the page
   // has not re-rendered with yet. Dropped once the refreshed list has them.
   const [posted, setPosted] = React.useState<Comment[]>([])
-
-  const [pageUrl, setPageUrl] = React.useState('')
-  React.useEffect(() => setPageUrl(window.location.href), [])
 
   const loaded = React.useMemo(() => {
     const seen = new Set(comments.map((comment) => comment.id))
@@ -131,7 +121,9 @@ export function CommentSection({ comments, postId, postTitle, totalComments }: C
   // A comment just posted belongs at the end of the thread; only show it
   // there once the thread is fully loaded, otherwise it would sit between
   // pages. Until then it is shown under the box that wrote it.
-  const visible = hasMore ? loaded : [...loaded, ...pending]
+  const all = hasMore ? loaded : [...loaded, ...pending]
+  const visible = all.filter((comment) => !blocked.ids.has(comment.userId))
+  const hiddenCount = all.length - visible.length
 
   return (
     <section
@@ -225,10 +217,19 @@ export function CommentSection({ comments, postId, postTitle, totalComments }: C
         </div>
       </div>
 
-      {visible.length === 0 ? (
-        <p className="mt-6 rounded-[18px] bg-chalk py-8 text-center text-[15px] text-muted">
-          No comments yet. Be the first to reply.
+      {hiddenCount > 0 ? (
+        <p className="mt-6 text-sm text-muted">
+          {hiddenCount === 1 ? '1 reply is' : `${hiddenCount} replies are`} hidden because you blocked{' '}
+          {hiddenCount === 1 ? 'its author' : 'their authors'}.
         </p>
+      ) : null}
+
+      {visible.length === 0 ? (
+        hiddenCount > 0 ? null : (
+          <p className="mt-6 rounded-[18px] bg-chalk py-8 text-center text-[15px] text-muted">
+            No comments yet. Be the first to reply.
+          </p>
+        )
       ) : (
         <>
           {/*
@@ -251,14 +252,15 @@ export function CommentSection({ comments, postId, postTitle, totalComments }: C
 
                   <p className="whitespace-pre-wrap text-[15px] leading-[1.7] text-ink/85">{comment.content}</p>
 
-                  {comment.id.startsWith('posted-') ? null : (
-                    <a
-                      href={reportHref(postTitle, pageUrl, comment)}
-                      className="-mx-2 -mb-2 mt-0.5 inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-muted transition-colors hover:text-[#B42E05] focus-visible:outline-none focus-visible:shadow-focus"
-                    >
-                      <Flag size={12} aria-hidden="true" />
-                      Report
-                    </a>
+                  {comment.id.startsWith('posted-') || sessionLoading ? null : (
+                    <ReportBlockControls
+                      targetType="comment"
+                      targetId={comment.id}
+                      authorId={comment.userId}
+                      authorName={comment.userName}
+                      viewerId={user?.id ?? null}
+                      className="-mb-2 mt-0.5"
+                    />
                   )}
                 </div>
               </li>

@@ -181,6 +181,9 @@ export interface Car {
   /** kWh per 100 km. */
   consumption?: number | null
   consumptionMax?: number | null
+  /** Petrol in litres per 100 km, for a hybrid with no plug. */
+  fuelConsumption?: number | null
+  fuelConsumptionMax?: number | null
   /** Hours for a full AC charge; minutes for a DC charge to 80%. */
   acChargingHours?: number | null
   dcChargingMinutes?: number | null
@@ -1221,8 +1224,8 @@ export const cars: Car[] = [
     modelYear: 2026,
     bodyType: 'Compact SUV (5-door)',
     driveType: 'FWD',
-    motorPowerKw: 150,
-    rangeStandard: 'WLTP',
+    motorPowerKw: 135,
+    rangeStandard: 'NEDC',
     /*
       372 km, and it needs its label read carefully: this is an EPA figure from
       one source, not something owners reported. It is stored here because EPA is
@@ -1232,7 +1235,8 @@ export const cars: Car[] = [
     */
     realWorldRange: 372,
     realWorldRangeMax: null,
-    consumption: null,
+    // 6 km/kWh (16.7 kWh/100 km), AION V 64.5 kWh — motorist.sg (third-party). See data/consumption-sources.json.
+    consumption: 16.7,
     consumptionMax: null,
     acChargingHours: 6,
     // Published as 10-80% in about 24 minutes, which is the window this column
@@ -1776,7 +1780,9 @@ export const cars: Car[] = [
     variant: null,
     fullName: 'BYD Sealion 7 Advanced',
     category: 'EV',
-    price: { min: crore(1.55), max: crore(1.55), display: 'PKR 1.55 Cr' },
+    // The exact ex-factory price, so filters and comparisons sort on what BYD
+    // charges rather than a rounded figure (corrected 13 Nov 2026).
+    price: { min: lakh(154.9), max: lakh(154.9), display: 'PKR 1.549 Cr' },
     batteryCapacity: 82.56,
     batteryUnit: 'kWh',
     range: 450,
@@ -1868,7 +1874,7 @@ export const cars: Car[] = [
       'Range 567 km on CLTC; WLTP for the comparable Premium trim is about 482 km, and no ' +
       'factor converts between the two cycles. DC charging is 150 kW on this trim — top AWD ' +
       'European models reach 230 kW, which this one does not. Ex-factory price is ' +
-      'PKR 15,490,000 exactly; the headline figure is rounded to 1.55 Cr.',
+      'PKR 15,490,000 (Mega Motor Company launch price, January 2026).',
   },
   {
     id: 'kia-ev5',
@@ -3176,6 +3182,9 @@ export const cars: Car[] = [
     variant: null,
     fullName: 'MG HS PHEV',
     category: 'PHEV',
+    // Electric Driving Efficiency, Combined 2.9 mi/kWh (21 kWh/100 km), MG HS Hybrid+ 24.7 kWh — mg.co.uk (official). See data/consumption-sources.json.
+    consumption: 21,
+    consumptionMax: null,
     price: { min: lakh(101.99), max: lakh(101.99), display: 'PKR 1.02 Cr' },
     batteryCapacity: 24.7,
     batteryUnit: 'kWh',
@@ -3346,6 +3355,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // MG HS Hybrid+ ... Systemleistung 165 kW (224 PS) Batterie: 1,83 kWh, 2-Gang-Automatik – Energieverbrauch kombiniert: 5,5 l/100 km; CO2-Emissionen komb — mgmotor.de (WLTP). See data/consumption-sources.json.
+    fuelConsumption: 5.5,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: null,
@@ -3444,6 +3456,9 @@ export const cars: Car[] = [
     */
     consumption: null,
     consumptionMax: null,
+    // 23.7# Km/L — '# Fuel Economy FE (CAFE) combined 23.7 Kms/L for Corolla Cross HEV as per GSO Conformity Certificate.' — toyotaoman.com (other). See data/consumption-sources.json.
+    fuelConsumption: 4.2,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: null,
@@ -3491,6 +3506,9 @@ export const cars: Car[] = [
     variant: null,
     fullName: 'Haval Jolion Hybrid',
     category: 'Hybrid',
+    // 5.1 L/100 km, Jolion PRO 1.5 HEV DHT (same 140 kW / 375 Nm powertrain) — gwm.co.za (official). See data/consumption-sources.json.
+    fuelConsumption: 5.1,
+    fuelConsumptionMax: null,
     price: { min: lakh(89.99), max: lakh(89.99), display: 'PKR 89.99 Lakh (indicative)' },
     batteryCapacity: 1.7,
     batteryUnit: 'kWh',
@@ -3573,6 +3591,9 @@ export const cars: Car[] = [
     // kWh/100 km does not describe a car with no plug. Fuel economy is in `notes`.
     consumption: null,
     consumptionMax: null,
+    // 5.2 L/100km (Fuel Consumption - Combined litres/100km (Under Tested Conditions)) — gwm.co.za (other). See data/consumption-sources.json.
+    fuelConsumption: 5.2,
+    fuelConsumptionMax: 5.8,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: null,
@@ -3613,6 +3634,9 @@ export const cars: Car[] = [
     variant: null,
     fullName: 'GWM Tank 300 HEV',
     category: 'Hybrid',
+    // 8.4 L/100 km (Fuel Consumption, combined; 196 g/km CO2) — gwm.co.za (other). See data/consumption-sources.json.
+    fuelConsumption: 8.4,
+    fuelConsumptionMax: null,
     price: { min: crore(1.29), max: crore(1.29), display: 'PKR 1.29 Cr (indicative)' },
     batteryCapacity: 1.76,
     batteryUnit: 'kWh',
@@ -3693,6 +3717,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // 5.4 L/100km (combined; spec sheet footnote: 'Fuel consumption calculations according to Government ECE R101 or SANS 20101 standards') — chery.co.za (other). See data/consumption-sources.json.
+    fuelConsumption: 5.4,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium iron phosphate (LFP)',
@@ -3740,6 +3767,9 @@ export const cars: Car[] = [
     variant: null,
     fullName: 'BYD Sealion 6',
     category: 'PHEV',
+    // Poraba električne energije – kombinirana vožnja (kWh/100 km): 19 (Boost, 18,3 kWh, FWD); 22.5 (Design, 18,3 kWh, AWD) – WLTP — byd.com (WLTP). See data/consumption-sources.json.
+    consumption: 19,
+    consumptionMax: 22.5,
     price: { min: crore(1.09), max: crore(1.09), display: 'PKR 1.09 Cr (indicative)' },
     batteryCapacity: 18.3,
     batteryUnit: 'kWh',
@@ -4096,14 +4126,14 @@ export const cars: Car[] = [
     price: { min: lakh(69.9), max: lakh(84.99), display: 'PKR 69.9–84.99 Lakh' },
     // Every headline figure below is the U4's, matching price.min. UT5: 60 kWh,
     // 201 hp, 210 Nm, 500 km, 80 kW DC — in `notes`.
-    batteryCapacity: 49,
+    batteryCapacity: 60,
     batteryUnit: 'kWh',
-    range: 425,
+    range: 430,
     rangeMax: 500,
     rangeUnit: 'km',
     electricRange: null,
     electricRangeMax: null,
-    power: 134,
+    power: 201,
     powerUnit: 'hp',
     /*
       Null, not 11.4.
@@ -4131,11 +4161,12 @@ export const cars: Car[] = [
     modelYear: 2026,
     bodyType: 'Electric hatchback (5-door)',
     driveType: 'FWD',
-    motorPowerKw: 100,
+    motorPowerKw: 150,
     rangeStandard: 'WLTP',
     realWorldRange: null,
     realWorldRangeMax: null,
-    consumption: null,
+    // 16.4 kWh/100 km WLTP, AION UT 60 kWh / 150 kW — presse.ikp.at (official). See data/consumption-sources.json.
+    consumption: 16.4,
     consumptionMax: null,
     // Published as a 6-7 hour span; this column holds one number, so the span
     // is in `notes` rather than averaged.
@@ -4224,8 +4255,9 @@ export const cars: Car[] = [
     rangeStandard: 'CLTC',
     realWorldRange: null,
     realWorldRangeMax: null,
-    consumption: null,
-    consumptionMax: null,
+    // 154 Wh/km (31.4 kWh) and 156 Wh/km (42.3 kWh), WLTP rated — ev-database.org (third-party). See data/consumption-sources.json.
+    consumption: 15.4,
+    consumptionMax: 15.6,
     // Published as a 5-6 hour span; not averaged. See `notes`.
     acChargingHours: null,
     // Published as "80% in about 30 minutes" with no lower bound stated. This
@@ -4366,16 +4398,12 @@ export const cars: Car[] = [
     fullName: 'JMEV EV3',
     category: 'EV',
     /*
-      Comfort 4,899,000 and Premium 4,999,999.
-
-      lakh(49.99999) is deliberate and is not a typo: the Premium is priced at
-      4,999,999 rupees, one short of 50 lakh, and the helper takes the published
-      figure. Rounding the argument to 50 would silently move the price, which
-      rule 2 of this file forbids. `display` carries the rupee figures as
-      published for the same reason — "48.99-50.00 Lakh" would print a price
-      nobody quoted.
+      Comfort 4,899,000 and Premium 4,999,000, as Capital Smart Motors lists
+      them (checked 13 November 2026). The launch reports gave the Premium as
+      4,999,999; the distributor's own page now shows 4,999,000, so that is the
+      figure stored. `display` carries the rupee figures as published.
     */
-    price: { min: lakh(48.99), max: lakh(49.99999), display: 'PKR 4,899,000 – 4,999,999' },
+    price: { min: lakh(48.99), max: lakh(49.99), display: 'PKR 4,899,000 – 4,999,000' },
     batteryCapacity: 30.24,
     batteryUnit: 'kWh',
     range: 271,
@@ -4430,7 +4458,7 @@ export const cars: Car[] = [
 
     image: null,
     notes:
-      'JMEV EV3 in two trims, Comfort at PKR 4,899,000 and Premium at PKR 4,999,999, with ' +
+      'JMEV EV3 in two trims, Comfort at PKR 4,899,000 and Premium at PKR 4,999,000 (Capital Smart Motors, Nov 2026), with ' +
       'booking around 490,000. 30.24 kWh LFP, 67 hp (about 50 kW), 125 Nm, FWD, top speed ' +
       'about 102 km/h. 271 km WLTP is stored; one listing quotes 330 km without naming a ' +
       'cycle. About 200–250 km is the realistic expectation. AC charging takes about 7 hours ' +
@@ -5852,7 +5880,7 @@ export const cars: Car[] = [
     batteryCapacity: 94,
     batteryUnit: 'kWh',
     range: 762,
-    rangeMax: null,
+    rangeMax: 690,
     rangeUnit: 'km',
     electricRange: null,
     electricRangeMax: null,
@@ -6300,6 +6328,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // 8.5 L/100 km (Combined Fuel Economy; 199 g/km CO2) — gwm.co.za (other). See data/consumption-sources.json.
+    fuelConsumption: 8.5,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: null,
@@ -6367,7 +6398,8 @@ export const cars: Car[] = [
     rangeStandard: 'NEDC',
     realWorldRange: null,
     realWorldRangeMax: null,
-    consumption: null,
+    // 23.6 kWh/100 km, Changan Hunter REEV 4WD (China MIIT declared value) — data.carnewschina.com (third-party). See data/consumption-sources.json.
+    consumption: 23.6,
     consumptionMax: null,
     acChargingHours: 5.6,
     dcChargingMinutes: 30,
@@ -6451,7 +6483,7 @@ export const cars: Car[] = [
     groundClearanceMaxMm: null,
     bootCapacityL: null,
     kerbWeightKg: null,
-    availability: 'Shown at the Pakistan Auto Show (Oct 2024) and listed as upcoming; launch expected Oct 2026 via Master Changan Motors, not yet on sale (Sept 2026).',
+    availability: 'Not yet launched: shown at the Pakistan Auto Show (Oct 2024) and still listed as upcoming, with no official price or booking announced by Master Changan Motors (checked 13 Nov 2026).',
     distributor: 'Master Changan Motors',
     warranty: 'Vehicle: 3 years / 100,000 km (per PakNEV pre-launch listing; not confirmed by Changan).',
 
@@ -6508,6 +6540,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // 35 mpg combined, 232 hp Tucson Hybrid (AWD), US EPA — fueleconomy.gov (EPA). See data/consumption-sources.json.
+    fuelConsumption: 6.7,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion, 270 V',
@@ -6577,6 +6612,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // Fuel consumption combined for the Hyundai SANTA FE 1.6 T-GDI Hybrid with 6AT 2WD in l/100 km: 6.9 - 6.4; with 6AT 4WD: 7.6 - 6.9 (WLTP) — hyundai.news (WLTP). See data/consumption-sources.json.
+    fuelConsumption: 6.4,
+    fuelConsumptionMax: 7.6,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion',
@@ -6648,6 +6686,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // 54 MPG combined (51 city / 58 hwy) — 2025 Hyundai Elantra Hybrid Blue — fueleconomy.gov (EPA). See data/consumption-sources.json.
+    fuelConsumption: 4.4,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion polymer, 240 V',
@@ -6716,6 +6757,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // 29 MPG combined (29 city / 30 hwy) — 2026 Hyundai Palisade Hybrid AWD — fueleconomy.gov (EPA). See data/consumption-sources.json.
+    fuelConsumption: 8.1,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion polymer, 290 V',
@@ -6859,6 +6903,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // 36 MPG combined (FWD); 34 MPG combined (AWD) — 2025 Kia Sorento Hybrid — fueleconomy.gov (EPA). See data/consumption-sources.json.
+    fuelConsumption: 6.5,
+    fuelConsumptionMax: 6.9,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion',
@@ -6925,6 +6972,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // 43 MPG combined (FWD); 38 MPG combined (AWD) — 2025 Kia Sportage Hybrid — fueleconomy.gov (EPA). See data/consumption-sources.json.
+    fuelConsumption: 5.5,
+    fuelConsumptionMax: 6.2,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion, 270 V',
@@ -6997,6 +7047,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // combined efficiency of 5.4L/100km (Fuel economy and emissions (WLTP); CO2 122 g/km) — honda.co.uk (WLTP). See data/consumption-sources.json.
+    fuelConsumption: 5.4,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion',
@@ -7417,7 +7470,8 @@ export const cars: Car[] = [
     rangeStandard: 'WLTP',
     realWorldRange: null,
     realWorldRangeMax: null,
-    consumption: null,
+    // Energy consumption (Wh/km): 191 (GT); EV range (km, WLTP): 443 — muscatsmotors.com.mt (WLTP). See data/consumption-sources.json.
+    consumption: 19.1,
     consumptionMax: null,
     acChargingHours: 8,
     dcChargingMinutes: 38,
@@ -7524,6 +7578,9 @@ export const cars: Car[] = [
     variant: null,
     fullName: 'MG ZS Hybrid+',
     category: 'Hybrid',
+    // 4.7 L/100 km (MG Australia, 158 kW / 465 Nm) to 5.1 L/100 km WLTP (EU) — mgmotor.com.au (official). See data/consumption-sources.json.
+    fuelConsumption: 4.7,
+    fuelConsumptionMax: 5.1,
     price: { min: lakh(74.99), max: lakh(78.99), display: 'PKR 74.99–78.99 Lakh' },
     // ZS Hybrid+ Excite, the headline trim. Other trims are in `notes`.
     batteryCapacity: 1.83,
@@ -7976,6 +8033,9 @@ export const cars: Car[] = [
     realWorldRangeMax: null,
     consumption: null,
     consumptionMax: null,
+    // WLTP Combined Fuel Consumption 5.3 (l/100 km) — omodajaecoo.pk (WLTP). See data/consumption-sources.json.
+    fuelConsumption: 5.3,
+    fuelConsumptionMax: null,
     acChargingHours: null,
     dcChargingMinutes: null,
     batteryTech: 'Lithium-ion (NCM per Jaecoo SA; cars.co.za says LFP)',
@@ -8117,7 +8177,8 @@ export const cars: Car[] = [
     rangeStandard: 'NEDC',
     realWorldRange: null,
     realWorldRangeMax: null,
-    consumption: null,
+    // Rendimiento eléctrico NEDC homologado (Km/kWh): 4,7 — byd.com (NEDC). See data/consumption-sources.json.
+    consumption: 21.3,
     consumptionMax: null,
     acChargingHours: 5,
     dcChargingMinutes: 30,
@@ -8474,8 +8535,9 @@ export const cars: Car[] = [
     rangeStandard: null,
     realWorldRange: null,
     realWorldRangeMax: null,
-    consumption: null,
-    consumptionMax: null,
+    // 9.1 kWh / 120 km and 15.1 kWh / 180 km (claimed electric ranges, no test cycle) — propakistani.pk (derived). See data/consumption-sources.json.
+    consumption: 7.6,
+    consumptionMax: 8.4,
     acChargingHours: 7,
     dcChargingMinutes: null,
     batteryTech: 'Lithium iron phosphate (LFP), swappable',
@@ -8646,5 +8708,806 @@ export const cars: Car[] = [
       'figure, marked by them as a used-car price; other Pakistani sites quote a converted ' +
       'US price of about PKR 12.6 Cr before duties, which is not a landed price. Price ' +
       'source: https://www.pakwheels.com/new-cars/rolls-royce/spectre/ (2026-10).',
+  },
+  {
+    /*
+      Added November 2026, when Master Changan Motors launched the Avatr brand
+      in Pakistan (prices announced 4 October 2026).
+
+      Sources: PakNEV's listing (https://paknev.com/cars/avatr-07), which
+      publishes a full spec sheet per variant, checked against ProPakistani's
+      launch report, which agrees on every price, power, torque and range
+      figure it states and adds the battery chemistry (LFP) and the 800V
+      architecture.
+
+      Two variants: Max RWD and Ultra AWD. As elsewhere in this file, power,
+      torque, 0–100 and kerb weight are the Max's, matching `price.min`. The
+      cheaper Max is also the longer-range one (575 km NEDC against the
+      Ultra's 545), so `range`–`rangeMax` is the lineup's span, low to high,
+      and `notes` says which variant is which.
+
+      `consumption` is null on purpose. PakNEV's 14.3–15.1 kWh/100 km is the
+      battery divided by the NEDC range (82.16 / 575 = 14.3), not a figure
+      anyone measured or published, so it is not stored as one.
+
+      Rechecked 11 November 2026 against Gari.pk's launch article, the most
+      detailed Pakistani spec sheet. It confirms the motors in kW (Max 252 kW
+      rear; Ultra adds a 188 kW front motor, 440 kW combined, matching
+      Wikipedia's motor table), and it gives the battery chemistry per variant:
+      LFP in the Max, NCM in the Ultra (ProPakistani names LFP only for the
+      Max). Where it disagrees with PakNEV, both are kept: ground clearance
+      (166 mm Max / 155 mm Ultra against PakNEV's 155 mm for both) is stored
+      as a span, and the battery warranty (8 years / 240,000 km against
+      PakNEV's 8 years / 160,000 km) is quoted with both in `warranty`. No
+      Pakistani source gives a full AC charge time, so `acChargingHours` stays
+      empty.
+    */
+    id: 'avatr-07',
+    slug: 'avatr-07',
+    brand: 'Avatr',
+    model: '07',
+    variant: 'Max / Ultra',
+    fullName: 'Avatr 07',
+    category: 'EV',
+    // Max RWD 20,000,000 / Ultra AWD 22,000,000 (ex-factory per PakNEV).
+    price: { min: crore(2), max: crore(2.2), display: 'PKR 2–2.2 Cr' },
+    batteryCapacity: 82.16,
+    batteryUnit: 'kWh',
+    range: 545,
+    rangeMax: 575,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    // Max RWD. The Ultra AWD makes 590 hp.
+    power: 338,
+    powerUnit: 'hp',
+    // Max RWD. The Ultra AWD does 3.9 s.
+    acceleration: 6.8,
+    accelerationUnit: 'sec',
+    dcCharging: 420,
+    dcChargingUnit: 'kW',
+    acCharging: 6.6,
+    acChargingUnit: 'kW',
+    connector: ['CCS2', 'Type 2'],
+    engineCapacity: null,
+    // Max RWD. The Ultra AWD makes 645 Nm.
+    torque: 365,
+    topSpeed: 200,
+    seats: 5,
+
+    modelYear: 2026,
+    bodyType: 'SUV (5-door)',
+    driveType: 'RWD / AWD',
+    // Max RWD's rear motor. The Ultra AWD adds a 188 kW front motor: 440 kW.
+    motorPowerKw: 252,
+    rangeStandard: 'NEDC',
+    // "10 to 80% in about 12 minutes at up to 420 kW DC" (PakNEV). Gari.pk
+    // quotes 30–80% in about 10 minutes.
+    dcChargingMinutes: 12,
+    dcChargingFromPct: 10,
+    batteryTech: 'LFP (Max), NCM (Ultra); 800V architecture',
+    lengthMm: 4825,
+    widthMm: 1980,
+    heightMm: 1620,
+    wheelbaseMm: 2940,
+    // 155 mm (PakNEV, both variants; Gari.pk, Ultra) to 166 mm (Gari.pk, Max).
+    groundClearanceMm: 155,
+    groundClearanceMaxMm: 166,
+    bootCapacityL: 500,
+    // Max RWD. The Ultra AWD weighs 2,420 kg.
+    kerbWeightKg: 2290,
+    availability:
+      'On sale. Master Changan Motors launched the Avatr brand in Pakistan in October 2026 with bookings open; the booking amount is PKR 4,000,000 for either variant.',
+    distributor: 'Master Changan Motors',
+    warranty:
+      'Battery and motor 8 years; 240,000 km per Gari.pk, 160,000 km (battery) per PakNEV. A vehicle warranty has not been announced.',
+
+    image: '/images/cars/avatr-07.webp',
+    notes:
+      'Avatr 07 in two variants. Max RWD: one 252 kW rear motor, 338 hp, 365 Nm, 0–100 in ' +
+      '6.8 s, 82.16 kWh LFP battery, 575 km NEDC, 2,290 kg, 20-inch wheels, 16-speaker ' +
+      'Pioneer audio, PKR 20,000,000. Ultra AWD: adds a 188 kW front motor for 440 kW, ' +
+      '590 hp, 645 Nm, 0–100 in 3.9 s, 82.16 kWh NCM battery, 545 km NEDC, 2,420 kg, ' +
+      '21-inch wheels, air suspension with continuous damping, 25-speaker Meridian audio, ' +
+      'fragrance system, PKR 22,000,000. Both: 800V platform, DC up to 420 kW (10–80% in ' +
+      'about 12 minutes per PakNEV; 30–80% in about 10 minutes per Gari.pk), AC 6.6 kW, ' +
+      '3.3 kW V2L, CCS2 and Type 2 per PakNEV (Gari.pk lists the port as not confirmed), ' +
+      '200 km/h, 5 seats, 9 airbags, 500 L boot, 4,825 x 1,980 x 1,620 mm, wheelbase ' +
+      '2,940 mm. SOURCES DISAGREE on ground clearance (PakNEV 155 mm for both; Gari.pk ' +
+      '166 mm Max, 155 mm Ultra) and on the battery warranty distance (PakNEV 160,000 km; ' +
+      'Gari.pk 240,000 km, battery and motor); Master Changan has not published its terms. ' +
+      'Avatr is co-developed by Changan, Huawei and CATL. Booking PKR 4,000,000. PakNEV ' +
+      'also gives a real-world estimate (418 km Max, 397 km Ultra), about 73% of the NEDC ' +
+      'figure, and 14.3–15.1 kWh/100 km, which is the battery divided by the NEDC range; ' +
+      'neither is measured, so neither is stored, and no source gives a full AC charge time. ' +
+      'Sources: https://paknev.com/cars/avatr-07 (2026-11), ' +
+      'https://www.gari.pk/news/avatr-07-max-rwd-and-ultra-awd-launched-in-pakistan-5623/ and ' +
+      'https://propakistani.pk/2026/10/04/avatr-07-and-avatr-11-prices-in-pakistan-announced/.',
+  },
+  {
+    /*
+      Added November 2026, with the Avatr 07 (see above for the launch).
+
+      Sources: PakNEV's per-variant spec sheet (https://paknev.com/cars/avatr-11)
+      and ProPakistani's launch report, which agree on prices, power, torque
+      and range, and which add the battery chemistry (NCM).
+
+      Three variants. PakNEV names them RWD, AWD and Royal Edition AWD;
+      ProPakistani calls the first two Ultra RWD and Ultra AWD. The user-facing
+      names follow PakNEV, and `notes` records ProPakistani's. Figures above
+      the line are the RWD's, matching `price.min`; as with the 07, the cheapest
+      variant is also the longest-range one.
+
+      `groundClearanceMm`–`groundClearanceMaxMm` is a span across variants
+      (166 mm RWD, 170 mm AWD), not a range for one car. `consumption` is null:
+      PakNEV lists 19.0–19.7 kWh/100 km but not how or on what cycle it was
+      measured, and it is not the NEDC division (116.79 / 680 = 17.2), so its
+      basis is unknown.
+
+      Rechecked 11 November 2026 against PakWheels' Avatr 11 page, which adds
+      the RWD motor's output in kW (230 kW, which is 308 hp; Gari.pk's spec
+      card says the same), 6 airbags, 3.3 kW V2L and the equipment listed in
+      `notes`. That page is inconsistent elsewhere — its FAQ gives a 90.38 kWh
+      battery and its tables two different AC charge times (8 and 11 hours) —
+      so only figures that agree with a second source are stored from it, and
+      its 370 Nm torque and 445 L boot are recorded in `notes` beside
+      PakNEV's and ProPakistani's 350 Nm and PakNEV's 490 L. No source gives
+      the AWD's combined output in kW consistently, so `motorPowerKw` is the
+      RWD's.
+    */
+    id: 'avatr-11',
+    slug: 'avatr-11',
+    brand: 'Avatr',
+    model: '11',
+    variant: 'RWD / AWD / Royal Edition',
+    fullName: 'Avatr 11',
+    category: 'EV',
+    // RWD 27,000,000 / AWD 28,000,000 / Royal Edition AWD 29,000,000.
+    price: { min: crore(2.7), max: crore(2.9), display: 'PKR 2.7–2.9 Cr' },
+    batteryCapacity: 116.79,
+    batteryUnit: 'kWh',
+    range: 630,
+    rangeMax: 680,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    // RWD. Both AWD variants make 529 hp.
+    power: 308,
+    powerUnit: 'hp',
+    // RWD. AWD 3.9 s; Royal Edition 4.8 s (PakNEV).
+    acceleration: 6.6,
+    accelerationUnit: 'sec',
+    dcCharging: 240,
+    dcChargingUnit: 'kW',
+    acCharging: 11,
+    acChargingUnit: 'kW',
+    connector: ['CCS2', 'Type 2'],
+    engineCapacity: null,
+    // RWD. Both AWD variants make 641 Nm.
+    torque: 350,
+    topSpeed: 200,
+    // RWD and AWD. The Royal Edition has four seats.
+    seats: 5,
+
+    modelYear: 2026,
+    bodyType: 'SUV (5-door)',
+    driveType: 'RWD / AWD',
+    // RWD (PakWheels, Gari.pk). 308 hp is 230 kW.
+    motorPowerKw: 230,
+    rangeStandard: 'NEDC',
+    // "10 to 80% in about 31 minutes at up to 240 kW DC" (PakNEV).
+    dcChargingMinutes: 31,
+    dcChargingFromPct: 10,
+    batteryTech: 'NCM',
+    lengthMm: 4880,
+    widthMm: 1970,
+    heightMm: 1601,
+    wheelbaseMm: 2975,
+    groundClearanceMm: 166,
+    groundClearanceMaxMm: 170,
+    bootCapacityL: 490,
+    // RWD. AWD 2,365 kg; Royal Edition 2,425 kg.
+    kerbWeightKg: 2280,
+    availability:
+      'On sale. Master Changan Motors launched the Avatr brand in Pakistan in October 2026 with bookings open; the booking amount is PKR 6,000,000 for every variant.',
+    distributor: 'Master Changan Motors',
+    warranty: 'Battery 5 years / 150,000 km (PakNEV). A vehicle warranty was not published.',
+
+    image: '/images/cars/avatr-11.webp',
+    notes:
+      'Avatr 11 in three variants. RWD: one 230 kW rear motor, 308 hp, 350 Nm, 0–100 in ' +
+      '6.6 s, 680 km NEDC, 5 seats, 2,280 kg, ground clearance 166 mm, PKR 27,000,000. AWD: ' +
+      'two motors, 529 hp, 641 Nm, 3.9 s, 630 km NEDC, 5 seats, 2,365 kg, 170 mm, PKR ' +
+      '28,000,000. Royal Edition AWD: the AWD powertrain with a four-seat executive cabin, ' +
+      'heated, ventilated and massaging front seats and power doors (PakWheels), 529 hp, ' +
+      '641 Nm, 4.8 s per PakNEV, 630 km NEDC, 2,425 kg, PKR 29,000,000. ProPakistani calls ' +
+      'the first two Ultra RWD and Ultra AWD. All: 116.79 kWh NCM battery (CATL per ' +
+      'PakWheels), DC up to 240 kW (10–80% in about 31 minutes per PakNEV), AC 11 kW, ' +
+      '3.3 kW V2L, CCS2 and Type 2, 200 km/h, 6 airbags, 4,880 x 1,970 x 1,601 mm, wheelbase ' +
+      '2,975 mm, 15.6-inch centre screen with two 10.25-inch displays, 25-speaker Meridian ' +
+      'audio, Brembo brakes (PakWheels). SOURCES DISAGREE on the RWD\'s torque (350 Nm per ' +
+      'PakNEV and ProPakistani, 370 Nm per PakWheels) and on boot space (490 L per PakNEV, ' +
+      '445 L per PakWheels); the stored figures are PakNEV\'s. Booking PKR 6,000,000. PakNEV ' +
+      'also gives a real-world estimate (477 km RWD, 442 km AWD), which is about 70% of the ' +
+      'NEDC figure, and 19.0–19.7 kWh/100 km without saying how it was measured; neither is ' +
+      'stored, and no consistent full AC charge time was published. Sources: ' +
+      'https://paknev.com/cars/avatr-11 (2026-11), https://www.pakwheels.com/new-cars/avatr/11/ ' +
+      'and https://propakistani.pk/2026/10/04/avatr-07-and-avatr-11-prices-in-pakistan-announced/.',
+  },
+  {
+    /*
+      Added November 2026. The electric J5, not to be confused with the J5 SHS
+      hybrid above: same body and dimensions, different powertrain.
+
+      Sources: PakNEV's listing (https://paknev.com/cars/jaecoo-j5-ev) for the
+      spec sheet and feature list, and The Friday Times' launch report, which
+      agrees on the prices, the 49.5 kWh battery and the 405 km NEDC range and
+      adds the booking amounts, the end date of the introductory price and the
+      local assembly.
+
+      The two variants share the battery, motor and range; PakNEV publishes one
+      spec sheet for both. A J5 BEV "Premium Plus" with a 58.9 kWh battery and
+      461 km was later unveiled; it is a different variant and is not in this
+      row. Battery chemistry was not published, so `batteryTech` is absent.
+
+      Rechecked 11 November 2026. PakWheels and Wikipedia give the motor as
+      155 kW (208 hp). Every J5 EV pack Wikipedia lists for other markets
+      (50.6, 58.9 and 60.93 kWh) is LFP, but none is the Pakistani 49.5 kWh
+      pack, and no Pakistani source names its chemistry, so `batteryTech`
+      stays absent rather than borrowed. PakWheels' 7-hour AC charge time is
+      its only source and does not square with the 11 kW charger (49.5 kWh at
+      11 kW is under five hours), so it is in `notes`, not in
+      `acChargingHours`. Gari.pk adds a 344 km WLTP figure and January 2027
+      deliveries; ProPakistani (1 November 2026) adds CKD assembly at NexGen
+      Auto's Faisalabad plant; PakWheels adds the airbag split (2 on the
+      Comfort, 6 on the Premium; Gari.pk confirms the Premium's six).
+    */
+    id: 'jaecoo-j5-ev',
+    slug: 'jaecoo-j5-ev',
+    brand: 'Jaecoo',
+    model: 'J5 EV',
+    variant: 'Comfort / Premium',
+    fullName: 'Jaecoo J5 EV',
+    category: 'EV',
+    // Comfort 5,999,000 / Premium 6,699,000: introductory ex-factory prices,
+    // valid until 30 November 2026.
+    price: { min: lakh(59.99), max: lakh(66.99), display: 'PKR 59.99–66.99 Lakh' },
+    batteryCapacity: 49.5,
+    batteryUnit: 'kWh',
+    range: 405,
+    rangeMax: null,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    power: 208,
+    powerUnit: 'hp',
+    acceleration: 7.7,
+    accelerationUnit: 'sec',
+    dcCharging: 130,
+    dcChargingUnit: 'kW',
+    acCharging: 11,
+    acChargingUnit: 'kW',
+    connector: ['CCS2', 'Type 2'],
+    engineCapacity: null,
+    torque: 288,
+    topSpeed: 174,
+    seats: 5,
+
+    modelYear: 2026,
+    bodyType: 'Compact SUV (5-door)',
+    driveType: 'FWD',
+    // PakWheels and Wikipedia; 208 hp.
+    motorPowerKw: 155,
+    rangeStandard: 'NEDC',
+    // "10 to 80% in about 33 minutes at up to 130 kW DC" (PakNEV).
+    dcChargingMinutes: 33,
+    dcChargingFromPct: 10,
+    lengthMm: 4380,
+    widthMm: 1860,
+    heightMm: 1650,
+    wheelbaseMm: 2620,
+    groundClearanceMm: 184,
+    bootCapacityL: 480,
+    kerbWeightKg: 1710,
+    availability:
+      'On sale from November 2026, with deliveries expected from January 2027 (Gari.pk); described at launch as Pakistan\'s first locally assembled electric SUV, assembled (CKD) by NexGen Auto (Nishat Group) at its Faisalabad plant (ProPakistani) and sold through Omoda & Jaecoo dealerships. The launch prices are introductory, valid until 30 November 2026. Booking PKR 1,200,000 (Comfort) or 1,500,000 (Premium); buyers get an 11 kW home charger.',
+    distributor: 'Omoda & Jaecoo Pakistan (NexGen Auto, Nishat Group)',
+    warranty: 'Vehicle 6 years / 150,000 km; battery 8 years / 160,000 km.',
+
+    image: '/images/cars/jaecoo-j5-ev.webp',
+    notes:
+      'Jaecoo J5 EV (J5 BEV) in two variants, Comfort at PKR 5,999,000 and Premium at PKR ' +
+      '6,699,000, both introductory ex-factory prices valid until 30 November 2026. The two ' +
+      'share one powertrain: 49.5 kWh battery, 155 kW (208 hp) front motor with 288 Nm, ' +
+      '0–100 in 7.7 s, 174 km/h (175 per PakWheels), 405 km NEDC (344 km WLTP per Gari.pk), ' +
+      'DC up to 130 kW (10–80% in about 33 minutes per PakNEV), AC 11 kW, CCS2 and Type 2, ' +
+      '3.3 kW V2L. Airbags: 2 on the Comfort, 6 on the Premium (PakWheels). 4,380 x 1,860 x ' +
+      '1,650 mm, wheelbase 2,620 mm, ground clearance 184 mm, 480 L boot plus a 35 L front ' +
+      'boot, 1,710 kg (PakWheels gives 1,620–1,710 kg across the two), 5 seats, 235/55 R18 ' +
+      'tyres with a repair kit rather than a spare. Assembled (CKD) by NexGen Auto in ' +
+      'Faisalabad. Battery chemistry was not published for this 49.5 kWh pack (the J5 EV\'s ' +
+      'packs in other markets are LFP). PakWheels gives a 7-hour AC charge, which does not ' +
+      'square with an 11 kW charger, so it is not stored. A J5 BEV Premium Plus (58.9 kWh, ' +
+      '461 km NEDC) was announced separately and is not covered here. PakNEV\'s real-world ' +
+      'estimate (295 km) is about 73% of the NEDC figure, and its 16.5 kWh/100 km comes ' +
+      'without a cycle or method; neither is stored. Sources: ' +
+      'https://paknev.com/cars/jaecoo-j5-ev (2026-11), https://www.pakwheels.com/new-cars/jaecoo/j5-ev/, ' +
+      'https://www.gari.pk/news/jaecoo-j5-bev-launched-price-specs-booking-info-5715/, ' +
+      'https://propakistani.pk/2026/11/01/nishat-group-brings-pakistans-first-locally-assembled-jaecoo-j5-ev-price-reveal-on-6th-november-2026/ and ' +
+      'https://www.thefridaytimes.com/07-Nov-2026/pakistan-s-first-locally-assembled-electric-suv-jaecoo-j5-bev-launched-pkr-5-999-000-pkr-6-699-000.',
+  },
+  // ── Added 26 November 2026 (prisma/migrations/20261126160000_new_cars_and_variants) ──
+  {
+    id: 'mercedes-cla-electric',
+    slug: 'mercedes-cla-electric',
+    brand: 'Mercedes-Benz',
+    model: 'CLA Electric',
+    variant: 'CLA 200',
+    fullName: 'Mercedes-Benz CLA with EQ Technology',
+    category: 'EV',
+    price: { min: 26000000, max: 26200000, display: 'PKR 2.6–2.62 Cr' },
+    batteryCapacity: 58,
+    batteryUnit: 'kWh',
+    range: 459,
+    rangeMax: 542,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    power: 224,
+    powerUnit: 'hp',
+    acceleration: 7.5,
+    accelerationUnit: 'sec',
+    dcCharging: 200,
+    dcChargingUnit: 'kW',
+    acCharging: 11,
+    acChargingUnit: 'kW',
+    connector: ['CCS2', 'Type 2'],
+    engineCapacity: null,
+    torque: 335,
+    topSpeed: 210,
+    seats: 5,
+
+    modelYear: 2026,
+    bodyType: 'Compact luxury electric saloon (4-door)',
+    driveType: 'RWD',
+    motorPowerKw: 165,
+    rangeStandard: 'WLTP',
+    realWorldRange: 400,
+    consumption: 12.3,
+    consumptionMax: 14.7,
+    acChargingHours: 6.5,
+    dcChargingMinutes: 20,
+    dcChargingFromPct: 10,
+    batteryTech: 'Lithium-ion LFP, 58 kWh usable (800V)',
+    lengthMm: 4723,
+    widthMm: 1855,
+    heightMm: 1468,
+    wheelbaseMm: 2790,
+    groundClearanceMm: 149,
+    bootCapacityL: 405,
+    kerbWeightKg: 2045,
+    availability: 'Sold new by Shahnawaz (Pvt.) Ltd, the Mercedes-Benz distributor in Pakistan, as the CLA 200 \'with EQ technology\' (\'The All-New Electric CLA with EQ Technology\' on its site, Nov 2026). In showrooms from 6 November 2026; bookings open with a 50% advance (PKR 13 million per The Pakistan Connect), deliveries from December 2026. Shahnawaz plans to add the CLA 250+ and the CLA 250 \'Sports Tourer\' (Shooting Brake) around January 2027, prices not announced.',
+    distributor: 'Shahnawaz (Pvt.) Ltd',
+    warranty: 'Vehicle 2 years, unlimited mileage; battery 8 years / 160,000 km; 3 years free maintenance (Gari.pk, The Pakistan Connect, Nov 2026).',
+
+    image: '/images/cars/mercedes-cla-electric.webp',
+    notes:
+      'The new-generation electric CLA (C174), sold in Pakistan only as the CLA 200 with EQ ' +
+      'Technology, a battery-electric car, not the 48V CLA 200 Hybrid sold in some other ' +
+      'markets: Shahnawaz\'s CLA page names it \'CLA 200 with EQ technology / E-Motor\' with 0 ' +
+      'g/km CO2 and no hybrid or 48V wording, and the Mercedes Pakistan price list effective 1 ' +
+      'July 2026 calls it the \'CLA 200 EQ\'. Shahnawaz figures: 165 kW (224 hp), 335 Nm, 0–100 ' +
+      'km/h 7.5 s, 210 km/h; equipment lines Progressive Line and AMG Line. The launched ' +
+      'Pakistan car is the AMG Line (Gari.pk). Price: PKR 26,200,000 for the CLA 200 EQ in the ' +
+      'list effective 1 July 2026 (PKRevenue) and PKR 2.62 crore ex-factory at launch (The ' +
+      'Pakistan Connect, 8 Nov 2026); Gari.pk\'s launch report (7 Nov 2026) gives PKR 26,000,000 ' +
+      'for the AMG Line, and PakWheels shows both, \'CLA 200 EQ AMG Line\' PKR 26,000,000 and ' +
+      '\'CLA 200 EQ\' PKR 26,200,000, ex-factory. Shahnawaz publishes no price and has not ' +
+      'confirmed two separately priced trims, so the span reflects sources disagreeing rather ' +
+      'than two certain variants. PKRevenue\'s launch story alone says PKR 26.9 million ' +
+      'ex-factory; it is not used. Battery 58 kWh usable (60 kWh gross) LFP on an 800V system, ' +
+      'rear motor with a two-speed gearbox, 459–542 km WLTP (Gari.pk; PakWheels prints 470–542 ' +
+      'km; EV Database 458–542 km), DC up to 200 kW (10–80% in about 20 minutes), AC 11 kW ' +
+      '(about 6.5 hours 0–100% per PKRevenue; EV Database 6 h 15 min). Pakistani equipment ' +
+      '(Gari.pk, The Pakistan Connect): AMG Line with 18-inch AMG alloys, ARTICO leather, ' +
+      '14-inch central touchscreen and 10.3-inch driver display, panoramic sunroof, Burmester ' +
+      'sound, ambient lighting, wireless charging, heated front seats, facial recognition, AI ' +
+      'voice assistant, DRIVE Standard package, Parking Package with 360-degree camera; ' +
+      'five-star Euro NCAP. Shahnawaz publishes no dimensions, weight or boot: 4,723 x 1,855 x ' +
+      '1,468 mm, wheelbase 2,790 mm, kerb 2,045 kg (EU), 405 L boot plus 101 L front trunk, ' +
+      'real-world range 400 km and WLTP consumption 12.3–14.7 kWh/100 km are EV Database ' +
+      'figures for the same CLA 200 58 kWh; PakWheels prints the length as 4,732 mm and gives ' +
+      'ground clearance 149 mm. Sources: https://shahnawazltd-mercedesbenz.com/cla-coupe/ ' +
+      '(checked 2026-11-26), ' +
+      'https://www.gari.pk/news/new-mercedes-benz-cla-200-ev-officially-debuts-in-pakistan-5722/ ' +
+      '(7 Nov 2026), https://thepakistanconnect.com/mercedes-benz-cla-200-pakistan/ (8 Nov ' +
+      '2026), ' +
+      'https://pkrevenue.com/mercedes-pakistan-announces-revised-prices-for-petrol-electric-lineup-from-july-2026/ ' +
+      '(prices effective 1 July 2026), ' +
+      'https://www.pakwheels.com/new-cars/mercedes-benz/cla-class/ (updated 05-11-2026), ' +
+      'https://ev-database.org/car/3370/Mercedes-Benz-CLA-200 (checked 2026-11-26).',
+  },
+  {
+    id: 'zeekr-7x',
+    slug: 'zeekr-7x',
+    brand: 'Zeekr',
+    model: '7X',
+    variant: 'Long Range RWD / Performance AWD',
+    fullName: 'Zeekr 7X',
+    category: 'EV',
+    price: { min: 24990000, max: 26990000, display: 'PKR 2.5–2.7 Cr' },
+    batteryCapacity: 100,
+    batteryUnit: 'kWh',
+    range: 543,
+    rangeMax: 615,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    power: 417,
+    powerUnit: 'hp',
+    acceleration: 6,
+    accelerationUnit: 'sec',
+    dcCharging: 420,
+    dcChargingUnit: 'kW',
+    acCharging: 22,
+    acChargingUnit: 'kW',
+    connector: ['CCS2', 'Type 2'],
+    engineCapacity: null,
+    torque: 440,
+    topSpeed: 210,
+    seats: 5,
+
+    modelYear: 2026,
+    bodyType: 'Mid-size premium electric SUV (5-door)',
+    driveType: 'RWD / AWD',
+    motorPowerKw: 310,
+    rangeStandard: 'WLTP',
+    realWorldRange: 465,
+    realWorldRangeMax: 527,
+    dcChargingMinutes: 16,
+    dcChargingFromPct: 10,
+    batteryTech: 'Lithium-ion NMC (800V)',
+    lengthMm: 4787,
+    widthMm: 1930,
+    heightMm: 1650,
+    wheelbaseMm: 2900,
+    groundClearanceMm: 172,
+    bootCapacityL: 520,
+    availability: 'Sold new in Pakistan by Capital Smart Motors since October 2025 (launched at its EVOLVE event; prices announced 10–11 Oct 2025), in Long Range RWD and Performance AWD variants; still listed with the same prices on the CSM site and PakNEV in November 2026.',
+    distributor: 'Capital Smart Motors (Pvt) Ltd',
+    warranty: 'Vehicle 5 years / 100,000 km; battery 8 years / 150,000 km (Capital Smart Motors).',
+
+    image: '/images/cars/zeekr-7x.webp',
+    notes:
+      'Zeekr 7X sold by Capital Smart Motors (CSM) since October 2025, alongside the Zeekr X ' +
+      'and 009. Long Range RWD PKR 24,990,000 and Performance AWD PKR 26,990,000 ex-warehouse ' +
+      '(CSM; PKR 25,239,900 and 27,259,900 with 1% CVT), unchanged from the October 2025 launch ' +
+      '(ProPakistani, PakWheels) to November 2026 (CSM; PakNEV, updated 22 Oct 2026, calls them ' +
+      'ex-factory). Both variants: 100 kWh battery, 800V, DC up to 420 kW (10–80% in about 16 ' +
+      'minutes), AC 22 kW (PakNEV), 4,787 x 1,930 x 1,650 mm, wheelbase 2,900 mm, ground ' +
+      'clearance 172 mm, 520 L boot, 210 km/h, 5 seats. Long Range RWD: one 310 kW motor, 417 ' +
+      'hp, 440 Nm, 0–100 km/h 6.0 s. Performance AWD: two motors, 475 kW (637 hp), 710 Nm, ' +
+      '0–100 km/h 3.8 s, 21-inch forged wheels. Range conflict: PakNEV gives 615 km WLTP for ' +
+      'the RWD and 543 km for the AWD, in line with Zeekr\'s European figures; ProPakistani and ' +
+      'PakWheels give 543 km WLTP for the AWD; but CSM\'s own page labels 543 km as the RWD ' +
+      'figure and about 500 km for the AWD. 543–615 km is shown. EV Database (European MY25 ' +
+      'Long Range RWD) differs in detail: 97 kWh usable, DC up to 480 kW, 539 L boot, kerb ' +
+      '2,415 kg (EU, with driver), and PakNEV\'s 2,145 kg for the RWD (2,475 kg AWD) looks like ' +
+      'a transposition of 2,415, so no kerb weight is stored. Real-world range 465–527 km is ' +
+      'PakNEV\'s estimate. Equipment (CSM, ProPakistani, PakNEV): 16-inch 3.5K Mini-LED screen ' +
+      'on a Qualcomm 8295 chip, 13-inch digital cluster, 36-inch AR head-up display, 21-speaker ' +
+      'Zeekr Sound Pro 7.1.4, Nappa leather with 14-way power, ventilated and massaging front ' +
+      'seats, air suspension with continuous damping (CSM lists it among key features without ' +
+      'naming a variant), 15 ADAS functions, 7 airbags, 360-degree camera, Sentry Mode. ' +
+      'Sources: https://capitalsmartmotors.pk/vehicles/zeekr-7x/ (checked 2026-11-26), ' +
+      'https://paknev.com/cars/zeekr-7x (updated 22 Oct 2026), ' +
+      'https://propakistani.pk/2025/10/11/zeekr-7x-official-price-in-pakistan-revealed/ (11 Oct ' +
+      '2025), ' +
+      'https://www.pakwheels.com/blog/zeekr-7x-arrives-in-pakistan-the-most-powerful-chinese-suv-yet/ ' +
+      '(10 Oct 2025), https://ev-database.org/car/3082/Zeekr-7X-Long-Range-RWD (checked ' +
+      '2026-11-26).',
+  },
+  {
+    id: 'hyundai-ioniq-6',
+    slug: 'hyundai-ioniq-6',
+    brand: 'Hyundai',
+    model: 'Ioniq 6',
+    variant: 'Smart / Signature',
+    fullName: 'Hyundai Ioniq 6',
+    category: 'EV',
+    price: { min: 23000000, max: 24000000, display: 'PKR 2.3–2.4 Cr' },
+    batteryCapacity: 77.4,
+    batteryUnit: 'kWh',
+    range: 519,
+    rangeMax: null,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    power: 320,
+    powerUnit: 'hp',
+    acceleration: 5.1,
+    accelerationUnit: 'sec',
+    dcCharging: 233,
+    dcChargingUnit: 'kW',
+    acCharging: 11,
+    acChargingUnit: 'kW',
+    connector: ['CCS2', 'Type 2'],
+    engineCapacity: null,
+    torque: 605,
+    topSpeed: 185,
+    seats: 5,
+
+    bodyType: 'Mid-size electric saloon (4-door)',
+    driveType: 'AWD',
+    motorPowerKw: 239,
+    rangeStandard: 'WLTP',
+    realWorldRange: 444,
+    consumption: 15.1,
+    consumptionMax: 16.9,
+    dcChargingMinutes: 18,
+    dcChargingFromPct: 10,
+    batteryTech: 'Lithium-ion, 697 V',
+    lengthMm: 4855,
+    widthMm: 1880,
+    heightMm: 1495,
+    wheelbaseMm: 2950,
+    groundClearanceMm: 150,
+    bootCapacityL: 316,
+    kerbWeightKg: 2020,
+    availability: 'Sold new in Pakistan by Hyundai Nishat Motor (imported) in Smart (PKR 23,000,000) and Signature (PKR 24,000,000) trims, ex-factory; the distributor\'s Ioniq 6 page shows \'From PKR 23,000,000\' with online booking (Nov 2026). Unveiled in Pakistan in March 2024, deliveries from mid-2024.',
+    distributor: 'Hyundai Nishat Motor (Private) Limited (hyundai-nishat.com)',
+    warranty: 'Vehicle: 4 years / 100,000 km. Battery: 4 years (Hyundai Nishat price list).',
+
+    image: '/images/cars/hyundai-ioniq-6.webp',
+    notes:
+      'Hyundai Ioniq 6 sold by Hyundai Nishat Motor in two trims: Smart PKR 23,000,000 and ' +
+      'Signature PKR 24,000,000 ex-factory (Hyundai Nishat \'IONIQ 5 and 6\' price list, the same ' +
+      'list the Ioniq 5 row uses; the file is undated, uploaded November 2025). PakNEV (updated ' +
+      '25 Nov 2026) shows a single \'Standard\' at PKR 23,000,000. Hyundai Nishat publishes one ' +
+      'specification and does not say how the trims differ: PMSM dual-motor AWD, 239 kW (325 PS ' +
+      '/ 320 hp), 605 Nm, 77.4 kWh lithium-ion battery at 697 V, range \'up to 519 km\' (no test ' +
+      'cycle named; PakNEV and PakWheels call it WLTP, and EV Database gives 519–583 km WLTP ' +
+      'for this 77.4 kWh AWD, 519 km being the 20-inch-wheel figure), 4,855 x 1,880 x 1,495 mm, ' +
+      'wheelbase 2,950 mm, ground clearance 150 mm, kerb 2,020–2,096 kg, 316 L luggage, 20-inch ' +
+      'wheels (245/40 R20). This is the pre-facelift Ioniq 6 (77.4 kWh); the facelifted car ' +
+      'with an 84 kWh battery is not listed in Pakistan. Hyundai Nishat publishes no ' +
+      'acceleration, top speed or charging figures: 0–100 km/h 5.1 s (PakNEV, PakWheels, EV ' +
+      'Database); top speed 185 km/h (EV Database; PakNEV and PakWheels print 200 km/h); DC 233 ' +
+      'kW with 10–80% in 18 minutes and AC 11 kW (PakNEV; EV Database gives a 353 kW peak and ' +
+      '16 minutes). Real-world range 444 km is PakNEV\'s estimate (EV Database 440 km); WLTP ' +
+      'consumption 15.1–16.9 kWh/100 km from EV Database. PakWheels\' Ioniq 6 page now shows ' +
+      'only a used price (PKR 12.5 million), but Hyundai Nishat and PakNEV still list it new. ' +
+      'Sources: https://hyundai-nishat.com/ioniq-6/ and ' +
+      'https://hyundai-nishat.com/ioniq-6-specification/ (checked 2026-11-26), ' +
+      'https://hyundai-nishat.com/wp-content/uploads/2025/11/IONIQ-5-and-6-Price-List.pdf, ' +
+      'https://paknev.com/cars/hyundai-ioniq-6 (updated 25 Nov 2026), ' +
+      'https://ev-database.org/car/1719/Hyundai-IONIQ-6-Long-Range-AWD (checked 2026-11-26).',
+  },
+  {
+    id: 'xpeng-l03',
+    slug: 'xpeng-l03',
+    brand: 'XPeng',
+    model: 'L03',
+    variant: 'Long Range',
+    fullName: 'XPeng L03',
+    category: 'EV',
+    price: { min: 12200000, max: 12200000, display: 'PKR 1.22 Cr' },
+    batteryCapacity: 69,
+    batteryUnit: 'kWh',
+    range: 525,
+    rangeMax: null,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    power: 245,
+    powerUnit: 'hp',
+    acceleration: 6.6,
+    accelerationUnit: 'sec',
+    dcCharging: 236,
+    dcChargingUnit: 'kW',
+    acCharging: 11,
+    acChargingUnit: 'kW',
+    connector: ['CCS2', 'Type 2'],
+    engineCapacity: null,
+    torque: 280,
+    topSpeed: 180,
+    seats: 5,
+
+    modelYear: 2026,
+    bodyType: 'Mid-size electric coupe-SUV (5-door)',
+    driveType: 'RWD',
+    motorPowerKw: 183,
+    rangeStandard: 'WLTP',
+    dcChargingMinutes: 20,
+    dcChargingFromPct: 10,
+    batteryTech: 'LFP (brochure: \'LiPO4\', 3C fast-charging, liquid-cooled)',
+    lengthMm: 4650,
+    widthMm: 1920,
+    heightMm: 1600,
+    wheelbaseMm: 2850,
+    groundClearanceMm: 165,
+    bootCapacityL: 539,
+    kerbWeightKg: 1870,
+    availability: 'Launched in Pakistan on 12 October 2026 at PKR 12,200,000 ex-factory, alongside the L03 REEV (PKR 11,500,000); pre-launch price was Rs 11,700,000 (6 Jul 2026). Delivery about two months (Gari.pk).',
+    distributor: 'XPeng Pakistan',
+    warranty: 'Vehicle 5 years / 120,000 km; high-voltage battery and motor 8 years / 160,000 km.',
+
+    image: '/images/cars/xpeng-l03.webp',
+    notes:
+      'XPeng L03 battery-electric coupe-SUV, launched in Pakistan on 12 October 2026 by XPeng ' +
+      'Pakistan (Tesla Industries) in one BEV trim, the Long Range, at PKR 12,200,000 ' +
+      'ex-factory (excludes freight, taxes and documentation; pre-launch price Rs 11,700,000 ' +
+      'with Rs 4,680,000 booking, 6 Jul 2026). The L03 REEV (PKR 11,500,000) is a separate row; ' +
+      'the Standard and LR Ultra BEVs from the July pre-launch list were not part of the ' +
+      'launch. Per XPeng Pakistan\'s brochure (BEV LR column): 69 kWh LFP battery (3C fast ' +
+      'charging, liquid-cooled), 525 km WLTP range, rear motor 183 kW (245 hp) and 280 Nm, ' +
+      'rear-wheel drive, 0-100 km/h 6.6 s, DC up to 236 kW (10-80% in 20 min, 30-80% in 15 ' +
+      'min), AC 11 kW, 4,650 x 1,920 x 1,600 mm, wheelbase 2,850 mm, 165 mm ground clearance, ' +
+      '539 L boot plus a 102 L front trunk (BEV only), 225/60 R18 tyres, seven airbags. Top ' +
+      'speed 180 km/h (PakNEV, PakWheels). SOURCES DISAGREE: range is 525 km WLTP in the ' +
+      'brochure, Gari.pk and PakNEV, but 520 km in ProPakistani, PakWheels and the ' +
+      'xpengpakistan.com hero text; kerb weight is 1,870 kg per PakNEV and 1,940 kg per ' +
+      'PakWheels (PakNEV stored); PakWheels also lists 68.5 kWh, 241 hp, 143 mm clearance and a ' +
+      '367 L boot, which conflict with the brochure and are not used. PakNEV gives 10-80% AC in ' +
+      'about 5 h on 11 kW and a 449 km real-world estimate (not stored). Connectors: CCS2 DC ' +
+      'and Type 2 AC (PakNEV). 6 kW vehicle-to-load is listed in the brochure for the REEV ' +
+      'column only, so it is not claimed here. Sources: ' +
+      'https://cdn.shopify.com/s/files/1/0626/4612/4749/files/PK_L03_Xpeng_-_1002-c_RE61026.pdf?v=1792356912 ' +
+      '(XPeng Pakistan brochure), ' +
+      'https://propakistani.pk/2026/10/12/xpeng-launches-pakistans-1st-ultra-fast-charging-reev-with-1100-km-range/ ' +
+      '(2026-10-12), ' +
+      'https://www.gari.pk/news/xpeng-l03-launched-in-pakistan-price-range-and-features-5645/ ' +
+      '(2026-10-12), https://paknev.com/cars/xpeng-l03-bev (updated 2026-11-25), ' +
+      'https://www.pakwheels.com/new-cars/xpeng/l03/bev-long-range/ (checked 2026-11-26), ' +
+      'https://propakistani.pk/2026/07/06/xpeng-announces-prices-for-l03-lineup-in-pakistan/ ' +
+      '(2026-07-06).',
+  },
+  {
+    id: 'nora-neo',
+    slug: 'nora-neo',
+    brand: 'Nora',
+    model: 'NEO',
+    variant: 'Comfort',
+    fullName: 'Nora NEO',
+    category: 'EV',
+    price: { min: 2499999, max: 2499999, display: 'PKR 25 Lakh' },
+    batteryCapacity: 23.1,
+    batteryUnit: 'kWh',
+    range: 280,
+    rangeMax: null,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    power: 5,
+    powerUnit: 'hp',
+    acceleration: null,
+    accelerationUnit: 'sec',
+    dcCharging: null,
+    dcChargingUnit: 'kW',
+    acCharging: 2.2,
+    acChargingUnit: 'kW',
+    connector: null,
+    engineCapacity: null,
+    torque: null,
+    topSpeed: 70,
+    seats: 4,
+
+    modelYear: 2026,
+    bodyType: 'Four-seat micro electric hatchback (L7e-class quadricycle, 5-door)',
+    driveType: 'RWD',
+    motorPowerKw: 4,
+    batteryTech: 'Lithium iron phosphate (LFP), 72 V system',
+    lengthMm: 3300,
+    widthMm: 1600,
+    heightMm: 1600,
+    wheelbaseMm: 2300,
+    groundClearanceMm: 180,
+    availability: 'Officially priced in Pakistan: Nora EV\'s dealer price circular effective 20 Oct 2026 lists the NEO Comfort at Rs 2,499,999 (provisional, ex-Karachi warehouse, excluding GST). Bookings open (Rs 500,000), delivery 30–60 days after payment. No customer deliveries reported as of 26 Nov 2026.',
+    distributor: 'Nora EV (Private) Limited',
+    warranty: 'Vehicle 1 year / 40,000 km; battery 5 years (PakNEV). Gari.pk (Sept 2026) reported the battery as 3 years replacement plus 7 years cell replacement. Nora has not published full terms.',
+
+    image: null,
+    notes:
+      'Nora NEO, a four-seat micro electric hatchback (L7e-class quadricycle) from Nora EV, ' +
+      'which also sells the smaller E-30 (separate row) and the larger METRO. One variant, ' +
+      'Comfort, at Rs 2,499,999. This is a provisional dealer price effective 20 Oct 2026, ' +
+      'ex-Karachi warehouse, excluding GST, transport and transit insurance; the price at ' +
+      'invoicing is final (Gari.pk). Booking Rs 500,000, delivery 30–60 days after payment. ' +
+      '23.1 kWh LFP battery, 72 V system, 4 kW (5 hp) rear motor, rear-wheel drive, 70 km/h top ' +
+      'speed, 6–8 h to charge (2.2 kW AC per PakNEV), 3,300 x 1,600 x 1,600 mm, 2,300 mm ' +
+      'wheelbase, 180 mm ground clearance, 175/70 R13 tyres. Equipment: 9-inch HD touchscreen, ' +
+      'keyless entry, push-button start, multifunction steering wheel, electronic parking ' +
+      'brake, four-wheel disc brakes, reversing camera, four power windows, central locking, ' +
+      'air conditioning/heater, USB port, DRLs, alloy wheels. SOURCES DISAGREE on range: 280 km ' +
+      'in the 20 Oct 2026 price list (ProPakistani, Gari.pk) versus 300 km on PakNEV and ' +
+      '\'250–300 km\' in the Sept/Oct previews (stored 280; no test cycle given). Battery ' +
+      'warranty is 5 years per PakNEV, \'3 years replacement plus 7 years cell replacement\' per ' +
+      'Gari.pk. Sources: ' +
+      'https://propakistani.pk/2026/10/21/nora-ev-announces-official-prices-in-pakistan/ ' +
+      '(2026-10-21), ' +
+      'https://www.gari.pk/news/nora-e30-neo-and-metro-price-list-announced-in-pakistan-5672/ ' +
+      '(2026-10-21), ' +
+      'https://propakistani.pk/2026/10/15/nora-reveals-2-new-electric-vehicles-in-pakistan/ ' +
+      '(2026-10-15), ' +
+      'https://www.gari.pk/news/nora-neo-and-metro-evs-coming-soon-in-pakistan-key-details-5554/ ' +
+      '(2026-09-16), https://paknev.com/cars/nora-ev-neo (updated 2026-10-21), ' +
+      'https://pkrevenue.com/nora-ev-reveals-prices-and-booking-details-of-neo-and-metro-electric-cars/ ' +
+      '(Oct 2026).',
+  },
+  {
+    id: 'nora-metro',
+    slug: 'nora-metro',
+    brand: 'Nora',
+    model: 'METRO',
+    variant: 'Deluxe',
+    fullName: 'Nora METRO',
+    category: 'EV',
+    price: { min: 2899999, max: 2899999, display: 'PKR 29 Lakh' },
+    batteryCapacity: 23.1,
+    batteryUnit: 'kWh',
+    range: 250,
+    rangeMax: null,
+    rangeUnit: 'km',
+    electricRange: null,
+    electricRangeMax: null,
+    power: 5,
+    powerUnit: 'hp',
+    acceleration: null,
+    accelerationUnit: 'sec',
+    dcCharging: null,
+    dcChargingUnit: 'kW',
+    acCharging: 2.2,
+    acChargingUnit: 'kW',
+    connector: null,
+    engineCapacity: null,
+    torque: null,
+    topSpeed: 70,
+    seats: 4,
+
+    modelYear: 2026,
+    bodyType: 'Small MPV-styled electric quadricycle (L7e-class, 5-door)',
+    driveType: 'RWD',
+    motorPowerKw: 4,
+    batteryTech: 'Lithium iron phosphate (LFP), 72 V system',
+    lengthMm: 3900,
+    widthMm: 1800,
+    heightMm: 1800,
+    wheelbaseMm: 2360,
+    groundClearanceMm: 210,
+    availability: 'Officially priced in Pakistan: Nora EV\'s dealer price circular effective 20 Oct 2026 lists the METRO Deluxe at Rs 2,899,999 (provisional, ex-Karachi warehouse, excluding GST). Bookings open (Rs 500,000), delivery 30–60 days after payment. No customer deliveries reported as of 26 Nov 2026.',
+    distributor: 'Nora EV (Private) Limited',
+    warranty: 'Vehicle 1 year / 40,000 km; battery 5 years (PakNEV). Gari.pk (Sept 2026) reported the battery as 3 years replacement plus 7 years cell replacement. Nora has not published full terms.',
+
+    image: null,
+    notes:
+      'Nora METRO, a small MPV-styled electric quadricycle (L7e class) with Toyota ' +
+      'Alphard/Vellfire-like styling and conventional hinged rear doors on a China-sourced ' +
+      'chassis (Carscoops), from Nora EV, which also sells the E-30 and NEO (separate rows). ' +
+      'One variant, Deluxe, at Rs 2,899,999. This is a provisional dealer price effective 20 ' +
+      'Oct 2026, ex-Karachi warehouse, excluding GST, transport and transit insurance; the ' +
+      'price at invoicing is final (Gari.pk). Booking Rs 500,000, delivery 30–60 days after ' +
+      'payment. 23.1 kWh LFP battery, 72 V system, 250 km claimed range (no test cycle), rear ' +
+      'motor, rear-wheel drive, 70 km/h top speed, 6–8 h to charge (2.2 kW AC per PakNEV), ' +
+      '3,900 x 1,800 x 1,800 mm, 2,360 mm wheelbase, 210 mm ground clearance, 195/70 R14 tyres. ' +
+      'Equipment: 10-inch HD touchscreen, power windows, keyless entry, push-button start, ' +
+      'reversing camera, electronic parking brake, four-wheel disc brakes, central locking, air ' +
+      'conditioning/heater, USB port, multifunction steering wheel, DRLs, alloy wheels. SOURCES ' +
+      'DISAGREE on the motor: 7,000 W in the 20 Oct 2026 price list as reported by ProPakistani ' +
+      'and PKRevenue, but 4,000 W per Gari.pk\'s report of the same circular, Gari.pk\'s Sept ' +
+      'preview, ProPakistani\'s 15 Oct preview, Carscoops and PakNEV (5 hp). 4 kW is stored, ' +
+      'pending confirmation. Seats: 4 per ProPakistani and Gari.pk, 5 per PakNEV and Carscoops ' +
+      '(4 stored). Carscoops also mentions optional 9/15 kWh packs and a petrol range extender; ' +
+      'these are not in the Pakistani price list. Sources: ' +
+      'https://propakistani.pk/2026/10/21/nora-ev-announces-official-prices-in-pakistan/ ' +
+      '(2026-10-21), ' +
+      'https://www.gari.pk/news/nora-e30-neo-and-metro-price-list-announced-in-pakistan-5672/ ' +
+      '(2026-10-21), ' +
+      'https://propakistani.pk/2026/10/15/nora-reveals-2-new-electric-vehicles-in-pakistan/ ' +
+      '(2026-10-15), ' +
+      'https://www.gari.pk/news/nora-neo-and-metro-evs-coming-soon-in-pakistan-key-details-5554/ ' +
+      '(2026-09-16), https://www.carscoops.com/2026/10/nora-ev-metro/ (2026-10-03), ' +
+      'https://paknev.com/cars/nora-ev-metro (updated 2026-10-22), ' +
+      'https://pkrevenue.com/nora-ev-reveals-prices-and-booking-details-of-neo-and-metro-electric-cars/ ' +
+      '(Oct 2026).',
   },
 ]

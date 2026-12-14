@@ -46,8 +46,8 @@ const SERVICE_COPY: Record<string, { tag: string; body: string; icon: React.Reac
     ),
   },
   'home-charger-installer': {
-    tag: 'Charge at home',
-    body: 'Professional wall-charger installs, from the site survey to the first plug-in.',
+    tag: 'Chargers & installers',
+    body: 'EV charger suppliers and installers for homes and businesses, with the source behind every listing.',
     icon: (
       <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
         <path className="draw" d="M8 21 24 8l16 13v19H8z" />
@@ -57,7 +57,7 @@ const SERVICE_COPY: Record<string, { tag: string; body: string; icon: React.Reac
   },
   'roadside-assistance': {
     tag: 'Help on the road',
-    body: 'Round-the-clock support: a mobile charge, a tow, or advice on the phone.',
+    body: 'Towing and roadside help. Few operators are EV-specific yet, so each listing says whether EV handling is confirmed.',
     icon: (
       <g fill="none" stroke="currentColor" strokeWidth="2">
         <circle className="draw" cx="24" cy="24" r="16" />
@@ -69,7 +69,6 @@ const SERVICE_COPY: Record<string, { tag: string; body: string; icon: React.Reac
 }
 
 export function ServicesBand({ counts }: { counts: Record<string, number> }) {
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
   return (
     <section data-theme="light" className="services bg-paper py-[clamp(96px,12vw,160px)]">
       <div className={WRAP}>
@@ -124,7 +123,7 @@ export function ServicesBand({ counts }: { counts: Record<string, number> }) {
         </div>
         <div className="services-center mt-14 flex justify-center">
           <Link href="/services" data-magnetic="" className={btnClass('ink', 'lg')}>
-            {total > 0 ? `Explore all ${total} services` : 'Explore EV services'}
+            Explore all services
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -181,7 +180,7 @@ export function CommunityBand({
           }
           lead="Ask about charging, range and routes, share how a trip went, and read what other EV drivers in Pakistan have found — no account needed to read."
         />
-        <div className="cgrid grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="cgrid grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Link href="/community" className={cn(CCARD, 'ccard block')}>
               <div className={cn(CCARD_UI, 'ui-feed')}>
                 {posts.slice(0, 2).map((post, i) => {
@@ -238,7 +237,7 @@ export function CommunityBand({
             </Link>
 
           <Link href="/community/clubs" className={cn(CCARD, 'ccard block')}>
-              <div className={cn(CCARD_UI, 'ui-clubs grid content-start gap-2.5')}>
+              <div className={cn(CCARD_UI, 'ui-clubs grid grid-cols-1 content-start gap-2.5')}>
                 {clubs.slice(0, 3).map((club) => (
                   <div key={club.id} className="club relative flex items-center justify-between gap-2.5 rounded-2xl bg-white px-[18px] py-4 shadow-e1">
                     <b className="truncate text-sm text-ink">{club.name}</b>
@@ -261,8 +260,10 @@ export function CommunityBand({
               </p>
             </Link>
 
-          <div className={cn(CCARD, 'ccard')}>
-              <div className={cn(CCARD_UI, 'ui-stats grid content-start')}>
+          {/* Spans both columns of the two-column tablet grid, so the third card
+              does not stand alone beside an empty half; one of three from xl. */}
+          <div className={cn(CCARD, 'ccard md:col-span-2 xl:col-span-1')}>
+              <div className={cn(CCARD_UI, 'ui-stats grid grid-cols-1 content-start')}>
                 <p className="relative mb-1.5 text-[15px] font-bold text-ink">On plugpk so far</p>
                 {rows.map((row, i) => (
                   <div
@@ -356,8 +357,8 @@ export function PartnerBand() {
             </span>
           </h2>
           <p className={cn(LEAD_CLASS, 'partner__lead mx-auto text-center text-white/70')}>
-            Host a charger and give EV drivers a reason to stop at yours. Listing on plugpk is PKR 4,999 a month, and every
-            listing is checked before it goes live.
+            Host a charger and give EV drivers a reason to stop at yours. Listing on plugpk is free, and every listing
+            is checked before it goes live.
           </p>
           <Link href="/partners" data-magnetic="" className={btnClass('volt', 'xl', 'partner__btn mt-10')}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -395,7 +396,7 @@ export function AppBand() {
       <div className={cn(WRAP, 'grid items-center gap-[clamp(40px,6vw,96px)] lg:grid-cols-[.9fr_1.1fr]')}>
         <div aria-hidden="true" className="app__visual relative h-[600px] lg:h-[680px]">
           <div className="app__plate absolute inset-[60px_0_0_0] overflow-hidden rounded-[40px] bg-ink before:absolute before:-bottom-[200px] before:-left-[100px] before:h-[500px] before:w-[500px] before:rounded-full before:bg-[radial-gradient(closest-side,rgba(212,255,58,.4),transparent)] after:absolute after:inset-0 after:bg-[repeating-linear-gradient(-45deg,transparent_0_22px,rgba(255,255,255,.035)_22px_23px)] lg:right-[10%]" />
-          <Phone light className="phone--app left-1/2 top-0 [rotate:12deg] [translate:-45%_0] max-sm:origin-top max-sm:[rotate:6deg] max-sm:[scale:.8] max-sm:[translate:-50%_0]">
+          <Phone light className="phone--app left-1/2 top-0 [rotate:12deg] [translate:-45%_0] max-sm:origin-top max-sm:[rotate:6deg] max-sm:[scale:.8] max-sm:[translate:-50%_0] max-[359px]:[scale:.72]">
             <StatusBar ink />
             <div className="relative px-1.5 pb-3 pt-1">
               <small className="block text-[11px] text-muted">Assalam-o-Alaikum</small>

@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 
-import { ACCEPTED_FORMATS, isUploadUrl } from '@/lib/upload-urls'
+import { S3_ENABLED, s3Delete, s3Put } from '@/lib/db/s3-store'
+import { ACCEPTED_FORMATS, S3_PUBLIC_BASE_URL, isS3UploadUrl, isUploadUrl } from '@/lib/upload-urls'
 
 /**
  * Photos of the chargers on a listing.
@@ -33,6 +34,14 @@ import { ACCEPTED_FORMATS, isUploadUrl } from '@/lib/upload-urls'
  * re-reading the environment: a path that starts with a scheme is in the blob
  * store, anything else is on disk. A file uploaded before the token existed is
  * therefore still deletable after it is added.
+ *
+ * ── Amazon S3, ahead of both ──────────────────────────────────────────
+ *
+ * With the five S3_* settings present (src/lib/db/s3-store.ts), uploads go to
+ * the S3 bucket instead, under public/uploads/<bucket>/<uuid>.webp, and the row
+ * stores S3_PUBLIC_BASE_URL + uploads/<bucket>/<uuid>.webp. That is checked
+ * first, so a Blob token left in the environment does not shadow it. An S3 URL
+ * is recognised by its S3_PUBLIC_BASE_URL prefix when it is deleted.
  */
 
 const UPLOAD_ROOT = join(process.cwd(), 'public', 'uploads')
@@ -98,6 +107,14 @@ const BUCKETS = {
    * there by a person.
    */
   cars: { dir: join(UPLOAD_ROOT, 'cars'), prefix: '/uploads/cars/', maxSide: 2000 },
+  /**
+   * Station photographs uploaded through the admin portal. Kept apart from
+   * /images/stations, which holds the researched photos credited in
+   * src/data/stationPhotoCredits.ts, for the same reason cars are.
+   */
+  stations: { dir: join(UPLOAD_ROOT, 'stations'), prefix: '/uploads/stations/', maxSide: 2000 },
+  /** Photos members attach to a community post (community-actions.ts createPost). */
+  posts: { dir: join(UPLOAD_ROOT, 'posts'), prefix: '/uploads/posts/', maxSide: 2000 },
 } as const
 
 export type Bucket = keyof typeof BUCKETS
@@ -173,6 +190,13 @@ export async function store(bucket: Bucket, form: FormData): Promise<UploadResul
   // the classic way an upload lands somewhere it should not.
   const name = `${randomUUID()}.webp`
 
+  if (S3_ENABLED) {
+    const url = await s3Put(`uploads/${bucket}/${name}`, bytes)
+    return url
+      ? { ok: true, url }
+      : { ok: false, message: 'Photo uploads are not available right now. Please try again later.' }
+  }
+
   if (BLOB_TOKEN) {
     /*
       Imported here rather than at the top of the file so a deployment without
@@ -228,6 +252,12 @@ export async function store(bucket: Bucket, form: FormData): Promise<UploadResul
 export async function discard(bucket: Bucket, url: string): Promise<void> {
   const { dir, prefix } = BUCKETS[bucket]
   if (!isUploadUrl(bucket, url)) return
+
+  // isS3UploadUrl has checked the rest is one plain file name.
+  if (isS3UploadUrl(bucket, url)) {
+    if (S3_ENABLED) await s3Delete(url.slice(S3_PUBLIC_BASE_URL.length))
+    return
+  }
 
   /*
     An absolute URL is in the blob store, wherever it was written from. Checked

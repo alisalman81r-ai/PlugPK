@@ -1,11 +1,13 @@
 // src/app/api/booking-receipts/[id]/route.ts
 import { getAdminActor } from '@/lib/db/admin-access'
 import { prisma } from '@/lib/db/client'
+import { loadListingFor } from '@/lib/db/portal-access'
 import { getSessionUserId } from '@/lib/db/session'
 
 /**
  * The receipt a driver attached to a booking — to that driver, the listing's
- * host, or an operator. A 404 for anyone else, so an id reveals nothing.
+ * owner and the team members they gave Bookings to, or the plugpk team. A 404
+ * for anyone else, so an id reveals nothing.
  * A PDF is downloaded rather than opened inside this origin.
  */
 
@@ -19,12 +21,15 @@ export async function GET(_request: Request, { params }: { params: { id: string 
 
   const booking = await prisma.chargerBooking.findUnique({
     where: { id: params.id },
-    select: { userId: true, receiptMime: true, receiptBytes: true, business: { select: { userId: true } } },
+    select: { userId: true, businessId: true, receiptMime: true, receiptBytes: true },
   })
   if (!booking) return NOT_FOUND()
-  // The driver, the partner who hosts the listing, or an operator — who also
-  // hosts every station booking.
-  const allowed = booking.userId === userId || booking.business?.userId === userId || (await getAdminActor())
+  // The driver; the listing's owner or a team member they gave Bookings to;
+  // or the plugpk team, which also hosts every station booking.
+  const allowed =
+    booking.userId === userId ||
+    (booking.businessId !== null && (await loadListingFor(booking.businessId, 'bookings')) !== null) ||
+    (await getAdminActor()) !== null
   if (!allowed) return NOT_FOUND()
 
   const isPdf = booking.receiptMime === 'application/pdf'

@@ -8,8 +8,10 @@ import { revalidatePath } from 'next/cache'
 
 import { getEmailConfigError } from '@/lib/email'
 import { hashPassword } from '@/lib/passwords'
+import { normalizePhone } from '@/lib/phone'
 import { safeRedirect } from '@/lib/safe-redirect'
 import { checkEmail, checkText } from '@/lib/validate'
+import { isWhatsAppConfigured } from '@/lib/whatsapp'
 
 import { prisma } from './client'
 import {
@@ -19,6 +21,7 @@ import {
   sendVerificationCode,
   type SendCodeResult,
 } from './email-verification'
+import { phoneTakenByOther } from './phone-verification'
 import { checkLimits, clientFingerprint, keyPart, retryMessage } from './rate-limit'
 import { startSession } from './session'
 import { recordSiteEvent } from './site-events'
@@ -59,6 +62,18 @@ export async function registerUser(form: FormData): Promise<SignUpResult> {
   if (!name.ok) return name
   const email = checkEmail(form.get('email'))
   if (!email.ok) return email
+  // The second way to sign in, with the same password. Asked for only while
+  // WhatsApp is set up, since the number counts only once the code sent there
+  // is entered (phone-verification.ts); until then it is just pending.
+  let pendingPhone: string | null = null
+  if (isWhatsAppConfigured()) {
+    const phone = normalizePhone(form.get('phone'))
+    if (!phone.ok) return phone
+    if (await phoneTakenByOther(phone.value, null)) {
+      return { ok: false, message: 'An account already uses that phone number. Try signing in with it.' }
+    }
+    pendingPhone = phone.value
+  }
   const city = checkText(form.get('city'), 'city', { max: 80 })
   if (!city.ok) return city
   const vehicle = checkText(form.get('vehicle'), 'vehicle', { max: 120 })
@@ -96,6 +111,7 @@ export async function registerUser(form: FormData): Promise<SignUpResult> {
       data: {
         id: randomUUID(),
         email: email.value,
+        pendingPhone,
         name: name.value,
         city: city.value || null,
         vehicle: vehicle.value || null,
@@ -196,7 +212,7 @@ export async function verifyEmailCode(rawEmail: string, rawCode: string): Promis
 
   const user = await prisma.user.findUnique({
     where: { email: email.value },
-    select: { id: true, emailVerifiedAt: true },
+    select: { id: true, emailVerifiedAt: true, pendingPhone: true },
   })
   if (!user) return { ok: false, message: 'That code is not right. Check the email and try again.' }
   if (user.emailVerifiedAt) {
@@ -233,7 +249,13 @@ export async function verifyEmailCode(rawEmail: string, rawCode: string): Promis
     targetId: user.id,
     summary: (who) => `${who} confirmed their email`,
   })
-  return { ok: true, redirectTo: result.redirectTo ?? '/onboarding/vehicle' }
+  const next = result.redirectTo ?? '/onboarding/vehicle'
+  // A number given at sign-up is confirmed next, on WhatsApp, now that the
+  // account is signed in. /verify-phone sends the code itself.
+  if (user.pendingPhone && isWhatsAppConfigured()) {
+    return { ok: true, redirectTo: `/verify-phone?next=${encodeURIComponent(next)}` }
+  }
+  return { ok: true, redirectTo: next }
 }
 
 // ─── Password reset ─────────────────────────────────────

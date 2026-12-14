@@ -10,8 +10,11 @@ import { CARD, ExampleBadge, Tag, btnClass } from '@/components/v2/ui'
 import { FAST_CHARGER_KW } from '@/lib/charging'
 import { gsap, prefersReduced } from '@/lib/gsap'
 import { SAMPLE_LISTING_LABEL, isSampleListing } from '@/lib/sample-listings'
+import { COMING_SOON_LABEL, isComingSoon } from '@/lib/station-status'
 import type { Station } from '@/lib/types'
 import { SaveStationButton } from '@/components/station/SaveStationButton'
+import { VerifiedBadge } from '@/components/station/VerifiedBadge'
+import { showsVerifiedBadge } from '@/lib/station-verification'
 import { cn, formatDistance, formatRating, getMaxPower, getPortAvailability } from '@/lib/utils'
 import { CONNECTOR_LABEL } from './filter-options'
 import { SCARD_HOVER, useIsoLayoutEffect } from './motion'
@@ -172,7 +175,9 @@ export function StationListItem({
           {/* No status dot: nothing reports live availability. What is
               known is what is installed, and whether this is a sample. */}
           <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            {showsVerifiedBadge(station) ? <VerifiedBadge size="sm" verifiedAt={station.verifiedAt} /> : null}
             {example ? <ExampleBadge>{SAMPLE_LISTING_LABEL}</ExampleBadge> : null}
+            {isComingSoon(station) ? <ExampleBadge>{COMING_SOON_LABEL}</ExampleBadge> : null}
             {ports > 0 ? (
               <span className="font-mono text-[12.5px] font-medium text-muted">
                 {ports} {ports === 1 ? 'port' : 'ports'} installed
@@ -191,7 +196,7 @@ export function StationListItem({
         <button
           type="button"
           onClick={handleNavigate}
-          aria-label={`Navigate to ${station.name} in Google Maps`}
+          aria-label={`Navigate to ${station.name}`}
           className={btnClass(
             'ghost',
             'sm',

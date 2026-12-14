@@ -61,7 +61,7 @@ export function ListYourServiceBand({ category, className }: { category?: string
               <BtnEnd />
             </Btn>
             <small className="max-w-[22rem] font-mono text-xs font-medium text-white/50 xl:text-right">
-              Free account needed · PKR 4,999 a month once approved
+              Free account needed · Free to list once approved
             </small>
           </div>
         </CtaBand>

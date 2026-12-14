@@ -8,11 +8,20 @@ import { Package } from '@/components/ui/icons'
 
 import { ServiceCategoryTabs } from '@/components/services/ServiceCategoryTabs'
 import { ServiceFilters, type ServiceSortOption } from '@/components/services/ServiceFilters'
+import { ProfileFilterBar } from '@/components/services/ProfileFilterBar'
 import { GROUP_MIN, ServiceGrid } from '@/components/services/ServiceGrid'
 import { Btn, WRAP } from '@/components/v2/ui'
 import { useServices } from '@/hooks/useServices'
 import { SERVICE_CATEGORY_KEYS, SERVICE_CATEGORY_META } from '@/lib/constants'
 import { gsap, prefersReduced, ScrollTrigger } from '@/lib/gsap'
+import {
+  EMPTY_PROFILE_FILTERS,
+  isProfileFilterActive,
+  matchesProfileFilters,
+  profileSearchText,
+  servesCity,
+  type ProfileFilters,
+} from '@/lib/service-profile'
 import type { EVService, ServiceCategory } from '@/lib/types'
 
 import { CATEGORY_ICON } from './ServiceCategoryTabs'
@@ -35,10 +44,21 @@ const SORTERS: Record<ServiceSortOption, (a: EVService, b: EVService) => number>
 
 /** useServices' city and text match, without the category — for the chip counts. */
 function matchesIgnoringCategory(service: EVService, city: string, query: string) {
-  if (city !== 'all' && service.address.city !== city) return false
+  if (!servesCity(service, city)) return false
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [service.name, service.description, service.address.city, service.address.area].join(' ').toLowerCase().includes(q)
+  return [
+    service.name,
+    service.description,
+    service.address.city,
+    service.address.area,
+    service.address.province,
+    service.brands ?? '',
+    profileSearchText(service.profile),
+  ]
+    .join(' ')
+    .toLowerCase()
+    .includes(q)
 }
 
 /**
@@ -74,11 +94,27 @@ export function ServicesDirectory({ services }: { services: EVService[] }) {
   })
 
   const [sortBy, setSortBy] = useState<ServiceSortOption>('name')
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  /*
+    The researched sections (charger installers & suppliers, roadside) have
+    filters of their own — province, service type, AC/DC, power, home or
+    commercial, EV-compatible, 24/7. They apply only while one of those tabs
+    is open and reset whenever the tab changes.
+  */
+  const [profileFilters, setProfileFilters] = useState<ProfileFilters>(EMPTY_PROFILE_FILTERS)
+  const researchSection = selectedCategory === 'home-charger-installer' || selectedCategory === 'roadside-assistance'
+  const shownServices = useMemo(
+    () => (researchSection ? filteredServices.filter((s) => matchesProfileFilters(s, profileFilters)) : filteredServices),
+    [researchSection, filteredServices, profileFilters],
+  )
+  const sectionServices = useMemo(
+    () => (researchSection ? services.filter((s) => s.category === selectedCategory) : []),
+    [researchSection, services, selectedCategory],
+  )
+  // Always the grid: the grid/list switch was removed from the toolbar.
 
   /* ── What is on show ─────────────────────────────────────────────── */
   const sorted = useMemo(() => [...services].sort(SORTERS[sortBy]), [services, sortBy])
-  const visible = useMemo(() => new Set(filteredServices.map((s) => s.id)), [filteredServices])
+  const visible = useMemo(() => new Set(shownServices.map((s) => s.id)), [shownServices])
   const shown = visible.size
   const total = services.length
 
@@ -94,11 +130,11 @@ export function ServicesDirectory({ services }: { services: EVService[] }) {
   }, [services, selectedCity, searchQuery])
 
   const grouped = useMemo(() => {
-    if (selectedCategory !== 'all' || viewMode === 'list') return false
+    if (selectedCategory !== 'all') return false
     return SERVICE_CATEGORY_KEYS.some(
       (key) => filteredServices.filter((s) => s.category === key).length >= GROUP_MIN,
     )
-  }, [selectedCategory, viewMode, filteredServices])
+  }, [selectedCategory, filteredServices])
 
   /* ── Motion ──────────────────────────────────────────────────────── */
   const gridRef = useRef<HTMLDivElement>(null)
@@ -117,13 +153,18 @@ export function ServicesDirectory({ services }: { services: EVService[] }) {
       grid && !prefersReduced() ? { state: Flip.getState(cardsIn(grid)), height: grid.offsetHeight } : null
   }, [])
 
-  const current = useRef({ selectedCategory, searchQuery, selectedCity, sortBy, viewMode })
-  current.current = { selectedCategory, searchQuery, selectedCity, sortBy, viewMode }
+  const current = useRef({ selectedCategory, searchQuery, selectedCity, sortBy, profileFilters })
+  current.current = { selectedCategory, searchQuery, selectedCity, sortBy, profileFilters }
 
   const changeCategory = (category: ServiceCategory | 'all') => {
     if (category === current.current.selectedCategory) return
     capture()
     setSelectedCategory(category)
+    setProfileFilters(EMPTY_PROFILE_FILTERS)
+  }
+  const changeProfileFilters = (next: ProfileFilters) => {
+    capture()
+    setProfileFilters(next)
   }
   const changeQuery = (query: string) => {
     if (query === current.current.searchQuery) return
@@ -140,15 +181,17 @@ export function ServicesDirectory({ services }: { services: EVService[] }) {
     capture()
     setSortBy(sort)
   }
-  const changeView = (mode: 'grid' | 'list') => {
-    if (mode === current.current.viewMode) return
-    capture()
-    setViewMode(mode)
-  }
   const clearFilters = () => {
     const now = current.current
-    if (now.selectedCategory === 'all' && now.searchQuery === '' && now.selectedCity === 'all') return
+    if (
+      now.selectedCategory === 'all' &&
+      now.searchQuery === '' &&
+      now.selectedCity === 'all' &&
+      !isProfileFilterActive(now.profileFilters)
+    )
+      return
     capture()
+    setProfileFilters(EMPTY_PROFILE_FILTERS)
     setSelectedCategory('all')
     setSearchQuery('')
     setSelectedCity('all')
@@ -176,7 +219,7 @@ export function ServicesDirectory({ services }: { services: EVService[] }) {
   }, [searchQuery, selectedCity])
 
   /* After React commits a change: the grid's height and the Flip (page-services.js render). */
-  const layoutKey = `${sorted.map((s) => s.id).join()}|${filteredServices.map((s) => s.id).join()}|${viewMode}|${grouped}`
+  const layoutKey = `${sorted.map((s) => s.id).join()}|${shownServices.map((s) => s.id).join()}|${grouped}`
   const firstLayout = useRef(true)
   useIsoLayoutEffect(() => {
     if (firstLayout.current) {
@@ -251,16 +294,23 @@ export function ServicesDirectory({ services }: { services: EVService[] }) {
             onSortChange={changeSort}
             resultCount={shown}
             isLoading={isLoading}
-            viewMode={viewMode}
-            onViewModeChange={changeView}
           />
+
+          {researchSection ? (
+            <ProfileFilterBar
+              services={sectionServices}
+              roadside={selectedCategory === 'roadside-assistance'}
+              value={profileFilters}
+              onChange={changeProfileFilters}
+            />
+          ) : null}
 
           <ServiceGrid
             ref={gridRef}
             services={sorted}
             visible={visible}
             isLoading={isLoading}
-            viewMode={viewMode}
+            viewMode="grid"
             grouped={grouped}
           />
 

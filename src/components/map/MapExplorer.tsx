@@ -3,38 +3,45 @@
 
 import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { FilterRail } from '@/components/map/FilterRail'
 import { MapControls } from '@/components/map/MapControls'
-import { MapHero } from '@/components/map/MapHero'
-import { MapSearchBar } from '@/components/map/MapSearchBar'
 import { MapLoadingMark } from '@/components/map/MapLoadingMark'
-import { PIN_LEGEND } from '@/components/map/StationPin'
+import { MapSearchBar } from '@/components/map/MapSearchBar'
+import { StationDock } from '@/components/map/StationDock'
+import { PIN_LEGEND, STATUS_LEGEND } from '@/components/map/StationPin'
 import { StationPreviewCard } from '@/components/map/StationPreviewCard'
-import { StationResults } from '@/components/map/StationResults'
-import { Zap } from '@/components/ui/icons'
-import { WRAP } from '@/components/v2/ui'
-import { MAP_HEIGHT, RAIL_LIFT } from '@/components/map/layout'
-import { scrollToEl, useIsoLayoutEffect, usePopIn } from '@/components/map/motion'
+import { GLASS_FRAME } from '@/components/map/glass'
+import { MAP_STAGE, PANEL_GUTTER, PANEL_WIDTH } from '@/components/map/layout'
+import { usePopIn } from '@/components/map/motion'
+import { LocateFixed, Navigation2, PanelLeftOpen, Zap } from '@/components/ui/icons'
+import { sheetTransform, useSheet } from '@/hooks/useSheet'
 import { useStations } from '@/hooks/useStations'
-import { gsap, prefersReduced } from '@/lib/gsap'
-import { isSampleListing } from '@/lib/sample-listings'
+import { FAST_CHARGER_KW } from '@/lib/charging'
+import { isChargeable } from '@/lib/station-status'
 import type { Station } from '@/lib/types'
-import { getPortAvailability } from '@/lib/utils'
+import { cn, formatDistance, getMaxPower } from '@/lib/utils'
 
 /**
  * The map page's interactive half. The page itself is a Server Component that
  * reads the listings from the database and hands them in as `stations`.
  *
- * ── Layout (landing-v2 map.html) ───────────────────────────────────────
+ * ── Layout ─────────────────────────────────────────────────────────────
  *
- * Top to bottom on every screen: the ink hero with the search pill, the
- * "Refine the map" sheet lifted out of its lower edge, the map in a rounded
- * frame with a white halo, then the results grid. Everything keeps to the
- * design's 1320px measure so the three share their left and right edges.
+ * The map is the page: it fills the screen under the navbar.
+ *
+ *   - Desktop: one panel down the left (StationDock) holds the search, the
+ *     filters, the cities and the list, so the map itself stays clear. It
+ *     folds away to a small button for the whole map. The camera is padded by
+ *     the panel's width, so nothing is ever framed underneath it.
+ *   - Phone: the search floats over the top of the map and the same panel is
+ *     a sheet at the bottom — lowered, it shows the count and the cities;
+ *     dragged or tapped up, the filters and the list. Picking a station
+ *     lowers it out of the way of the station's card.
+ *   - Over the map: the legend and locate button, and a "nearest charger"
+ *     card that first offers to find you, then names the closest station
+ *     you can charge at, with directions.
  */
-
 
 // Dynamic import prevents SSR issues: both map SDKs need `window`.
 const MapView = dynamic(() => import('@/components/map/MapView').then((mod) => mod.MapView), {
@@ -48,10 +55,10 @@ const LEGEND_SWATCH: Record<(typeof PIN_LEGEND)[number]['key'], string> = {
   standard: 'bg-white text-ink shadow-[inset_0_0_0_1.5px_rgba(11,12,14,.35)]',
 }
 
-/**
- * The selected station's card rises in like the design's map popup
- * (page-map.js openPopup). Keyed by station, so each new pick replays it.
- */
+/** How much of the lowered sheet shows: its grab zone, title and city rail. */
+const SHEET_PEEK = 178
+
+/** The selected station's card rises in (page-map.js openPopup); keyed by station. */
 function PopIn({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   usePopIn(ref)
@@ -60,6 +67,19 @@ function PopIn({ className, children }: { className?: string; children: ReactNod
       {children}
     </div>
   )
+}
+
+/** lg and up, live. False on the server and first paint: the classes carry the layout until then. */
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)')
+    const update = () => setDesktop(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return desktop
 }
 
 export interface MapExplorerProps {
@@ -77,7 +97,6 @@ export function MapExplorer({ stations: allStations }: MapExplorerProps) {
   const {
     stations,
     filters,
-    isLoading,
     selectedStation,
     setSelectedStation,
     updateFilter,
@@ -89,47 +108,51 @@ export function MapExplorer({ stations: allStations }: MapExplorerProps) {
     locate,
     stationsWithDistance,
     filteredStations,
+    cityCounts,
+    plugCounts,
+    speedCounts,
+    nowCounts,
+    priceCounts,
   } = useStations({ stations: allStations, initialQuery: searchParams.get('q') ?? '' })
 
+  const isDesktop = useIsDesktop()
+  const [dockOpen, setDockOpen] = useState(true)
+  const sheet = useSheet()
+  const [hoverId, setHoverId] = useState<string | null>(null)
   const [isLocating, setIsLocating] = useState(false)
-  const mapRef = useRef<HTMLDivElement>(null)
+
+  /* The phone's floating search: its height, so the raised sheet stops short of it. */
+  const topRef = useRef<HTMLDivElement>(null)
+  const [topH, setTopH] = useState(72)
+  useEffect(() => {
+    const node = topRef.current
+    if (!node) return
+    const observer = new ResizeObserver(() => setTopH(Math.round(node.getBoundingClientRect().height)))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
 
   /*
     ── The map boots after the page is usable, not before ──────────────
 
-    Measured on a production build, arriving here used to spend 4.3 seconds in
-    44 long tasks — one of them 650ms — and a blocked main thread does not
-    answer clicks. The filters, the search field and every link in the header
-    were on screen and dead while WebGL started up and the first tiles were
-    decoded.
-
-    So the chunk is allowed to land and mount only once the browser says it has
-    nothing better to do. requestIdleCallback yields to input, so a click on a
-    filter in the first second is handled before the map takes the thread. The
-    2000ms timeout is the floor, not the target. Touching the frame overrides
-    all of it — someone reaching for the map has said what they want.
+    Measured on a production build, starting WebGL with the page spent 4.3s
+    in long tasks, during which the filters and the header's links were on
+    screen and dead. So the chunk mounts once the browser is idle (2s at the
+    latest); touching the map says what the visitor wants and skips the wait.
   */
   const [isMapReady, setIsMapReady] = useState(false)
-
   useEffect(() => {
     if (isMapReady) return
-
-    // Safari has no requestIdleCallback; a short timer is the documented
-    // stand-in and still clears the page's own hydration.
+    // Safari has no requestIdleCallback; a short timer stands in.
     const idle =
       typeof window.requestIdleCallback === 'function'
         ? window.requestIdleCallback(() => setIsMapReady(true), { timeout: 2000 })
         : window.setTimeout(() => setIsMapReady(true), 600)
-
     return () => {
-      if (typeof window.cancelIdleCallback === 'function' && typeof idle === 'number') {
-        window.cancelIdleCallback(idle)
-      } else {
-        window.clearTimeout(idle as number)
-      }
+      if (typeof window.cancelIdleCallback === 'function' && typeof idle === 'number') window.cancelIdleCallback(idle)
+      else window.clearTimeout(idle as number)
     }
   }, [isMapReady])
-
   const bootMapNow = useCallback(() => setIsMapReady(true), [])
 
   const handleNavigate = useCallback((station: Station) => {
@@ -140,58 +163,20 @@ export function MapExplorer({ stations: allStations }: MapExplorerProps) {
     )
   }, [])
 
-  /**
-   * page-map.js: asked from the hero, a position that arrives also glides the
-   * page down to the map. The geolocation timeout is 8s, so a position landing
-   * within 12s of the request is this request's answer.
-   */
-  const heroLocateAt = useRef(0)
-
   /** Asks for a position and sorts by it; the spinner stops either way. */
   const handleLocateMe = useCallback(() => {
     setIsLocating(true)
     locate(() => setIsLocating(false))
   }, [locate])
 
-  const handleLocateFromHero = useCallback(() => {
-    heroLocateAt.current = Date.now()
-    handleLocateMe()
-  }, [handleLocateMe])
-
-  useEffect(() => {
-    if (!userLocation || !heroLocateAt.current) return
-    const recent = Date.now() - heroLocateAt.current < 12_000
-    heroLocateAt.current = 0
-    if (recent) scrollToEl(mapRef.current)
-  }, [userLocation])
-
-  /**
-   * Selecting from the grid brings the map back into view (page-map.js
-   * select from a card): only when the frame is not already on screen, with
-   * the same Lenis glide.
-   */
-  const handleSelectFromResults = useCallback(
+  /** A row, a pin or a search suggestion: fly to it, and lower the phone's sheet out of its way. */
+  const handleSelect = useCallback(
     (station: Station) => {
       setSelectedStation(station)
-      const frame = mapRef.current
-      if (!frame) return
-      const r = frame.getBoundingClientRect()
-      if (r.top < 60 || r.bottom > window.innerHeight + 40) scrollToEl(frame)
+      sheet.setOpen(false)
+      bootMapNow()
     },
-    [setSelectedStation],
-  )
-
-  /**
-   * A pin picked on the map nudges its card in the grid (page-map.js select
-   * from a pin): the card springs from 97% back to full size.
-   */
-  const [pinPick, setPinPick] = useState<{ id: string; n: number } | null>(null)
-  const handleSelectFromMap = useCallback(
-    (station: Station) => {
-      setSelectedStation(station)
-      setPinPick((prev) => ({ id: station.id, n: (prev?.n ?? 0) + 1 }))
-    },
-    [setSelectedStation],
+    [setSelectedStation, sheet, bootMapNow],
   )
 
   // page-map.js: Escape puts the selection down.
@@ -204,201 +189,222 @@ export function MapExplorer({ stations: allStations }: MapExplorerProps) {
     return () => document.removeEventListener('keydown', onKey)
   }, [selectedStation, setSelectedStation])
 
-  /**
-   * The map frame rises into place as it scrolls in (page-map.js:
-   * from y 40, opacity 0, 1.2s, expo.out, at "top 95%").
-   */
-  useIsoLayoutEffect(() => {
-    const frame = mapRef.current
-    if (!frame || prefersReduced()) return
-    const ctx = gsap.context(() => {
-      gsap.from(frame, {
-        y: 40,
-        opacity: 0,
-        duration: 1.2,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: frame, start: 'top 95%' },
-      })
-    })
-    return () => ctx.revert()
-  }, [])
-
   /** A shared ?q= link opens the map on what it matches, not the whole country. */
   const [fitOnLoad] = useState(() => Boolean(searchParams.get('q')?.trim()))
-
-  /** Enter in the search field: the field lets go and the page glides to the map. */
-  const handleSearchSubmit = useCallback(() => {
-    ;(document.activeElement as HTMLElement | null)?.blur()
-    scrollToEl(mapRef.current)
-  }, [])
 
   const selectedWithDistance = selectedStation
     ? stationsWithDistance.find((item) => item.id === selectedStation.id)
     : undefined
 
-  /**
-   * City names for the copy, most-covered first — from the unfiltered list, so
-   * the paragraph describes what the site covers rather than what the current
-   * filter shows.
-   */
-  const cities = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const station of stations) {
-      const city = station.address.city
-      counts.set(city, (counts.get(city) ?? 0) + 1)
-    }
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([city]) => city)
-  }, [stations])
-
-  /** Installed ports on what the map shows right now. A count, not a reading. */
-  const portsInstalled = useMemo(
-    () => filteredStations.reduce((sum, station) => sum + getPortAvailability(station).total, 0),
-    [filteredStations],
+  /** The closest station that can be charged at today, once there is a position. */
+  const nearest = useMemo(
+    () => (userLocation ? stationsWithDistance.find((station) => isChargeable(station)) ?? null : null),
+    [userLocation, stationsWithDistance],
   )
 
-  const exampleCount = useMemo(
-    () => stations.filter((station) => isSampleListing(station.id)).length,
-    [stations],
+  const sideOpen = isDesktop && dockOpen
+
+  const search = (variant: 'side' | 'float') => (
+    <MapSearchBar
+      value={searchQuery}
+      onChange={setSearchQuery}
+      onClear={() => setSearchQuery('')}
+      resultCount={filteredStations.length}
+      onSelectStation={handleSelect}
+      onSubmit={() => (document.activeElement as HTMLElement | null)?.blur()}
+      stations={stations}
+      idPrefix={`map-search-${variant}`}
+      variant={variant === 'side' ? 'glass' : 'bar'}
+    />
   )
 
-  const searchProps = {
-    value: searchQuery,
-    onChange: setSearchQuery,
-    onClear: () => setSearchQuery(''),
-    resultCount: filteredStations.length,
-    onSelectStation: setSelectedStation,
-    onSubmit: handleSearchSubmit,
-    stations,
+  const dockShared = {
+    stations: stationsWithDistance,
+    totalCount: stations.length,
+    selectedStation,
+    onSelect: handleSelect,
+    onHover: setHoverId,
+    onNavigate: handleNavigate,
+    filters,
+    onUpdateFilter: updateFilter,
+    activeFilterCount,
+    onResetFilters: resetFilters,
+    cityCounts,
+    plugCounts,
+    speedCounts,
+    nowCounts,
+    priceCounts,
+    hasUserLocation: userLocation !== null,
+    onLocate: handleLocateMe,
+    isLocating,
   }
 
+  /* The sheet: lowered to its peek, raised to under the search, or out of
+     sight while a station's card has the bottom of the screen. */
+
   return (
-    <div className="bg-chalk">
-      {/* Open the connections to the map's servers while the page settles, so
-          the style, fonts and first tiles start sooner when the map boots. */}
+    <section
+      data-theme="light"
+      aria-label="Charging map"
+      style={{ '--panel-w': `${PANEL_WIDTH}px`, '--top-h': `${topH}px` } as CSSProperties}
+      className={cn('relative isolate overflow-hidden bg-[#ECEAE3]', MAP_STAGE)}
+    >
+      <h1 className="sr-only">EV charging stations in Pakistan</h1>
+      {/* Open the connections to the map's servers while the page settles. */}
       <link rel="preconnect" href="https://tiles.openfreemap.org" crossOrigin="anonymous" />
 
-      {/* ── Hero ──────────────────────────────────────────────── */}
-      <MapHero
-        total={stations.length}
-        shown={filteredStations.length}
-        cities={cities}
-        portsInstalled={portsInstalled}
-        exampleCount={exampleCount}
-        onLocateMe={handleLocateFromHero}
-        isLocating={isLocating}
-        search={<MapSearchBar {...searchProps} idPrefix="map-search" />}
-      />
+      {/* ── The map ── */}
+      <div
+        className="absolute inset-0"
+        // Reaching for the map is a clear enough request to skip the wait.
+        onPointerEnter={bootMapNow}
+        onPointerDown={bootMapNow}
+        onFocusCapture={bootMapNow}
+      >
+        {isMapReady ? (
+          <MapView
+            stations={filteredStations}
+            selectedStation={selectedStation}
+            onStationSelect={handleSelect}
+            onMapClick={() => setSelectedStation(null)}
+            userLocation={userLocation}
+            fitOnLoad={fitOnLoad}
+            padLeft={sideOpen ? PANEL_WIDTH + PANEL_GUTTER : 0}
+            highlightId={hoverId}
+          />
+        ) : (
+          <div aria-hidden="true" className="absolute inset-0">
+            <MapLoadingMark />
+          </div>
+        )}
+      </div>
 
-      {/* ── Refine ─────────────────────────────────────────────
-          Lifted out of the hero's lower edge: it carries on from the search
-          field above it, and a filter that changes what the map shows has to
-          be visible while the map is. data-lift: it rises in after the hero. */}
-      <div data-lift="" className={`relative z-10 ${RAIL_LIFT} ${WRAP}`}>
-        <FilterRail
-          filters={filters}
-          onUpdateFilter={updateFilter}
-          onResetFilters={resetFilters}
-          activeFilterCount={activeFilterCount}
-          resultCount={filteredStations.length}
-          totalCount={stations.length}
+      {/* ── Desktop: the panel, and its folded button ── */}
+      <StationDock
+        variant="side"
+        {...dockShared}
+        search={search('side')}
+        onCollapse={() => setDockOpen(false)}
+        className={cn(
+          'absolute bottom-4 left-4 top-4 z-20 hidden w-[var(--panel-w)] lg:flex',
+          GLASS_FRAME,
+          'lg:[transition:transform_.55s_cubic-bezier(.16,1,.3,1),opacity_.35s,visibility_.55s]',
+          dockOpen ? 'lg:visible lg:translate-x-0 lg:opacity-100' : 'lg:invisible lg:-translate-x-[calc(100%+24px)] lg:opacity-0',
+        )}
+      />
+      {!dockOpen ? (
+        <button
+          type="button"
+          onClick={() => setDockOpen(true)}
+          className="absolute left-4 top-4 z-20 hidden h-12 items-center gap-2.5 rounded-full bg-ink pl-4 pr-5 text-sm font-semibold text-white shadow-e4 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt focus-visible:ring-offset-2 lg:inline-flex"
+        >
+          <PanelLeftOpen aria-hidden="true" className="h-[18px] w-[18px] text-volt" />
+          Show list
+          <span className="rounded-full bg-volt px-2 py-0.5 font-mono text-xs text-ink">{filteredStations.length}</span>
+        </button>
+      ) : null}
+
+      {/* ── Phone: the floating search ── */}
+      <div ref={topRef} className="absolute inset-x-0 top-0 z-30 p-3 lg:hidden">
+        {search('float')}
+      </div>
+
+      {/* ── Phone: the sheet ── */}
+      <div
+        className={cn(
+          'absolute inset-x-0 bottom-0 top-[calc(var(--top-h)+4px)] z-20 lg:hidden',
+          sheet.drag === null && '[transition:transform_.45s_cubic-bezier(.16,1,.3,1)]',
+        )}
+        style={{ transform: sheetTransform(sheet, SHEET_PEEK, selectedStation !== null) }}
+      >
+        <StationDock
+          variant="sheet"
+          {...dockShared}
+          grabProps={sheet.grabProps}
+          sheetOpen={sheet.open}
+          className="h-full shadow-[0_-12px_40px_-12px_rgba(11,12,14,.45)]"
         />
       </div>
 
-      {/* ── The map ───────────────────────────────────────────── */}
-      <section data-theme="light" aria-label="Charging map" className="pt-5 sm:pt-7">
-        <div className={WRAP}>
-          <div
-            ref={mapRef}
-            // Reaching for the map is a clear enough request to skip the wait.
-            onPointerEnter={bootMapNow}
-            onPointerDown={bootMapNow}
-            onFocusCapture={bootMapNow}
-            className={`relative isolate ${MAP_HEIGHT} overflow-hidden rounded-[28px] border border-ink/10 bg-[#ECEAE3] shadow-[0_1px_2px_rgba(11,12,14,.06),0_8px_24px_-12px_rgba(11,12,14,.18),0_0_0_5px_rgba(255,255,255,.55)] sm:rounded-[36px] sm:shadow-[0_1px_2px_rgba(11,12,14,.06),0_8px_24px_-12px_rgba(11,12,14,.18),0_0_0_8px_rgba(255,255,255,.55)]`}
-          >
-            {isMapReady ? (
-              <MapView
-                stations={filteredStations}
-                selectedStation={selectedStation}
-                onStationSelect={handleSelectFromMap}
-                onMapClick={() => setSelectedStation(null)}
-                userLocation={userLocation}
-                fitOnLoad={fitOnLoad}
-              />
-            ) : (
-              <div aria-hidden="true" className="absolute inset-0">
-                <MapLoadingMark />
-              </div>
-            )}
-
-            {/* Locate-me, top-right; the SDK's attribution keeps bottom-left
-                and the zoom stack bottom-right. */}
-            <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
-              <MapControls
-                onFilterClick={() => undefined}
-                activeFilterCount={activeFilterCount}
-                resultCount={filteredStations.length}
-                onLocateMe={handleLocateMe}
-                isLocating={isLocating}
-                showFilterButton={false}
-              />
-            </div>
-
-            {/* The pins carry two looks; this is where they are named. */}
-            <div
-              aria-label="Legend"
-              className="absolute left-3 top-3 z-20 flex items-center gap-2.5 rounded-full border border-ink/10 bg-paper/90 py-1.5 pl-1.5 pr-2.5 font-mono text-[11px] font-semibold text-ink shadow-e1 backdrop-blur-[10px] sm:left-4 sm:top-4 sm:gap-3.5 sm:py-2 sm:pl-2.5 sm:pr-3.5 sm:text-xs"
-            >
-              {PIN_LEGEND.map((entry) => (
-                <span key={entry.key} className="inline-flex items-center gap-[7px]">
-                  <i
-                    aria-hidden="true"
-                    className={`grid h-5 w-5 place-items-center rounded-full ${LEGEND_SWATCH[entry.key]}`}
-                  >
-                    <Zap className="h-[11px] w-[11px] fill-current" />
-                  </i>
-                  {entry.label}
-                </span>
-              ))}
-            </div>
-
-            {/* Desktop preview card floats over the map it belongs to. */}
-            {selectedStation ? (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden justify-center p-5 lg:flex">
-                <PopIn key={selectedStation.id} className="pointer-events-auto w-full max-w-[440px]">
-                  <StationPreviewCard
-                    station={selectedStation}
-                    distanceKm={selectedWithDistance?.distanceKm}
-                    onClose={() => setSelectedStation(null)}
-                    onNavigate={handleNavigate}
-                  />
-                </PopIn>
-              </div>
-            ) : null}
-          </div>
+      {/* ── Legend and locate ── */}
+      <div className="absolute right-3 top-[calc(var(--top-h))] z-10 flex items-start gap-2 lg:right-4 lg:top-4">
+        <div
+          aria-label="Legend"
+          className="flex h-11 items-center gap-2.5 rounded-full border border-ink/10 bg-paper/95 pl-2 pr-3 font-mono text-[11px] font-semibold text-ink shadow-e1 sm:gap-3.5 sm:pl-2.5 sm:pr-3.5 sm:text-xs"
+        >
+          {PIN_LEGEND.map((entry) => (
+            <span key={entry.key} className="inline-flex items-center gap-[7px]">
+              <i aria-hidden="true" className={`grid h-5 w-5 place-items-center rounded-full ${LEGEND_SWATCH[entry.key]}`}>
+                <Zap className="h-[11px] w-[11px] fill-current" />
+              </i>
+              {entry.label}
+            </span>
+          ))}
+          {/* Status colours: dots only on smaller screens (named on hover and for screen readers), labelled on wide ones. */}
+          <span aria-hidden="true" className="h-4 w-px bg-ink/15" />
+          {STATUS_LEGEND.map((entry) => (
+            <span key={entry.key} title={entry.label} className="inline-flex items-center gap-1.5">
+              <i aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${entry.colorClass}`} />
+              <span className="sr-only xl:not-sr-only">{entry.label}</span>
+            </span>
+          ))}
         </div>
-      </section>
-
-      {/* ── Results ───────────────────────────────────────────── */}
-      <section
-        id="results"
-        data-theme="light"
-        className={`${WRAP} pb-[clamp(40px,5vw,72px)] pt-[clamp(64px,7vw,104px)]`}
-      >
-        <StationResults
-          stations={stationsWithDistance}
-          selectedStation={selectedStation}
-          onStationSelect={handleSelectFromResults}
-          pinPick={pinPick}
-          isLoading={isLoading}
-          onResetFilters={resetFilters}
-          hasUserLocation={userLocation !== null}
+        <MapControls
+          onFilterClick={() => undefined}
+          activeFilterCount={activeFilterCount}
+          resultCount={filteredStations.length}
+          onLocateMe={handleLocateMe}
+          isLocating={isLocating}
+          showFilterButton={false}
         />
-      </section>
+      </div>
 
-      {/* Phone: the selected station docks above the tab bar, where a thumb
-          already is, instead of over the middle of the map. */}
+      {/* ── Desktop: the nearest charger, or the offer to find it ── */}
+      {!selectedStation ? (
+        <div
+          className={cn(
+            'pointer-events-none absolute bottom-5 z-10 hidden transition-[left] duration-500 lg:block',
+            sideOpen ? 'left-[calc(var(--panel-w)+32px)]' : 'left-5',
+          )}
+        >
+          <PopIn key={nearest?.id ?? 'ask'} className="pointer-events-auto">
+            {nearest ? (
+              <NearestCard station={nearest} onShow={handleSelect} onNavigate={handleNavigate} />
+            ) : (
+              <button
+                type="button"
+                onClick={handleLocateMe}
+                aria-busy={isLocating}
+                className="inline-flex h-12 items-center gap-2.5 rounded-full bg-volt pl-4 pr-5 text-[15px] font-semibold text-ink shadow-[0_14px_30px_-12px_rgba(11,12,14,.55)] transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+              >
+                <LocateFixed aria-hidden="true" className={cn('h-[18px] w-[18px]', isLocating && 'animate-spin motion-reduce:animate-none')} />
+                {isLocating ? 'Finding you…' : 'Find the nearest charger'}
+              </button>
+            )}
+          </PopIn>
+        </div>
+      ) : null}
+
+      {/* ── The chosen station (desktop): over the visible part of the map ── */}
+      {selectedStation ? (
+        <div
+          className={cn(
+            'pointer-events-none absolute bottom-0 right-16 z-20 hidden justify-center p-5 lg:flex',
+            sideOpen ? 'left-[calc(var(--panel-w)+16px)]' : 'left-0',
+          )}
+        >
+          <PopIn key={selectedStation.id} className="pointer-events-auto w-full max-w-[420px]">
+            <StationPreviewCard
+              station={selectedStation}
+              distanceKm={selectedWithDistance?.distanceKm}
+              onClose={() => setSelectedStation(null)}
+              onNavigate={handleNavigate}
+            />
+          </PopIn>
+        </div>
+      ) : null}
+
+      {/* Phone: the chosen station docks above the tab bar, where a thumb already is. */}
       {selectedStation ? (
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 px-3 pb-3 lg:hidden">
           <PopIn key={selectedStation.id}>
@@ -411,6 +417,49 @@ export function MapExplorer({ stations: allStations }: MapExplorerProps) {
           </PopIn>
         </div>
       ) : null}
+    </section>
+  )
+}
+
+/** The closest chargeable station to the visitor, with its two next steps. */
+function NearestCard({
+  station,
+  onShow,
+  onNavigate,
+}: {
+  station: Station & { distanceKm?: number }
+  onShow: (station: Station) => void
+  onNavigate: (station: Station) => void
+}) {
+  const kw = station.connectors.length > 0 ? Math.round(getMaxPower(station)) : 0
+  return (
+    <div className="flex w-[360px] items-center gap-3.5 rounded-[22px] border border-ink/10 bg-white p-3 pl-4 shadow-e4">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'grid h-12 w-12 shrink-0 place-content-center justify-items-center rounded-2xl leading-none',
+          kw >= FAST_CHARGER_KW ? 'bg-ink text-volt' : 'bg-stone text-ink',
+        )}
+      >
+        <span className="font-mono text-[15px] font-bold">{kw || '—'}</span>
+        <span className="mt-0.5 font-mono text-[9.5px] font-semibold opacity-60">kW</span>
+      </span>
+      <button type="button" onClick={() => onShow(station)} className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+        <span className="block font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-volt-ink">Nearest charger</span>
+        <span className="mt-0.5 block truncate text-[15px] font-semibold text-ink">{station.name}</span>
+        <span className="block truncate text-[13px] text-muted">
+          {station.distanceKm !== undefined ? `${formatDistance(station.distanceKm)} away · ` : ''}
+          {station.address.area || station.address.city}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onNavigate(station)}
+        aria-label={`Directions to ${station.name}`}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-volt transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+      >
+        <Navigation2 aria-hidden="true" className="h-[18px] w-[18px]" />
+      </button>
     </div>
   )
 }

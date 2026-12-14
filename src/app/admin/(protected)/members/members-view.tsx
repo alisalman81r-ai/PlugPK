@@ -1,10 +1,12 @@
 // src/app/admin/(protected)/members/members-view.tsx
+import Link from 'next/link'
+
 import { AdminFilterChips } from '@/components/admin/AdminFilterChips'
 import { AdminPagination } from '@/components/admin/AdminPagination'
 import { AdminSearch } from '@/components/admin/AdminSearch'
 import { MemberList } from '@/components/admin/MemberList'
 import type { ListParams } from '@/components/admin/list-params'
-import { EmptyCard, Page, PageHead, k, plural, rise, s } from '@/components/admin/people/kit'
+import { EmptyCard, Ico, Page, PageHead, k, plural, rise, s } from '@/components/admin/people/kit'
 import type { MemberFilter, MemberListing, MemberSort } from '@/lib/db/admin-queries'
 
 const PATH = '/admin/members'
@@ -35,10 +37,16 @@ export function MembersView({
         title="Members"
         help={
           <>
-            <b>People who created an account on the site.</b> Real sign-ups, not invited users. Opening one shows the
+            <b>People who created an account on the site.</b> Sign-ups, plus accounts an admin added with Add account. Opening one shows the
             cars they added, the stations they saved and the clubs they joined. The admin role on an account is what
             grants access to this portal, and it is set on the member&rsquo;s page.
           </>
+        }
+        actions={
+          <Link href="/admin/members/new" className={k('btn', 'btn--ink')}>
+            <Ico n="plus" />
+            Add account
+          </Link>
         }
         description={
           counts.all === 0

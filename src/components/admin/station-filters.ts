@@ -8,7 +8,7 @@ import type { VenueType } from '@/lib/types'
   component as a client reference, not as the array.
 */
 
-export type StatusFilter = 'all' | 'available' | 'limited' | 'offline' | 'unknown'
+export type StatusFilter = 'all' | 'available' | 'limited' | 'offline' | 'unknown' | 'coming-soon'
 
 /**
  * Where a charger sits, as a filter.
@@ -42,4 +42,5 @@ export const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'limited', label: 'Limited' },
   { value: 'offline', label: 'Offline' },
   { value: 'unknown', label: 'Unknown' },
+  { value: 'coming-soon', label: 'Coming soon' },
 ]

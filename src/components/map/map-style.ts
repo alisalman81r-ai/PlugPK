@@ -6,7 +6,8 @@
 // palette, with crisp labels and
 // buildings that rise in 3D at street level.
 
-import type { ExpressionSpecification, Map as MaplibreMap } from 'maplibre-gl'
+import * as React from 'react'
+import type { ExpressionSpecification, Map as MaplibreMap, StyleSpecification } from 'maplibre-gl'
 
 /**
  * OpenFreeMap serves OpenStreetMap vector tiles with no key and no account.
@@ -14,6 +15,109 @@ import type { ExpressionSpecification, Map as MaplibreMap } from 'maplibre-gl'
  * street level); positron, the quiet one, has no POIs at all.
  */
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+
+/* ── Loading the style fast ───────────────────────────────────────────
+ *
+ * Measured on /map, the map took about 45 seconds to finish loading, and most
+ * of that was not the map anyone sees:
+ *
+ *   Liberty draws a Natural Earth shaded-relief raster (`ne2_shaded`) under
+ *   the country view. Each of its PNG tiles is 130–420 KB, and the country
+ *   view needs a dozen of them, more than the vector tiles that carry the
+ *   roads and names. brandMap() then turned that layer down to 18% opacity,
+ *   a hint nobody could make out. Turning a layer down does not stop its
+ *   tiles downloading, and MapLibre's `load` waits for every tile in the first
+ *   view, so the loading mark stayed up until the relief arrived.
+ *
+ *   Its labels read "latin name / local-script name", so the first frame
+ *   asked for Arabic-script and Devanagari glyph ranges as well as Latin —
+ *   about 1.8 MB of font files — before brandMap() switched every label to
+ *   English and those glyphs were never drawn.
+ *
+ *   The style JSON was only asked for once MapLibre's own JavaScript chunk had
+ *   arrived, so nothing from the tile server started until then.
+ *
+ * So the style is fetched here, once per visit, and as soon as a page with a
+ * map is opened (preloadMapStyle), in parallel with the map's JavaScript. The
+ * raster source and its layers are taken out, and the labels set to English,
+ * before MapLibre ever sees the style, so none of those tiles or glyphs is
+ * requested. /map and /routes share the one
+ * copy. If the fetch fails, the map falls back to the style URL, exactly as it
+ * loaded before, so this can make the map faster but never break it.
+ */
+
+type LoadedStyle = StyleSpecification | string
+
+let stylePromise: Promise<LoadedStyle> | null = null
+let styleResult: LoadedStyle | null = null
+
+/**
+ * The style as the site draws it, before MapLibre loads it: no raster sources
+ * or the layers that draw them, and every name label in English (the same
+ * rewrite brandMap() makes, see ENGLISH_NAME), so no glyph is fetched for a
+ * script the map will not show.
+ */
+function prepareStyle(style: StyleSpecification): StyleSpecification {
+  const raster = new Set(
+    Object.entries(style.sources)
+      .filter(([, source]) => source.type === 'raster' || source.type === 'raster-dem')
+      .map(([id]) => id),
+  )
+  return {
+    ...style,
+    sources: Object.fromEntries(Object.entries(style.sources).filter(([id]) => !raster.has(id))),
+    layers: style.layers
+      .filter((layer) => !('source' in layer) || !raster.has(String(layer.source)))
+      .map((layer) => {
+        if (layer.type !== 'symbol') return layer
+        const field = layer.layout?.['text-field']
+        if (field === undefined || field === null || !/"name|{name/.test(JSON.stringify(field))) return layer
+        return { ...layer, layout: { ...layer.layout, 'text-field': ENGLISH_NAME } }
+      }),
+  }
+}
+
+/**
+ * Starts fetching the map style, once. Safe to call from module scope: it does
+ * nothing on the server. A failed fetch resolves to the style URL and is
+ * retried on the next call.
+ */
+export function preloadMapStyle(): Promise<LoadedStyle> {
+  if (typeof window === 'undefined') return Promise.resolve(MAP_STYLE)
+  if (!stylePromise) {
+    stylePromise = fetch(MAP_STYLE)
+      .then((res) => (res.ok ? (res.json() as Promise<StyleSpecification>) : Promise.reject(new Error(`style ${res.status}`))))
+      .then((style) => {
+        styleResult = prepareStyle(style)
+        return styleResult
+      })
+      .catch(() => {
+        stylePromise = null
+        return MAP_STYLE
+      })
+  }
+  return stylePromise
+}
+
+/**
+ * The style to hand to <Map mapStyle>, or null while it is still loading.
+ * The object keeps its identity for the whole visit, so the map never sees a
+ * "new" style and never reloads one.
+ */
+export function useMapStyle(): LoadedStyle | null {
+  const [style, setStyle] = React.useState<LoadedStyle | null>(styleResult)
+  React.useEffect(() => {
+    if (style) return
+    let live = true
+    preloadMapStyle().then((next) => {
+      if (live) setStyle(next)
+    })
+    return () => {
+      live = false
+    }
+  }, [style])
+  return style
+}
 
 /**
  * The app's light palette, the same values as screens-map.js. The ground
@@ -123,6 +227,8 @@ export function brandMap(map: MaplibreMap) {
       paint(id, 'background-color', c.bg)
     } else if (type === 'raster') {
       // The relief shading under the country view, toned down to a hint.
+      // Normally gone already (see prepareStyle); this only runs when the
+      // style fell back to its URL and arrived with the raster still in it.
       paint(id, 'raster-opacity', ['interpolate', ['linear'], ['zoom'], 0, c.relief, 6, 0.04])
       paint(id, 'raster-saturation', -0.6)
     } else if (type === 'fill') {

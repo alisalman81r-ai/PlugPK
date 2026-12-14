@@ -152,6 +152,36 @@ export function CarsBrowser({
   const page = results.slice(0, visible)
   const remaining = results.length - page.length
 
+  /*
+    The rest of the catalogue loads as you scroll, and the footer waits for it.
+
+    A marker after the last card asks for the next PAGE_SIZE cars once it is
+    within 600px of the screen, so the list keeps going without a click. While
+    cars remain, html[data-more-below] hides the site footer (globals.css);
+    with the last car drawn the flag goes and the footer reveals itself at the
+    end exactly as on every other page. The "Show more" button stays as the
+    fallback for keyboard users and for a browser without IntersectionObserver.
+  */
+  const moreRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const el = moreRef.current
+    if (!el || remaining <= 0 || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setVisible((count) => count + PAGE_SIZE)
+      },
+      { rootMargin: '0px 0px 600px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [remaining, visible])
+
+  React.useEffect(() => {
+    const root = document.documentElement
+    root.toggleAttribute('data-more-below', remaining > 0)
+    return () => root.removeAttribute('data-more-below')
+  }, [remaining])
+
   // Cards rise in as they scroll into view; a new result set brings them all
   // in again, "Show more" only the new ones (page-cars.js animateIn).
   useCarEntrance(gridRef)
@@ -382,7 +412,7 @@ export function CarsBrowser({
           </ul>
 
           {remaining > 0 ? (
-            <div className="mt-10 grid justify-items-center gap-2.5">
+            <div ref={moreRef} data-cars-more="" className="mt-10 grid justify-items-center gap-2.5">
               <Btn variant="ink" size="lg" magnetic={false} onClick={() => setVisible((count) => count + PAGE_SIZE)}>
                 Show {Math.min(remaining, PAGE_SIZE)} more
               </Btn>

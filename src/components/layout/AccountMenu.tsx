@@ -46,7 +46,7 @@ export interface AccountMenuProps {
 function linksFor(isAdmin: boolean, hasBusiness: boolean) {
   return [
     isAdmin
-      ? { href: '/admin', label: 'Admin dashboard', icon: LayoutDashboard }
+      ? { href: '/admin', label: 'Super Admin dashboard', icon: LayoutDashboard }
       : { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ...(hasBusiness ? [{ href: '/business', label: 'Business portal', icon: Building2 }] : []),
     { href: '/dashboard/settings', label: 'Settings', icon: Settings },

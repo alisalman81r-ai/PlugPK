@@ -1,12 +1,12 @@
 // src/app/(main)/cars/compare/page.tsx
-import { ArrowLeft } from '@/components/ui/icons'
 import type { Metadata } from 'next'
 
 import { CarComparison } from '@/components/cars/CarComparison'
 import { CompareSelectionSync } from '@/components/cars/CompareSelectionSync'
 import { MAX_COMPARE } from '@/components/cars/compare-selection'
 import { Btn, BtnArrow, Hl, Lift, LiftBody, PageHero } from '@/components/v2/ui'
-import { getCarsByIdsFromDb, listCars } from '@/lib/db/car-queries'
+import { brandBeforeModel } from '@/lib/cars'
+import { getCarsByIdsFromDb, listPublicCars } from '@/lib/db/car-queries'
 
 /**
  * The comparison, addressed by URL.
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 }
 
 interface ComparePageProps {
-  searchParams: { ids?: string }
+  searchParams: { ids?: string; from?: string }
 }
 
 /** Shared with the catalogue's tray, so the two cannot disagree about the cap. */
@@ -41,9 +41,12 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
     .slice(0, MAX)
 
   const cars = await getCarsByIdsFromDb(ids)
+  // Opened from a car's page: offer the way back to it. Only a real car counts,
+  // so a hand-edited ?from= cannot put a dead link here.
+  const [fromCar] = searchParams.from ? await getCarsByIdsFromDb([searchParams.from]) : []
   // What the add control can offer: everything not already in the table.
   const chosen = new Set(cars.map((car) => car.id))
-  const available = (await listCars()).filter((car) => !chosen.has(car.id))
+  const available = (await listPublicCars()).filter((car) => !chosen.has(car.id))
 
   return (
     <>
@@ -54,14 +57,22 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
           </>
         }
         sub="Every published figure, lined up. Rows no car has a figure for are left out rather than filled with dashes."
+        back={
+          fromCar
+            ? { href: `/cars/${fromCar.slug}`, label: `Back to ${[brandBeforeModel(fromCar), fromCar.model].filter(Boolean).join(' ')}` }
+            : { href: '/cars', label: 'All cars' }
+        }
         actions={
           /* The way back to the catalogue. A real link rather than
              router.back(): adding a car rewrites the query string, and a
              reader arriving on a shared link has no history to go back to. */
-          <Btn href="/cars" variant="ghostDark" size="sm">
-            <ArrowLeft aria-hidden="true" />
-            All cars
-          </Btn>
+          <>
+            {fromCar ? (
+              <Btn href="/cars" variant="ghostDark" size="sm">
+                All cars
+              </Btn>
+            ) : null}
+          </>
         }
       />
 

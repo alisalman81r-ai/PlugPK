@@ -24,8 +24,8 @@ import type { PaymentMethod } from '@/lib/listing-application'
 
 const DEFAULT_FEE_PKR = 4999
 
-export interface PaymentAccount<M extends PaymentMethod = PaymentMethod> {
-  method: M
+export interface PaymentAccount {
+  method: PaymentMethod
   /** Bank name, or the wallet's name. */
   provider: string
   accountTitle: string
@@ -40,8 +40,21 @@ export function getListingFee(): number {
   return Number.isInteger(raw) && raw > 0 ? raw : DEFAULT_FEE_PKR
 }
 
-export function getPaymentAccounts(): PaymentAccount<Exclude<PaymentMethod, 'demo'>>[] {
-  const accounts: PaymentAccount<Exclude<PaymentMethod, 'demo'>>[] = []
+/*
+  ── Whether a listing has to pay the fee at all ──────────────────────────
+
+  Only while somewhere to pay is configured. With no payment account set, the
+  payment step is hidden from the signup and application pages, an application
+  is complete once the owner's CNIC is in, and an operator can approve it
+  without a payment. Setting any PAYMENT_* account brings the step and the
+  requirement back on the next deploy, with nothing else to change.
+*/
+export function isListingFeeRequired(): boolean {
+  return getPaymentAccounts().length > 0
+}
+
+export function getPaymentAccounts(): PaymentAccount[] {
+  const accounts: PaymentAccount[] = []
 
   const bankNumber = env('PAYMENT_BANK_ACCOUNT_NUMBER')
   const bankTitle = env('PAYMENT_BANK_ACCOUNT_TITLE')
@@ -66,23 +79,5 @@ export function getPaymentAccounts(): PaymentAccount<Exclude<PaymentMethod, 'dem
     }
   }
 
-  return accounts
-}
-
-/** True when the test-only demo payment is switched on (DEMO_PAYMENT_ENABLED=true). */
-export function isDemoPaymentEnabled(): boolean {
-  return env('DEMO_PAYMENT_ENABLED') === 'true'
-}
-
-/**
- * Where a listing fee can be paid: the real accounts, plus the demo payment
- * while DEMO_PAYMENT_ENABLED=true. For testing only, until a card gateway is
- * connected — never switch it on in production.
- */
-export function getListingPaymentAccounts(): PaymentAccount[] {
-  const accounts: PaymentAccount[] = [...getPaymentAccounts()]
-  if (isDemoPaymentEnabled()) {
-    accounts.push({ method: 'demo', provider: 'Test mode', accountTitle: 'plugpk test', accountNumber: '0000', iban: null })
-  }
   return accounts
 }

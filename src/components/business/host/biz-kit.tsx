@@ -300,14 +300,16 @@ export function Toggle({
   onChange,
   label,
   id,
+  disabled = false,
 }: {
   checked: boolean
   onChange: (next: boolean) => void
   label: string
   id?: string
+  disabled?: boolean
 }) {
   return (
-    <span className="relative inline-flex h-7 w-12 shrink-0">
+    <span className={cn('relative inline-flex h-7 w-12 shrink-0', disabled && 'opacity-50')}>
       <input
         id={id}
         type="checkbox"
@@ -315,7 +317,8 @@ export function Toggle({
         aria-label={label}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="peer absolute inset-0 z-[1] m-0 cursor-pointer opacity-0"
+        disabled={disabled}
+        className="peer absolute inset-0 z-[1] m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
       />
       <span
         aria-hidden="true"

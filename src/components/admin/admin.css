@@ -35,7 +35,7 @@
 :where(.adm) .side__brand svg { width: 30px; height: 30px; color: var(--volt); }
 :where(.adm) .side__word { font: 400 24px/1 var(--f-display); letter-spacing: -.022em; }
 :where(.adm) .side__word b { font-weight: 400; color: var(--volt); }
-:where(.adm) .side__chip { margin-left: 4px; padding: 4px 8px 3px; border-radius: 6px; border: 1px solid rgba(212,255,58,.45); color: var(--volt); font: 600 10px/1 var(--f-mono); letter-spacing: .14em; }
+:where(.adm) .side__chip { flex: none; white-space: nowrap; margin-left: 4px; padding: 4px 8px 3px; border-radius: 6px; border: 1px solid rgba(212,255,58,.45); color: var(--volt); font: 600 10px/1 var(--f-mono); letter-spacing: .14em; }
 :where(.adm) .side__nav { flex: 1; overflow-y: auto; padding: 4px 14px 16px; scrollbar-width: none; }
 :where(.adm) .side__group { margin: 18px 10px 8px; font: 600 11px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.38); }
 :where(.adm) .side__link { position: relative; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 12px; border-radius: 12px; color: rgba(255,255,255,.72); text-decoration: none; font-size: 15px; transition: background .2s, color .2s; }
@@ -158,7 +158,11 @@
 /* ---------- bento ---------- */
 :where(.adm) .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
 :where(.adm) .span-8 { grid-column: span 8; } :where(.adm) .span-4 { grid-column: span 4; } :where(.adm) .span-7 { grid-column: span 7; } :where(.adm) .span-5 { grid-column: span 5; }
-:where(.adm) .stack { display: grid; gap: 18px; align-content: start; }
+/* One column that is never wider than its track: a grid with no column template
+   sizes its implicit column to the widest thing inside, and one long row pushed
+   the dashboard past the screen on a phone and at 1280. */
+:where(.adm) .bento > * { min-width: 0; }
+:where(.adm) .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
 
 /* live network (the dark hero) */
 :where(.adm) .net { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 470px; }
@@ -361,6 +365,9 @@
 }
 @media (max-width: 1180px) {
   :where(.adm) .span-8, :where(.adm) .span-4, :where(.adm) .span-7, :where(.adm) .span-5 { grid-column: span 12; }
+  /* Beside the sidebar at ~1024 the 340px search left the breadcrumb a few
+     pixels ("Admin / [") — the search gives way first. */
+  :where(.adm) .top__search { width: min(340px, 24vw); }
 }
 @media (max-width: 980px) {
   .adm { grid-template-columns: 1fr; }
@@ -416,7 +423,7 @@
 /* =========================================================
    People, content and app pages
    ========================================================= */
-:where(.adm) .stack { display: grid; gap: 14px; align-content: start; }
+:where(.adm) .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 :where(.adm) .card.dash { border-style: dashed; box-shadow: none; background: rgba(255,255,255,.7); }
 :where(.adm) .meta { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
 :where(.adm) .meta span { display: inline-flex; align-items: center; gap: 6px; }
@@ -607,11 +614,23 @@
 :where(.adm) .upd small { display: block; margin-top: 8px; font-size: 12px; color: var(--fog); }
 
 /* dialog */
-:where(.adm) .dlg { width: min(460px, calc(100vw - 32px)); padding: 28px; border: 0; border-radius: 24px; box-shadow: 0 40px 100px -30px rgba(0,0,0,.6); }
+/* margin:auto centres the modal: the base reset (globals.css) sets margin 0 on every element, which pinned it to the top-left corner. */
+:where(.adm) .dlg { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; margin: auto; padding: 28px; border: 0; border-radius: 24px; box-shadow: 0 40px 100px -30px rgba(0,0,0,.6); }
 :where(.adm) .dlg::backdrop { background: rgba(11,12,14,.55); backdrop-filter: blur(4px); }
 :where(.adm) .dlg h2 { margin: 0; font: 400 26px/1.1 var(--f-display); }
 :where(.adm) .dlg p { margin: 12px 0 0; color: var(--muted); line-height: 1.55; }
 :where(.adm) .dlg__btns { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+/* The confirmation dialog (DeleteButton): an icon, the question centred, two equal buttons. */
+:where(.adm) .dlg--confirm { padding: 32px 28px 26px; text-align: center; }
+:where(.adm) .dlg--confirm h2 { font-size: 23px; line-height: 1.15; overflow-wrap: anywhere; }
+:where(.adm) .dlg--confirm .dlg__btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 26px; }
+:where(.adm) .dlg--confirm .dlg__btns .btn { width: 100%; justify-content: center; }
+:where(.adm) .dlg__icon { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 18px; }
+:where(.adm) .dlg__icon svg { width: 26px; height: 26px; }
+:where(.adm) .dlg__icon--danger { background: rgba(194,65,12,.1); color: #c2410c; box-shadow: inset 0 0 0 1px rgba(194,65,12,.18); }
+:where(.adm) .dlg[open] { animation: dlg-in .22s cubic-bezier(.16,1,.3,1); }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :where(.adm) .dlg[open] { animation: none; } }
 
 @media (max-width: 1360px) { :where(.adm) .kpis--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } :where(.adm) .rsum { grid-template-columns: auto 1fr; } :where(.adm) .rsum__st { grid-column: 1 / -1; } }
 @media (max-width: 1100px) { :where(.adm) .kpis--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -671,7 +690,7 @@
 :where(.adm) .crumb { min-width: 0; white-space: nowrap; }
 :where(.adm) .crumb a { color: var(--muted); text-decoration: none; transition: color .2s; }
 :where(.adm) .crumb a:hover { color: var(--ink); }
-:where(.adm) .crumb b { overflow: hidden; text-overflow: ellipsis; }
+:where(.adm) .crumb b { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 :where(.adm) .crumb > span { color: var(--fog); }
 :where(.adm) .top__find { margin-left: auto; }
 :where(.adm) .top__find .top__search { display: block; margin-left: 0; }

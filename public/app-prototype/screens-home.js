@@ -256,9 +256,11 @@ function authScreen() {
           <button class="${up ? '' : 'on'}" role="tab" aria-selected="${!up}" data-a="authTo" data-v="signin">Sign in</button>
         </div>
       </div>
+      ${otherWaysHtml() ? `<div class="pad mt-16">${otherWaysHtml()}</div>` : ''}
       <form class="pad stack gap-12 mt-16" data-submit="authSubmit" novalidate>
         ${up ? `<div><label class="label" for="au-name">Full name</label><div class="field"><span class="lead">${ic('user', 18)}</span><input class="input ${e.name ? 'bad' : ''}" id="au-name" name="name" autocomplete="name" placeholder="Ahmed Raza" value="${esc(v.name)}"></div>${err('name')}</div>` : ''}
-        <div><label class="label" for="au-email">Email</label><div class="field"><span class="lead">${ic('mail', 18)}</span><input class="input ${e.email ? 'bad' : ''}" id="au-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(v.email)}"></div>${err('email')}</div>
+        <div><label class="label" for="au-email">${up ? 'Email' : 'Email or phone number'}</label><div class="field"><span class="lead">${ic('mail', 18)}</span><input class="input ${e.email ? 'bad' : ''}" id="au-email" name="email" type="${up ? 'email' : 'text'}" autocomplete="${up ? 'email' : 'username'}" placeholder="${up ? 'you@example.com' : 'you@example.com or 0300 1234567'}" value="${esc(v.email)}"></div>${err('email')}</div>
+        ${up ? `<div><label class="label" for="au-phone">Phone number</label><div class="field"><span class="lead">${ic('phone', 18)}</span><input class="input ${e.phone ? 'bad' : ''}" id="au-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0300 1234567" value="${esc(v.phone)}"></div>${err('phone')}</div>` : ''}
         <div>
           <div class="row between"><label class="label" for="au-pass">Password</label>${!up ? '<button type="button" class="link" style="min-height:0;margin-bottom:6px" data-a="forgot">Forgot password?</button>' : ''}</div>
           <div class="field"><span class="lead">${ic('lock', 18)}</span><input class="input ${e.password ? 'bad' : ''}" id="au-pass" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : 'Your password'}" style="padding-right:52px">
@@ -352,7 +354,11 @@ Object.assign(A, {
     const up = U.authMode === 'signup'
     const err = {}
     if (up && !v.name?.trim()) err.name = 'Enter your name so other drivers know who’s posting.'
-    if (!/^\S+@\S+\.\S+$/.test(v.email || '')) err.email = 'Enter an email address like name@example.com.'
+    // Sign-in takes the email or the phone number; sign-up asks for both.
+    const isEmail = /^\S+@\S+\.\S+$/.test(v.email || '')
+    const isPhone = /^[+\d\s()-]{10,20}$/.test((v.email || '').trim())
+    if (up ? !isEmail : !isEmail && !isPhone) err.email = up ? 'Enter an email address like name@example.com.' : 'Enter your email or phone number.'
+    if (up && !/^[+\d\s()-]{10,20}$/.test((v.phone || '').trim())) err.phone = 'Enter your phone number, like 0300 1234567.'
     if ((v.password || '').length < 8) err.password = up ? 'Use at least 8 characters.' : 'That password is too short to be yours.'
     U.authVals = v
     if (Object.keys(err).length) { U.authErr = err; return render() }

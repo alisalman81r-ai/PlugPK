@@ -10,7 +10,7 @@ import { PhotoFrame } from '@/components/ui'
 import { ThemedSelect } from '@/components/ui/ThemedSelect'
 import { CARD, Tag, type TagTone, btnClass } from '@/components/v2/ui'
 import type { Car, CarCategory } from '@/data/cars'
-import { carDisplayName, dcWindow, formatPkr, formatSpan } from '@/lib/cars'
+import { brandBeforeModel, carDisplayName, dcWindow, distinctVariant, formatPkr, formatSpan, reachesHundred, zeroToHundred } from '@/lib/cars'
 
 import { CarPhoto, useCarEntrance } from './car-motion'
 import { CAR_ENTRANCE_ITEM, CAR_HOVER, PHOTO_HOVER, STAGE, STAGE_HOVER } from './car-ui'
@@ -70,6 +70,8 @@ interface Row {
   better?: 'higher' | 'lower'
   /** Suffix for the bar's screen-reader description. */
   unit?: string
+  /** Said in place of the "not published" dash when a figure cannot exist for this car. */
+  note?: (car: Car) => string | null
 }
 
 /*
@@ -230,10 +232,11 @@ const GROUPS: Array<{ title: string; rows: Row[] }> = [
       },
       {
         label: '0–100 km/h',
-        value: (car) => (car.acceleration ? `${car.acceleration} ${car.accelerationUnit}` : null),
-        number: (car) => car.acceleration,
+        value: (car) => zeroToHundred(car),
+        number: (car) => (zeroToHundred(car) ? car.acceleration : null),
         better: 'lower',
         unit: 'seconds',
+        note: (car) => (reachesHundred(car) ? null : `Doesn’t reach 100 km/h (tops out at ${car.topSpeed} km/h)`),
       },
       {
         label: 'Top speed',
@@ -304,7 +307,13 @@ export function CarComparison({ cars, available, max }: CarComparisonProps) {
     // Remembered before navigating: emptying the table goes to /cars, which
     // has no ids for the page's own sync to write.
     writeComparedIds(ids)
-    router.push(ids.length === 0 ? '/cars' : `/cars/compare?ids=${ids.join(',')}`)
+    // Keeps `from`, so "Back to <car>" survives adding or removing a car.
+    const from = new URLSearchParams(window.location.search).get('from')
+    router.push(
+      ids.length === 0
+        ? '/cars'
+        : `/cars/compare?ids=${ids.join(',')}${from ? `&from=${encodeURIComponent(from)}` : ''}`,
+    )
   }
 
   /**
@@ -459,9 +468,9 @@ export function CarComparison({ cars, available, max }: CarComparisonProps) {
                             same model may sit side by side — so the trim is the only
                             thing telling them apart and it must not be truncated
                             into the model name. */}
-                        {car.variant ? (
+                        {distinctVariant(car) ? (
                           <span className="mt-1 block text-[12.5px] leading-snug text-muted">
-                            {car.variant}
+                            {distinctVariant(car)}
                           </span>
                         ) : null}
                       </span>
@@ -594,8 +603,14 @@ export function CarComparison({ cars, available, max }: CarComparisonProps) {
         navbar) and scrolls vertically too; inside it the header row sticks at
         the top and the label column at the left, and a reader thirty rows down
         still knows which column is which car.
+
+        No overscroll-contain. The pane is nearly a screen tall, so with the
+        pointer on it a reader scrolled the table to its end and then nothing:
+        the page below (the "add a car" panel, the footer) could not be reached
+        without moving off the table. Left to chain, the wheel or swipe moves
+        the table to its end and then carries on down the page.
       */}
-      <div data-reveal="" className="mt-4 max-h-[calc(100dvh-var(--nav-h)-2rem)] overflow-auto overscroll-contain rounded-[22px] border border-ink/10 bg-white shadow-e1">
+      <div data-reveal="" data-compare-pane="" className="mt-4 max-h-[calc(100dvh-var(--nav-h)-2rem)] overflow-auto rounded-[22px] border border-ink/10 bg-white shadow-e1">
         <table className="w-full min-w-[42rem] border-collapse text-left">
           <caption className="sr-only">
             Specification comparison of {cars.map((car) => carDisplayName(car)).join(', ')}
@@ -623,11 +638,11 @@ export function CarComparison({ cars, available, max }: CarComparisonProps) {
                   className="sticky top-0 z-20 border-b border-l border-ink/10 bg-white px-4 py-3 text-left align-bottom"
                 >
                   <span className="block text-sm font-semibold leading-snug text-ink">
-                    {car.brand} <span className="font-normal text-muted">{car.model}</span>
+                    {brandBeforeModel(car)}{brandBeforeModel(car) ? " " : null}<span className={brandBeforeModel(car) ? "font-normal text-muted" : undefined}>{car.model}</span>
                   </span>
-                  {car.variant ? (
+                  {distinctVariant(car) ? (
                     <span className="mt-0.5 block text-xs leading-snug text-muted">
-                      {car.variant}
+                      {distinctVariant(car)}
                     </span>
                   ) : null}
                 </th>
@@ -725,6 +740,8 @@ export function CarComparison({ cars, available, max }: CarComparisonProps) {
                                   </div>
                                 ) : null}
                               </div>
+                            ) : row.note?.(car) ? (
+                              <span className="text-sm text-muted">{row.note(car)}</span>
                             ) : (
                               <span className="text-sm text-fog">
                                 <span aria-hidden="true">—</span>

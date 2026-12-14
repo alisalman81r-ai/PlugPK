@@ -53,12 +53,31 @@ export function useCarEntrance(listRef: React.RefObject<HTMLElement>) {
     })
 
     if (prefersReduced()) return
-    gsap.set(items, { autoAlpha: 0, y: 36 })
+    /*
+      On the compositor: a 3D transform and will-change put each card on its
+      own layer while it moves, so the browser slides a finished bitmap rather
+      than repainting the card (photo, text, shadow) every frame. Measured on
+      the catalogue: with the 2D tween 87% of scroll frames ran long; without
+      the tween, 18%. will-change is dropped when the card has arrived, so the
+      settled grid does not hold a layer per card.
+    */
+    gsap.set(items, { autoAlpha: 0, y: 36, force3D: true, willChange: 'transform, opacity' })
     const created = ScrollTrigger.batch(items, {
       start: 'top 95%',
       once: true,
       onEnter: (batch) =>
-        gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.06, overwrite: true }),
+        gsap.to(batch, {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.9,
+          ease: 'expo.out',
+          stagger: 0.06,
+          overwrite: true,
+          force3D: true,
+          onComplete: () => {
+            gsap.set(batch, { clearProps: 'transform,willChange' })
+          },
+        }),
     })
     triggers.current.push(...created)
     ScrollTrigger.refresh()

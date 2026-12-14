@@ -23,6 +23,10 @@ import { cn } from '@/lib/utils'
  * One paid plan, not two at the same price, and the feature list is what the
  * application actually does for every approved listing — there are no plan
  * tiers in the schema and nothing ranks, features or highlights a listing.
+ *
+ * Standard is free for now: its usual price is shown struck through beside a
+ * FREE badge, with a FREE ribbon across the card's corner, so the offer reads
+ * as a waiver of a real price rather than a price that never existed.
  */
 
 interface Plan {
@@ -35,6 +39,8 @@ interface Plan {
   features: string[]
   cta: { label: string; href: string }
   featured?: boolean
+  /** Shown free: the amount struck through, a FREE badge and a corner ribbon. */
+  free?: boolean
 }
 
 const PLANS: Plan[] = [
@@ -51,6 +57,7 @@ const PLANS: Plan[] = [
     ],
     cta: { label: 'List your charger', href: '/business/signup' },
     featured: true,
+    free: true,
   },
   {
     name: 'Enterprise',
@@ -77,7 +84,7 @@ export function PartnerPricing() {
           eyebrow="Plans"
           title={
             <>
-              One price to list. <Hl>Growing is optional.</Hl>
+              Free to list. <Hl>Grow when ready.</Hl>
             </>
           }
           lead="You keep what drivers pay you on every plan — plugpk never takes a cut of your charging revenue."
@@ -105,6 +112,15 @@ export function PartnerPricing() {
                   </>
                 ) : null}
 
+                {/* A ribbon across the top-right corner, clipped to the card's rounded edge. */}
+                {plan.free ? (
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                    <span className="absolute right-[-64px] top-[30px] flex w-[250px] rotate-45 items-center justify-center gap-3 bg-volt py-[7px] font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-ink shadow-[0_10px_24px_-10px_rgba(212,255,58,.8)] sm:right-[-58px] sm:top-[34px]">
+                      Free <span className="text-[9px]">★</span> Free <span className="text-[9px]">★</span> Free
+                    </span>
+                  </span>
+                ) : null}
+
                 <h3 className="m-0 font-display text-[32px] font-normal leading-[1.05] pg-medium">{plan.name}</h3>
                 <p className={cn('mt-2 text-[15px]', plan.featured ? 'text-white/60' : 'text-muted')}>{plan.tagline}</p>
 
@@ -114,7 +130,20 @@ export function PartnerPricing() {
                     plan.featured ? 'border-white/10' : 'border-ink/10',
                   )}
                 >
-                  {plan.amount ? (
+                  {plan.amount && plan.free ? (
+                    <>
+                      <s
+                        className="whitespace-nowrap font-mono text-[clamp(26px,3vw,34px)] font-semibold leading-none tracking-[-0.02em] text-white/45 decoration-[#FF5A1F] decoration-[3px] tabular-nums"
+                        aria-label={`Usually PKR ${plan.amount.toLocaleString('en-PK')} ${plan.cadence ?? ''}`}
+                      >
+                        Rs {plan.amount.toLocaleString('en-PK')}
+                      </s>
+                      <b className="inline-flex items-center gap-2 self-center rounded-full bg-volt px-5 py-2.5 font-display text-[clamp(30px,3.6vw,40px)] font-normal leading-none text-ink shadow-[0_0_34px_-6px_rgba(212,255,58,.75)] pg-medium">
+                        <Check size={22} strokeWidth={2.6} aria-hidden="true" />
+                        FREE
+                      </b>
+                    </>
+                  ) : plan.amount ? (
                     <>
                       <b className="inline-flex items-baseline gap-2.5 whitespace-nowrap font-mono text-[clamp(44px,5vw,60px)] font-semibold leading-none tracking-[-0.03em] tabular-nums">
                         <small className="mt-[0.25em] self-start text-[0.36em] tracking-[0.06em] opacity-70">PKR</small>

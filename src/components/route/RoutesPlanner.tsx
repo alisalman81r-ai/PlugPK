@@ -1,46 +1,59 @@
 // src/components/route/RoutesPlanner.tsx
 'use client'
 
-import { Bookmark, BookmarkCheck, Check, ChevronLeft, Route as RouteIcon, Share2 } from '@/components/ui/icons'
+import { Bookmark, BookmarkCheck, Check, Pencil, Route as RouteIcon, Share2, X } from '@/components/ui/icons'
+import dynamic from 'next/dynamic'
 import * as React from 'react'
 
-import { MorphIcon } from '@/components/ui'
-
+import { GLASS_CARD, GLASS_EDGE, GLASS_GLOW, GLASS_SCROLL, GLASS_SHELL_LG } from '@/components/map/glass'
+import { MAP_STAGE, PANEL_GUTTER, PANEL_WIDTH } from '@/components/map/layout'
+import { MapLoadingMark } from '@/components/map/MapLoadingMark'
+import { preloadMapStyle } from '@/components/map/map-style'
 import { PopularRoutes } from '@/components/route/PopularRoutes'
-import { RouteHero } from '@/components/route/RouteHero'
-import { RouteHowItWorks } from '@/components/route/RouteHowItWorks'
 import { RouteInputForm, VEHICLE_TRIGGER_ID } from '@/components/route/RouteInputForm'
 import { RouteResultsView } from '@/components/route/RouteResultsView'
-import { getLenis } from '@/components/motion/MotionProvider'
-import { Btn, Faq, Hl, PageHero, SectionHead, WRAP } from '@/components/v2/ui'
+import { MorphIcon } from '@/components/ui'
+import { Faq, Hl, SectionHead, WRAP } from '@/components/v2/ui'
 import { useMyCar } from '@/hooks/useMyCar'
 import { useRoutePlanner } from '@/hooks/useRoutePlanner'
+import { sheetTransform, useSheet } from '@/hooks/useSheet'
+import { formatDuration as formatChargeDuration } from '@/lib/charging-time'
 import { saveMyRoute } from '@/lib/db/route-actions'
-import { gsap, prefersReduced } from '@/lib/gsap'
 import { ROUTES_FAQS } from '@/lib/faqs'
+import { gsap, prefersReduced } from '@/lib/gsap'
 import type { PopularRoute } from '@/lib/route-distances'
-import { vehicleName, withArticle, type RouteVehicle } from '@/lib/route-plan'
+import { vehicleName, type RouteVehicle } from '@/lib/route-plan'
 import type { Station } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, formatDuration } from '@/lib/utils'
 
 /**
- * The planning page reads: orient, pick a known route, or fill in your own.
+ * The route planner: the map is the page, and the planner is a black glass
+ * panel over it.
  *
- * Popular routes come before the form. Most people planning an EV drive in
- * Pakistan are on one of six corridors, and for them a tap should be the whole
- * interaction — previously those six sat at the very bottom, below the form and
- * below a three-step explainer, so the shortcut was the last thing anyone saw.
+ *   - The map (RouteMap) fills the screen under the navbar, with every listed
+ *     charger on it. It previews the two cities as they are typed and draws
+ *     the plan once there is one.
+ *   - Desktop: the panel runs down the left — the trip form at its head, then
+ *     the popular routes, or the plan once made. The map's camera is padded by
+ *     the panel's width so nothing is framed underneath it.
+ *   - Phone: the same panel is a sheet at the bottom. It starts raised on the
+ *     form; a plan lowers it so the route on the map can be seen, with the
+ *     trip's headline still showing in its peek.
  *
- * Everything shares the map page's shape: one dark band, one measure down the
- * page, and the first card lifted up into the band so it reads as the thing the
- * page is for.
+ * It replaced an ink hero, a popular-routes sheet, a form card and a results
+ * page with a drawn straight-line map beside the plan.
  */
 
-/** One measure, matching /map, so the two pages line up edge for edge. */
-const STAGE = 'mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10'
+// Both map SDKs need `window`; the map arrives as its own chunk.
+// The style starts downloading now, alongside that chunk, not after it.
+preloadMapStyle()
+const RouteMap = dynamic(() => import('@/components/route/RouteMap').then((mod) => mod.RouteMap), {
+  ssr: false,
+  loading: () => <MapLoadingMark />,
+})
 
-/** How far the popular-routes card is pulled up into the dark band. */
-const CARD_LIFT = '-mt-20 sm:-mt-24 lg:-mt-28'
+/** How much of the lowered sheet shows: its grab zone and the trip's headline. */
+const SHEET_PEEK = 150
 
 export interface RoutesPlannerProps {
   /** The EVs the planner can route, read from the catalogue by the page. */
@@ -52,17 +65,27 @@ export interface RoutesPlannerProps {
 /** Signed in, signed out, or not known yet — the last is not the same as out. */
 type Viewer = { name: string } | null | undefined
 
+/** lg and up, live. False on the server and first paint: the classes carry the layout until then. */
+function useIsDesktop() {
+  const [desktop, setDesktop] = React.useState(false)
+  React.useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)')
+    const update = () => setDesktop(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return desktop
+}
+
 export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
   const planner = useRoutePlanner(stations)
+  const isDesktop = useIsDesktop()
+  const sheet = useSheet(true)
 
   /*
     Signed in? Asked of /api/me, the endpoint the header also asks. Undefined
     until it answers, so neither "Save" nor "Sign in to save" flashes up wrong.
-
-    The header (Navbar) makes the same request on its own, so /routes asks
-    twice. useCurrentUser would not fix that — it is a server action, a third
-    kind of request, not a shared cache — so it is left as one fetch here until
-    the header and this page can share one source.
   */
   const [viewer, setViewer] = React.useState<Viewer>(undefined)
   React.useEffect(() => {
@@ -112,8 +135,7 @@ export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
 
   /*
     The driver's own car, from their garage, once the link has been read:
-    only when the link named no car and none is picked yet. No car in the
-    garage, nothing is pre-selected.
+    only when the link named no car and none is picked yet.
   */
   const myCar = useMyCar()
   const appliedMyCar = React.useRef(false)
@@ -133,8 +155,10 @@ export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
     void calculateRoute()
   }, [autoRun, canCalculate, calculateRoute])
 
+  const route = planner.plannedRoute
+  const { setOpen: setSheetOpen } = sheet
+  const scrollRef = React.useRef<HTMLDivElement>(null)
   React.useEffect(() => {
-    const route = planner.plannedRoute
     const url = new URL(window.location.href)
     for (const key of ['from', 'to', 'car', 'battery']) url.searchParams.delete(key)
     if (route) {
@@ -147,11 +171,14 @@ export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
     window.history.replaceState(null, '', url)
     setReturnTo(`${url.pathname}${url.search}`)
     setSaveError(null)
-  }, [planner.plannedRoute])
+    // A new plan: the panel starts at its top, and on a phone the sheet
+    // lowers so the route on the map shows.
+    scrollRef.current?.scrollTo({ top: 0 })
+    if (route) setSheetOpen(false)
+  }, [route, setSheetOpen])
 
   /** Saved to the account at once; put back if the server refuses. */
   const handleSave = React.useCallback(async () => {
-    const route = planner.plannedRoute
     if (!route || planner.isSaved) return
     planner.saveRoute()
     setSaveError(null)
@@ -169,8 +196,7 @@ export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
       planner.unsaveRoute()
       setSaveError(result?.message ?? 'Could not save this route. Try again.')
     }
-  }, [planner])
-  const planRef = React.useRef<HTMLElement>(null)
+  }, [planner, route])
 
   /** The copy button's label for 2.4s after a press, as page-routes.js does. */
   const copiedTimer = React.useRef<number>()
@@ -188,173 +214,242 @@ export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
   }, [])
 
   /**
-   * Cities with a charger, counted from the listings the planner actually
-   * routes through — the same list the map shows.
-   */
-  const cityCount = React.useMemo(
-    () => new Set(stations.map((station) => station.address.city)).size,
-    [stations],
-  )
-
-  /**
-   * A tapped route fills the form in and takes the reader to it
-   * (page-routes.js, popular routes → planner): Lenis glides to the planner
-   * section, 80px clear of the navbar, over 1.1s. With a car already picked
-   * the plan runs 0.7s later; without one, at 0.9s the EV picker takes focus
-   * and flashes a volt ring four times so the next step is obvious.
+   * A tapped popular route fills the form in. With a car already picked it
+   * plans at once; without one, the EV picker takes focus and flashes a volt
+   * ring so the next step is obvious.
    */
   const popularTimer = React.useRef<number>()
   React.useEffect(() => () => window.clearTimeout(popularTimer.current), [])
   const applyPopularRoute = React.useCallback(
-    (route: PopularRoute) => {
-      setOrigin(route.from)
-      setDestination(route.to)
-      const reduce = prefersReduced()
-      const section = planRef.current
-      const lenis = getLenis()
-      if (section) {
-        if (lenis) lenis.scrollTo(section, { offset: -80, duration: 1.1 })
-        else section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })
-      }
+    (picked: PopularRoute) => {
+      setOrigin(picked.from)
+      setDestination(picked.to)
       window.clearTimeout(popularTimer.current)
       if (selectedVehicle) {
-        popularTimer.current = window.setTimeout(() => setAutoRun(true), reduce ? 0 : 700)
+        setAutoRun(true)
         return
       }
+      const reduce = prefersReduced()
       popularTimer.current = window.setTimeout(
         () => {
           const trigger = document.getElementById(VEHICLE_TRIGGER_ID)
           if (!trigger) return
+          trigger.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
           trigger.focus({ preventScroll: true })
           if (!reduce) {
             gsap.fromTo(
               trigger,
               { boxShadow: '0 0 0 0 rgba(212,255,58,0)' },
               {
-                boxShadow: '0 0 0 8px rgba(212,255,58,.75)',
+                boxShadow: '0 0 0 6px rgba(212,255,58,.7)',
                 duration: 0.35,
                 yoyo: true,
                 repeat: 3,
                 ease: 'power2.inOut',
                 clearProps: 'boxShadow',
-                // A yoyo ends on its start value, where GSAP skips clearProps;
-                // clear it here so the picker's own focus halo comes back.
+                // A yoyo ends on its start value, where GSAP skips clearProps.
                 onComplete: () => void gsap.set(trigger, { clearProps: 'boxShadow' }),
               },
             )
           }
         },
-        reduce ? 0 : 900,
+        reduce ? 0 : 250,
       )
     },
     [setOrigin, setDestination, selectedVehicle],
   )
 
-  const showResults = planner.hasCalculated && planner.plannedRoute !== null
-  const route = planner.plannedRoute
+  /** A stop's name in the plan: fly the map to it (and lower the sheet on a phone). */
+  const [focus, setFocus] = React.useState<{ order: number; n: number } | null>(null)
+  const focusStop = React.useCallback(
+    (order: number) => {
+      setFocus((prev) => ({ order, n: (prev?.n ?? 0) + 1 }))
+      setSheetOpen(false)
+    },
+    [setSheetOpen],
+  )
+
+  /** A nearby charger picked in the plan: fly the map to it (and lower the sheet on a phone). */
+  const [flyTo, setFlyTo] = React.useState<{ lat: number; lng: number; n: number } | null>(null)
+  const focusPlace = React.useCallback(
+    (at: { lat: number; lng: number }) => {
+      setFlyTo((prev) => ({ ...at, n: (prev?.n ?? 0) + 1 }))
+      setSheetOpen(false)
+    },
+    [setSheetOpen],
+  )
+
+  /** The form still describes the plan on screen. */
+  const isPlanned =
+    route !== null &&
+    route.origin === planner.origin.trim() &&
+    route.destination === planner.destination.trim() &&
+    route.vehicle.id === planner.selectedVehicle?.id &&
+    route.startPercent === planner.batteryPercent
+
+  /** The form, folded while a plan is on screen until "Edit trip" opens it. */
+  const [editing, setEditing] = React.useState(false)
+  React.useEffect(() => {
+    setEditing(false)
+  }, [route])
+
+  const unreachable = route?.plan.status === 'unreachable'
+  const total = route
+    ? unreachable
+      ? 'not possible on listed chargers'
+      : `~${formatDuration(Math.round(route.estimatedDriveTimeMinutes + route.totalChargingTimeMinutes))}`
+    : null
 
   /*
-    Saving is an account feature. Signed out, the button used to vanish, so
-    nobody knew it existed; now it is a link to sign in that brings the
-    visitor back to this same plan (it lives in the query string).
+    Saving is an account feature. Signed out, it is a link to sign in that
+    brings the visitor back to this same plan (it lives in the query string).
   */
+  const ACTION = 'inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt [&_svg]:h-4 [&_svg]:w-4'
   const saveControl = viewer ? (
-    <Btn
-      magnetic={false}
+    <button
+      type="button"
       onClick={() => void handleSave()}
-      variant={planner.isSaved ? 'ink' : 'volt'}
-      size="sm"
       aria-pressed={planner.isSaved}
-      className={planner.isSaved ? 'bg-ink text-volt hover:bg-ink hover:text-volt' : undefined}
+      className={cn(ACTION, planner.isSaved ? 'border border-volt/50 bg-volt/[0.12] text-volt' : 'bg-volt text-ink hover:bg-[#E0FF6B]')}
     >
       <MorphIcon active={planner.isSaved} on={BookmarkCheck} off={Bookmark} size={16} />
       {planner.isSaved ? 'Saved' : 'Save route'}
-    </Btn>
+    </button>
   ) : viewer === null ? (
-    <Btn href={`/login?redirect=${encodeURIComponent(returnTo)}`} variant="volt" size="sm" magnetic={false}>
+    <a href={`/login?redirect=${encodeURIComponent(returnTo)}`} className={cn(ACTION, 'bg-volt text-ink hover:bg-[#E0FF6B]')}>
       <Bookmark aria-hidden="true" />
-      Sign in to save this route
-    </Btn>
+      Sign in to save
+    </a>
   ) : null
 
   return (
     <>
-      {showResults && route ? (
-        <>
-          <PageHero
-            eyebrow="Your route"
-            title={
-              <>
-                {route.origin} <span className="text-white/35">→</span> <Hl dark>{route.destination}</Hl>
-              </>
-            }
-            sub={
-              <>
-                In {withArticle(vehicleName(route.vehicle))}, leaving with{' '}
-                <span className="font-mono text-white">{route.startPercent}%</span>
-              </>
-            }
-            actions={
-              <Btn onClick={planner.resetRoute} variant="ghostDark" size="sm" magnetic={false}>
-                <ChevronLeft aria-hidden="true" />
-                Plan another route
-              </Btn>
-            }
-          />
+      <section
+        data-theme="light"
+        aria-label="Route planner"
+        style={
+          {
+            '--panel-w': `${PANEL_WIDTH}px`,
+            '--sheet-y': sheetTransform(sheet, SHEET_PEEK),
+          } as React.CSSProperties
+        }
+        className={cn('relative isolate overflow-hidden bg-[#ECEAE3]', MAP_STAGE)}
+      >
+        <h1 className="sr-only">EV route planner for Pakistan</h1>
+        <link rel="preconnect" href="https://tiles.openfreemap.org" crossOrigin="anonymous" />
 
-          {/* The plan and its map, lifted into the hero like the sheet on
-              the planning view. Not a <Lift>: that clips its overflow, which
-              would stop the map sticking beside a long plan. */}
-          <div data-theme="light" className="relative z-[3] -mt-[84px] sm:-mt-28">
-            <div className={WRAP}>
-              <RouteResultsView
-                trip={route}
-                stations={stations}
-                actions={
-                  <>
-                    {saveControl}
-                    <Btn onClick={handleShare} variant="ink" size="sm" magnetic={false}>
-                      {copied === 'done' ? <Check aria-hidden="true" /> : <Share2 aria-hidden="true" />}
-                      {copied === 'done'
-                        ? 'Link copied'
-                        : copied === 'failed'
-                          ? 'Copy the address bar to share'
-                          : 'Copy link to this plan'}
-                    </Btn>
-                  </>
-                }
-              />
-              {saveError ? (
-                <p
-                  role="alert"
-                  className="mt-4 rounded-2xl border border-[#FFCDBC] bg-[#FFECE6] px-4 py-3 text-center text-sm font-medium text-[#B42E05]"
-                >
-                  {saveError}
-                </p>
-              ) : null}
-            </div>
-          </div>
-          <div data-theme="light" className="h-[clamp(64px,7vw,104px)] bg-chalk" />
-        </>
-      ) : (
-        <>
-          <RouteHero vehicleCount={vehicles.length} stationCount={stations.length} cityCount={cityCount} />
-
-          {/* ── Popular routes, lifted into the band ─────────────── */}
-          <PopularRoutes
-            onSelect={applyPopularRoute}
+        {/* ── The map ── */}
+        <div className="absolute inset-0">
+          <RouteMap
+            trip={route}
             origin={planner.origin}
             destination={planner.destination}
+            stations={stations}
+            padLeft={isDesktop ? PANEL_WIDTH + PANEL_GUTTER : 0}
+            padBottom={isDesktop ? 0 : SHEET_PEEK}
+            focus={focus}
+            flyTo={flyTo}
+            onAddStop={planner.addStop}
+            onRemoveStop={planner.removeStop}
           />
+        </div>
 
-          {/* ── The planner ──────────────────────────────────────── */}
-          <section
-            data-theme="light"
-            ref={planRef}
-            aria-label="Plan your route"
-            className="bg-chalk pb-[clamp(56px,6vw,88px)] pt-[clamp(64px,7vw,104px)]"
-          >
-            <div id="route-planner" className={cn(WRAP, 'scroll-mt-24')}>
+        {/* ── The planner: a panel down the left from lg, a sheet below it ── */}
+        <section
+          aria-label="Plan your route"
+          className={cn(
+            'absolute isolate z-20 flex min-h-0 flex-col overflow-hidden text-white',
+            GLASS_SHELL_LG,
+            'max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-3 max-lg:rounded-t-[28px] max-lg:shadow-[0_-12px_40px_-12px_rgba(11,12,14,.5)] max-lg:[transform:var(--sheet-y)]',
+            sheet.drag === null && 'max-lg:[transition:transform_.45s_cubic-bezier(.16,1,.3,1)]',
+            // GLASS_FRAME, from lg only (written out: Tailwind needs literal classes).
+            'lg:bottom-4 lg:left-4 lg:top-4 lg:w-[var(--panel-w)] lg:rounded-[28px] lg:border lg:border-black/40 lg:shadow-[0_30px_80px_-20px_rgba(11,12,14,.7)]',
+          )}
+        >
+          <div aria-hidden="true" className={GLASS_GLOW} />
+
+          {/* The head: grab zone on a phone, the trip's headline everywhere. */}
+          <div {...sheet.grabProps} className="relative shrink-0 select-none px-5 pb-4 pt-2.5 max-lg:cursor-grab max-lg:touch-none lg:pt-4">
+            <span aria-hidden="true" className="mx-auto mb-2.5 block h-1 w-10 rounded-full bg-white/20 lg:hidden" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-volt">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-volt shadow-[0_0_10px_rgba(212,255,58,.9)]" />
+                  Route planner
+                  <span className="ml-1 rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 tracking-[0.12em] text-white/55">
+                    {stations.length} chargers
+                  </span>
+                </p>
+                <h2 aria-live="polite" className="mt-1.5 truncate font-display text-[24px] leading-[1.1]">
+                  {route ? (
+                    <>
+                      {route.origin} <span className="text-white/35">→</span> {route.destination}
+                    </>
+                  ) : (
+                    'Plan an EV trip'
+                  )}
+                </h2>
+                <p className="mt-1 truncate font-mono text-[12px] text-white/50">
+                  {route ? (
+                    <>
+                      {route.totalDistanceKm.toLocaleString('en-PK')} km · <span className={unreachable ? 'text-[#FF8A5C]' : 'text-volt'}>{total}</span> ·{' '}
+                      {route.plan.stops.length} stop{route.plan.stops.length === 1 ? '' : 's'}
+                      {route.totalChargingTimeMinutes > 0 ? ` · ~${formatChargeDuration(route.totalChargingTimeMinutes)} charging` : ''}
+                    </>
+                  ) : (
+                    'Two cities and your car. We place the stops.'
+                  )}
+                </p>
+              </div>
+              {route ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    planner.resetRoute()
+                    setSheetOpen(true)
+                  }}
+                  aria-label="Clear this plan"
+                  title="New trip"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-white/75 transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+              ) : (
+                <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-volt/15 text-volt">
+                  <RouteIcon className="h-[18px] w-[18px]" />
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div ref={scrollRef} data-lenis-prevent="" className={cn('relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 px-4 pb-5', GLASS_SCROLL)}>
+            {route && !editing ? (
+              /* With a plan on screen the form folds to one line, so the plan
+                 gets the panel; "Edit trip" opens it again. */
+              <div className={cn(GLASS_CARD, 'flex items-center gap-3 p-3.5')}>
+                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-volt/15 text-volt">
+                  <RouteIcon className="h-[18px] w-[18px]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14.5px] font-semibold text-white">
+                    {route.origin} <span className="text-white/35">→</span> {route.destination}
+                  </p>
+                  <p className="truncate font-mono text-[11.5px] text-white/50">
+                    {vehicleName(route.vehicle)} · leaving on {route.startPercent}%
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  aria-expanded={false}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3.5 text-[13px] font-semibold text-white transition-colors hover:border-volt hover:text-volt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
+                >
+                  <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                  Edit trip
+                </button>
+              </div>
+            ) : (
+            <div className={cn(GLASS_CARD, 'p-4')}>
               <RouteInputForm
                 origin={planner.origin}
                 destination={planner.destination}
@@ -363,6 +458,7 @@ export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
                 batteryPercent={planner.batteryPercent}
                 isCalculating={planner.isCalculating}
                 canCalculate={planner.canCalculate}
+                isPlanned={isPlanned}
                 onOriginChange={planner.setOrigin}
                 onDestinationChange={planner.setDestination}
                 onVehicleSelect={planner.setSelectedVehicle}
@@ -370,43 +466,46 @@ export function RoutesPlanner({ vehicles, stations }: RoutesPlannerProps) {
                 onSwapLocations={planner.swapLocations}
                 onCalculate={planner.calculateRoute}
               />
-
-              {planner.error ? (
-                <p
-                  role="alert"
-                  className="mx-auto mt-4 max-w-[880px] rounded-2xl border border-[#FFCDBC] bg-[#FFECE6] px-4 py-3 text-center text-sm font-medium text-[#B42E05]"
-                >
-                  {planner.error}
-                </p>
-              ) : null}
             </div>
-          </section>
+            )}
 
-          {/* ── How it works ─────────────────────────────────────── */}
-          <RouteHowItWorks />
-        </>
-      )}
+            {planner.error ? (
+              <p role="alert" className="rounded-[18px] border border-[#FF5A1F]/40 bg-[#FF5A1F]/10 px-4 py-3 text-center text-[13.5px] font-medium text-[#FF8A5C]">
+                {planner.error}
+              </p>
+            ) : null}
 
-      {planner.isCalculating ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 bg-paper/[0.92] px-4 backdrop-blur-md"
-        >
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-ink text-volt shadow-volt">
-            <RouteIcon size={28} className="animate-pulse" aria-hidden="true" />
-          </span>
+            {route ? (
+              <RouteResultsView
+                trip={route}
+                onFocusStop={focusStop}
+                onFocusPlace={focusPlace}
+                onChooseCharge={planner.chooseCharge}
+                onReplanFrom={planner.replanFrom}
+                actions={
+                  <>
+                    {saveControl}
+                    <button type="button" onClick={handleShare} className={cn(ACTION, 'border border-white/15 text-white hover:border-white/40')}>
+                      {copied === 'done' ? <Check aria-hidden="true" /> : <Share2 aria-hidden="true" />}
+                      {copied === 'done' ? 'Link copied' : copied === 'failed' ? 'Copy the address bar' : 'Share'}
+                    </button>
+                  </>
+                }
+              />
+            ) : (
+              <PopularRoutes onSelect={applyPopularRoute} origin={planner.origin} destination={planner.destination} />
+            )}
 
-          <span className="h-1.5 w-[200px] overflow-hidden rounded-full bg-stone">
-            <span className="block h-full origin-left animate-grow-x rounded-full bg-volt [animation-duration:2s]" />
-          </span>
+            {saveError ? (
+              <p role="alert" className="rounded-[18px] border border-[#FF5A1F]/40 bg-[#FF5A1F]/10 px-4 py-3 text-center text-[13.5px] font-medium text-[#FF8A5C]">
+                {saveError}
+              </p>
+            ) : null}
+          </div>
 
-          <span className="text-center">
-            <span className="block font-display text-2xl text-ink">Calculating your route…</span>
-            <span className="mt-1 block text-sm text-muted">Finding the best charging stops for your EV</span>
-          </span>
-        </div>
-      ) : null}
+          <span aria-hidden="true" className={cn(GLASS_EDGE, 'max-lg:hidden')} />
+        </section>
+      </section>
 
       <section data-theme="light" aria-labelledby="routes-faq-heading" className="bg-paper py-[clamp(80px,9vw,128px)]">
         <div className={WRAP}>

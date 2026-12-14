@@ -162,27 +162,113 @@ export function Navbar() {
     bar's centre, so a page only has to mark its sections data-theme="light";
     anything unmarked counts as dark, which is what the heroes are.
   */
+  /*
+    ── Kept off the scroll's critical path ─────────────────────────────
+
+    Measured on a production build while scrolling /app, the theme check was
+    the most expensive thing on the page: elementsFromPoint on every frame,
+    and it forces the browser to bring style and layout up to date first —
+    573 style recalculations in 400 frames. Reading scrollHeight every frame
+    forced layout too. So:
+
+      - the page's height is measured once and again only when the page
+        changes size (a ResizeObserver), not per frame;
+      - the theme under the bar is checked at most every THEME_EVERY ms, and
+        only once the page has moved THEME_STEP px since the last check, plus
+        once when scrolling settles so it always lands right. A colour change
+        a tenth of a second late is invisible; a dropped frame is not.
+
+    The compact state and the progress line still follow every frame: they
+    cost nothing but the scroll position.
+  */
   React.useEffect(() => {
+    const THEME_EVERY = 120
+    const THEME_STEP = 24
     let frame = 0
+    let settle: number | undefined
+    let max = 0
+    let lastThemeAt = -Infinity
+    let lastThemeY = -Infinity
+
+    const measure = () => {
+      max = document.documentElement.scrollHeight - window.innerHeight
+    }
+    const readTheme = (y: number) => {
+      lastThemeAt = performance.now()
+      lastThemeY = y
+      const under = document.elementsFromPoint(window.innerWidth / 2, 46).find((el) => !el.closest('header'))
+      setIsLight(under?.closest('[data-theme]')?.getAttribute('data-theme') === 'light')
+    }
     const update = () => {
       frame = 0
       const y = window.scrollY
       setIsScrolled(y > 60)
-      const under = document.elementsFromPoint(window.innerWidth / 2, 46).find((el) => !el.closest('header'))
-      setIsLight(under?.closest('[data-theme]')?.getAttribute('data-theme') === 'light')
-      const max = document.documentElement.scrollHeight - window.innerHeight
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`
+      if (performance.now() - lastThemeAt > THEME_EVERY && Math.abs(y - lastThemeY) >= THEME_STEP) readTheme(y)
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
+      window.clearTimeout(settle)
+      settle = window.setTimeout(() => readTheme(window.scrollY), 140)
     }
+    const onResize = () => {
+      measure()
+      onScroll()
+    }
+
+    measure()
+    readTheme(window.scrollY)
     update()
+    const sizes = new ResizeObserver(measure)
+    sizes.observe(document.body)
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', onResize)
     return () => {
+      sizes.disconnect()
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', onResize)
+      window.clearTimeout(settle)
       if (frame) cancelAnimationFrame(frame)
+    }
+  }, [pathname])
+
+  /*
+    Steps the bar aside once the page content has scrolled out of the band the
+    bar sits in (the top 90px), i.e. the footer is what is under it — via
+    html[data-at-footer] in globals.css.
+
+    It watches <main>, not the footer: on tall screens the footer is a sticky
+    reveal that sits behind <main> the whole time, so the footer's own box
+    overlaps the band long before it is visible. <main> leaving the band from
+    above is true for both footer layouts.
+
+    An IntersectionObserver whose root is shrunk to that band, rather than a
+    per-frame measurement, so it costs nothing on the scroll path. Re-made on
+    resize because the band is expressed against the window's height.
+  */
+  React.useEffect(() => {
+    const main = document.querySelector('main')
+    if (!main || !document.querySelector('footer') || typeof IntersectionObserver === 'undefined') return
+    const root = document.documentElement
+    let io: IntersectionObserver | undefined
+    const make = () => {
+      io?.disconnect()
+      io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry) return
+          // Out of the band and above it: the page has scrolled past <main>.
+          root.toggleAttribute('data-at-footer', !entry.isIntersecting && entry.boundingClientRect.bottom < 90)
+        },
+        { rootMargin: `0px 0px -${Math.max(0, window.innerHeight - 90)}px 0px` },
+      )
+      io.observe(main)
+    }
+    make()
+    window.addEventListener('resize', make)
+    return () => {
+      io?.disconnect()
+      window.removeEventListener('resize', make)
+      root.removeAttribute('data-at-footer')
     }
   }, [pathname])
 
@@ -218,9 +304,11 @@ export function Navbar() {
   return (
     <>
       <header
+        // Slides away while a page's own sticky bar is out (html[data-subbar]).
+        data-site-nav=""
         className={cn(
           'fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-5 rounded-full border pl-4 pr-[9px] backdrop-blur-[14px] lg:pl-5',
-          'transition-[width,height,top,background-color,border-color,box-shadow] duration-700 ease-out motion-reduce:transition-none',
+          'transition-[width,height,top,background-color,border-color,box-shadow,transform,opacity] duration-700 ease-out motion-reduce:transition-none',
           isScrolled
             ? 'top-[10px] h-[58px] w-[calc(100%-24px)] lg:w-[min(1080px,calc(100%-24px))]'
             : 'top-[10px] h-[58px] w-[calc(100%-24px)] lg:top-[14px] lg:h-[66px] lg:w-[min(1400px,calc(100%-2*clamp(16px,4vw,64px)))]',

@@ -29,19 +29,31 @@ import { prisma } from './client'
  *   whose session time zone is not UTC cannot skew expiry or the cooldown.
  */
 
-type Purpose = 'verify-code' | 'reset-code'
+/**
+ * 'phone-code' is the WhatsApp code that confirms a phone number
+ * (phone-verification.ts). It shares this table, its limits and its rules, and
+ * its hash also binds the number it was sent to, so a code can only ever
+ * confirm that one number.
+ */
+export type Purpose = 'verify-code' | 'reset-code' | 'phone-code'
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000
 export const MAX_ATTEMPTS = 5
 /** A new code is not sent while the last one is younger than this. */
 const RESEND_COOLDOWN_MS = 60 * 1000
 
-function hashCode(purpose: Purpose, userId: string, code: string): string | null {
+function hashCode(purpose: Purpose, userId: string, code: string, bind = ''): string | null {
   const secret = getServerSecret()
   if (!secret) return null
   // Verification codes keep the input they have always had, so codes already
-  // emailed stay valid; reset codes are domain-separated by their purpose.
-  const input = purpose === 'verify-code' ? `${userId}:${code}` : `${purpose}:${userId}:${code}`
+  // emailed stay valid; reset codes are domain-separated by their purpose,
+  // and phone codes also by the number they went to.
+  const input =
+    purpose === 'verify-code'
+      ? `${userId}:${code}`
+      : purpose === 'phone-code'
+        ? `${purpose}:${userId}:${bind}:${code}`
+        : `${purpose}:${userId}:${code}`
   return createHmac('sha256', secret).update(input).digest('hex')
 }
 
@@ -60,7 +72,7 @@ const codeBlock = (code: string) =>
 const wrap = (inner: string) =>
   `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.6;color:#0f172a;max-width:480px">${inner}</div>`
 
-const EMAILS: Record<Purpose, CodeEmail> = {
+const EMAILS: Record<'verify-code' | 'reset-code', CodeEmail> = {
   'verify-code': {
     subject: (code) => `${code} is your plugpk verification code`,
     text: (first, code) =>
@@ -94,27 +106,27 @@ const EMAILS: Record<Purpose, CodeEmail> = {
 }
 
 /**
- * Creates a fresh code of a purpose for the account and emails it.
- *
- * Returns ok only when the SMTP server accepted the message. On failure the
- * new code is deleted again, so a code nobody received is never left live.
+ * Creates a fresh code of a purpose for the account, replacing its unused
+ * ones, and returns it for delivery. The caller sends it and, if the send
+ * fails, deletes it again with discardCode — a code nobody received is never
+ * left live.
  */
-async function issueCode(
+export async function createCode(
   purpose: Purpose,
-  user: { id: string; email: string; name: string },
-  { redirectTo = null, force = false }: { redirectTo?: string | null; force?: boolean } = {},
-): Promise<SendCodeResult> {
+  userId: string,
+  { redirectTo = null, force = false, bind = '' }: { redirectTo?: string | null; force?: boolean; bind?: string } = {},
+): Promise<{ ok: true; id: string; code: string } | { ok: false; reason: 'cooldown' | 'config' }> {
   const now = Date.now()
   if (!force) {
     const recent = await prisma.emailToken.findFirst({
-      where: { userId: user.id, purpose, usedAt: null, createdAt: { gt: new Date(now - RESEND_COOLDOWN_MS) } },
+      where: { userId, purpose, usedAt: null, createdAt: { gt: new Date(now - RESEND_COOLDOWN_MS) } },
       select: { id: true },
     })
     if (recent) return { ok: false, reason: 'cooldown' }
   }
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-  const tokenHash = hashCode(purpose, user.id, code)
+  const tokenHash = hashCode(purpose, userId, code, bind)
   if (!tokenHash) {
     console.error('[code] no server secret: SESSION_SECRET is not set')
     return { ok: false, reason: 'config' }
@@ -124,18 +136,18 @@ async function issueCode(
   const previous = redirectTo
     ? null
     : await prisma.emailToken.findFirst({
-        where: { userId: user.id, purpose },
+        where: { userId, purpose },
         orderBy: { createdAt: 'desc' },
         select: { redirectTo: true },
       })
 
   const id = randomUUID()
   await prisma.$transaction([
-    prisma.emailToken.deleteMany({ where: { userId: user.id, purpose, usedAt: null } }),
+    prisma.emailToken.deleteMany({ where: { userId, purpose, usedAt: null } }),
     prisma.emailToken.create({
       data: {
         id,
-        userId: user.id,
+        userId,
         purpose,
         tokenHash,
         redirectTo: redirectTo ?? previous?.redirectTo ?? null,
@@ -144,6 +156,28 @@ async function issueCode(
       },
     }),
   ])
+  return { ok: true, id, code }
+}
+
+/** Deletes a code whose delivery failed. */
+export async function discardCode(id: string): Promise<void> {
+  await prisma.emailToken.deleteMany({ where: { id } })
+}
+
+/**
+ * Creates a fresh code of a purpose for the account and emails it.
+ *
+ * Returns ok only when Resend accepted the message. On failure the
+ * new code is deleted again, so a code nobody received is never left live.
+ */
+async function issueCode(
+  purpose: 'verify-code' | 'reset-code',
+  user: { id: string; email: string; name: string },
+  options: { redirectTo?: string | null; force?: boolean } = {},
+): Promise<SendCodeResult> {
+  const created = await createCode(purpose, user.id, options)
+  if (!created.ok) return created
+  const { id, code } = created
 
   const first = user.name.split(/\s+/)[0] || 'there'
   const email = EMAILS[purpose]
@@ -155,7 +189,7 @@ async function issueCode(
   })
 
   if (!sent.ok) {
-    await prisma.emailToken.deleteMany({ where: { id } })
+    await discardCode(id)
     return { ok: false, reason: 'send-failed' }
   }
   return { ok: true, response: sent.response }
@@ -171,7 +205,7 @@ export type CheckCodeResult =
  * wrong guess is counted with a conditional update, so parallel guesses
  * cannot exceed the limit; only the request that claims the code succeeds.
  */
-async function redeemCode(purpose: Purpose, userId: string, rawCode: string): Promise<CheckCodeResult> {
+export async function redeemCode(purpose: Purpose, userId: string, rawCode: string, bind = ''): Promise<CheckCodeResult> {
   const code = String(rawCode ?? '').replace(/\s+/g, '')
   const token = await prisma.emailToken.findFirst({
     where: { userId, purpose, usedAt: null },
@@ -182,7 +216,7 @@ async function redeemCode(purpose: Purpose, userId: string, rawCode: string): Pr
   if (token.expiresAt <= new Date()) return { ok: false, reason: 'expired' }
   if (token.attempts >= MAX_ATTEMPTS) return { ok: false, reason: 'too-many' }
 
-  const expected = /^\d{6}$/.test(code) ? hashCode(purpose, userId, code) : null
+  const expected = /^\d{6}$/.test(code) ? hashCode(purpose, userId, code, bind) : null
   const matches =
     !!expected && timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(token.tokenHash, 'hex'))
 

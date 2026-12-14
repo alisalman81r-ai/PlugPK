@@ -14,6 +14,7 @@ import {
   type DocumentKind,
   type PaymentMethod,
 } from '@/lib/listing-application'
+import { isListingFeeRequired } from '@/lib/db/listing-fee'
 import { cn, formatRelativeTime } from '@/lib/utils'
 
 import { Ico, PANEL, Pill, type PillTone } from './network-kit'
@@ -77,7 +78,8 @@ export function ListingApplicationPanel({
   listingStatus: string
 }) {
   const idType = idTypeFor(businessType)
-  const progress = applicationProgress(application, businessType)
+  const feeRequired = isListingFeeRequired()
+  const progress = applicationProgress(application, businessType, feeRequired)
   const identityDocs = application.documentFiles.filter((doc) => REQUIRED_DOCUMENTS[idType].includes(doc.kind as DocumentKind))
   const receipt = application.documentFiles.find((doc) => doc.kind === 'payment-receipt')
   const [payment, ...earlier] = application.paymentRecords
@@ -97,9 +99,11 @@ export function ListingApplicationPanel({
             <Row label="Number" mono>
               {application.idNumber}
             </Row>
-            {/* To check against the scan. Not where the chargers are — that is
-                the listing's own address above. */}
-            <Row label={idType === 'cnic' ? 'Address on CNIC' : 'Registered address'}>{application.idAddress ?? '—'}</Row>
+            {/* Only on applications made when the address was still asked for.
+                Not where the chargers are — that is the listing's own address above. */}
+            {application.idAddress ? (
+              <Row label={idType === 'cnic' ? 'Address on CNIC' : 'Registered address'}>{application.idAddress}</Row>
+            ) : null}
           </dl>
         ) : (
           <p className="mb-3 mt-0 text-sm font-medium text-[#8a5a00]">Not supplied yet.</p>
@@ -164,6 +168,9 @@ export function ListingApplicationPanel({
               </p>
             ) : null}
           </>
+        ) : !feeRequired ? (
+          // No payment account is configured, so no fee is being taken.
+          <p className="m-0 text-sm text-muted">No listing fee is being taken right now — approve once the rest checks out.</p>
         ) : (
           <p className="m-0 text-sm font-medium text-[#8a5a00]">
             {progress.identity === 'done' ? 'No payment submitted yet.' : 'Waiting for the owner to finish the application.'}

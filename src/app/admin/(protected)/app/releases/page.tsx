@@ -6,6 +6,7 @@ import { DeleteButton } from '@/components/admin/DeleteButton'
 import { listAppReleases } from '@/lib/db/app-admin-queries'
 import { createRelease, deleteRelease, sendRelease, updateRelease } from '@/lib/db/app-release-actions'
 import { formatRelativeTime } from '@/lib/utils'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * The mobile app's release log — the design's App updates
@@ -27,6 +28,7 @@ const formatDate = (iso: string) =>
   }).format(new Date(iso))
 
 export default async function AdminAppReleasesPage() {
+  await requireAdminPage()
   const releases = await listAppReleases()
   const lastSent = releases.filter((release) => release.sentAt).sort((a, b) => (b.sentAt ?? '').localeCompare(a.sentAt ?? ''))[0]
 

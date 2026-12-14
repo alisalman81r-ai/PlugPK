@@ -1,10 +1,14 @@
 // src/lib/db/actions.ts
 'use server'
 
+import type { Prisma } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 import { randomUUID } from 'node:crypto'
 
 import { CONNECTOR_TYPES, SERVICE_CATEGORY_KEYS } from '@/lib/constants'
+import { normalizeServiceProfile } from '@/lib/service-profile'
+import { nextVerification } from '@/lib/station-verification'
+import { isUploadUrl, parsePostPhotos } from '@/lib/upload-urls'
 import type { ConnectorStatus, StationStatus, VenueType } from '@/lib/types'
 import { createSlug } from '@/lib/utils'
 import { checkEmail, checkPhone, checkText, checkWebsite, isInPakistan } from '@/lib/validate'
@@ -13,6 +17,8 @@ import { assertAdmin, type AdminActor } from './admin-access'
 import { logAdminAction } from './audit'
 import { prisma } from './client'
 import { readServiceDetails } from './service-details'
+import { discard } from './upload-store'
+import { checkLimits, retryMessage } from './rate-limit'
 import { getCurrentUser } from './session-actions'
 
 /**
@@ -41,7 +47,7 @@ export interface ActionResult {
 
 const DENIED: ActionResult = {
   ok: false,
-  message: 'Your admin session has expired. Sign in again and retry.',
+  message: 'Your Super Admin session has expired. Sign in again and retry.',
 }
 
 /** The operator, or null when the caller is not one. Never throws. */
@@ -86,6 +92,17 @@ function revalidateServiceSurfaces(category?: string, slug?: string) {
   revalidatePath('/services')
   if (category) revalidatePath(`/services/${category}`)
   if (category && slug) revalidatePath(`/services/${category}/${slug}`)
+}
+
+/**
+ * Settles the open reports on content that has just been removed, or that an
+ * admin has looked at and decided to keep (dismissed).
+ */
+function settleReports(where: Prisma.CommunityReportWhereInput, resolution: 'removed' | 'dismissed') {
+  return prisma.communityReport.updateMany({
+    where: { ...where, status: 'new' },
+    data: { status: 'resolved', resolution, resolvedAt: new Date() },
+  })
 }
 
 function revalidateCommunitySurfaces(slug?: string) {
@@ -149,7 +166,7 @@ function readSlug(form: FormData, fallback: string): string {
 
 // ─── Stations ───────────────────────────────────────
 
-const STATION_STATUSES: StationStatus[] = ['available', 'limited', 'offline', 'unknown']
+const STATION_STATUSES: StationStatus[] = ['available', 'limited', 'offline', 'unknown', 'coming-soon']
 const VENUE_TYPES: VenueType[] = [
   'standalone',
   'hotel',
@@ -196,6 +213,22 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
   const slug = readSlug(form, `${name.value}-${city.value}`)
   if (!slug) return { ok: false, message: 'Enter a URL slug using letters and numbers.' }
 
+  // Verified is the team's own check and lasts six months. Saving other edits
+  // keeps the date it already has; only switching it on or ticking "Checked
+  // again today" sets a new one (lib/station-verification.ts).
+  const previous = id
+    ? await prisma.station.findUnique({ where: { id }, select: { isVerified: true, verifiedAt: true, verifiedBy: true } })
+    : null
+  const verification = nextVerification(
+    previous,
+    { on: form.get('isVerified') === 'on', renew: form.get('verifyRenew') === 'on' },
+    admin.name || admin.email,
+  )
+  const verificationChanged =
+    !previous ||
+    previous.isVerified !== verification.isVerified ||
+    previous.verifiedAt?.getTime() !== verification.verifiedAt?.getTime()
+
   /*
     No `rating` here any more. It was a hand-typed number on the form, which
     put a score on the public page that no driver had given. Ratings are now
@@ -216,10 +249,12 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
     network: readString(form, 'network'),
     status,
     venueType,
-    isVerified: form.get('isVerified') === 'on',
+    ...verification,
     phone: phone.value,
     website: website.value,
-    coverPhoto: readString(form, 'coverPhoto') || null,
+    // Photos are not on this form: StationPhotoManager owns photos and the
+    // cover, through setStationPhotos below, so saving the details can never
+    // undo a photo change made on the same page.
   }
 
   try {
@@ -231,6 +266,9 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
       // A renamed slug leaves the old URL cached; clear it too.
       if (before.slug !== slug) revalidateStationSurfaces(slug)
       await logAdminAction(admin, 'station.update', 'station', id, `${data.name} · ${status}`)
+      if (verificationChanged) {
+        await logAdminAction(admin, verification.isVerified ? 'station.verify' : 'station.unverify', 'station', id, data.name)
+      }
     } else {
       // A UUID rather than Date.now(): two stations created in the same
       // millisecond (a double-submit) got the same id and the second failed.
@@ -238,6 +276,7 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
       await prisma.station.create({ data: { ...data, id: newId } })
       revalidateStationSurfaces(slug)
       await logAdminAction(admin, 'station.create', 'station', newId, `${data.name}, ${data.city}`)
+      if (verification.isVerified) await logAdminAction(admin, 'station.verify', 'station', newId, data.name)
     }
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -249,6 +288,42 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
 
   revalidatePath('/admin/stations')
   return { ok: true, message: id ? 'Station saved.' : 'Station created.' }
+}
+
+/**
+ * Sets a station's photographs, in order; the first is the cover.
+ *
+ * Accepts only photos this site serves: repository files under
+ * /images/stations (any credit in src/data/stationPhotoCredits.ts) and files
+ * uploaded through the portal. An uploaded file dropped from the list is
+ * deleted from storage; a researched one is only unlinked, never deleted,
+ * because it is a repository asset.
+ */
+export async function setStationPhotos(id: string, photos: string[]): Promise<ActionResult> {
+  const admin = await actor()
+  if (!admin) return DENIED
+  if (!Array.isArray(photos) || photos.length > 12) return { ok: false, message: 'A station can have up to 12 photos.' }
+  const clean = [...new Set(photos.filter((p) => typeof p === 'string'))]
+  const allowed = (p: string) => (/^\/images\/stations\/[\w.-]+\.(webp|jpe?g|png)$/i.test(p) && !p.includes('..')) || isUploadUrl('stations', p)
+  if (!clean.every(allowed)) return { ok: false, message: 'One of those photos is not a file this site can show.' }
+
+  try {
+    const before = await prisma.station.findUnique({ where: { id }, select: { slug: true, name: true, photos: true, coverPhoto: true } })
+    if (!before) return { ok: false, message: 'That station no longer exists.' }
+    await prisma.station.update({ where: { id }, data: { photos: JSON.stringify(clean), coverPhoto: clean[0] ?? null } })
+    let previous: string[] = []
+    try { previous = JSON.parse(before.photos) } catch { previous = [] }
+    for (const old of [...previous, before.coverPhoto ?? '']) {
+      if (old && !clean.includes(old) && isUploadUrl('stations', old)) await discard('stations', old)
+    }
+    revalidateStationSurfaces(before.slug)
+    revalidatePath(`/admin/stations/${id}`)
+    await logAdminAction(admin, 'station.photos', 'station', id, `${before.name} · ${clean.length} photo${clean.length === 1 ? '' : 's'}`)
+  } catch (error) {
+    if (isNotFound(error)) return { ok: false, message: 'That station no longer exists.' }
+    return unexpected('setStationPhotos', error)
+  }
+  return { ok: true, message: clean.length ? 'Photos saved.' : 'All photos removed.' }
 }
 
 /**
@@ -316,11 +391,41 @@ export async function saveService(id: string | null, form: FormData): Promise<Ac
   const description = checkText(form.get('description'), 'the description', { max: 2000 })
   if (!description.ok) return description
 
-  const coords = readCoordinates(form)
+  /*
+    A service may have no pin: most researched providers and dealers publish
+    an address but no map location, and plugpk stores 0,0 for "not set" (it
+    is never drawn on a map). Empty or 0,0 here means exactly that; anything
+    else must be a real point inside Pakistan.
+  */
+  const rawLat = readString(form, 'lat')
+  const rawLng = readString(form, 'lng')
+  const noPin = (!rawLat && !rawLng) || (Number(rawLat) === 0 && Number(rawLng) === 0)
+  const coords = noPin ? { ok: true as const, lat: 0, lng: 0 } : readCoordinates(form)
   if (!coords.ok) return coords
 
-  const phone = checkPhone(form.get('phone'), { required: true })
+  // A phone is required unless the business publishes only an email or a site.
+  const hasOtherContact = readString(form, 'email') !== '' || readString(form, 'website') !== ''
+  const phone = checkPhone(form.get('phone'), { required: !hasOtherContact })
   if (!phone.ok) return phone
+
+  const rawProfile = readString(form, 'profile')
+  let profile: string | null = null
+  if (rawProfile) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(rawProfile)
+    } catch {
+      return { ok: false, message: 'The research profile is not valid JSON.' }
+    }
+    const normalized = normalizeServiceProfile(parsed)
+    if (!normalized) {
+      return { ok: false, message: 'The research profile needs "verification": verified, partially-verified or unverified.' }
+    }
+    if (!normalized.sources.length) {
+      return { ok: false, message: 'The research profile needs at least one source URL in "sources".' }
+    }
+    profile = JSON.stringify(normalized)
+  }
 
   const rawEmail = readString(form, 'email')
   let email: string | null = null
@@ -353,6 +458,37 @@ export async function saveService(id: string | null, form: FormData): Promise<Ac
   const slug = readSlug(form, name.value)
   if (!slug) return { ok: false, message: 'Enter a URL slug using letters and numbers.' }
 
+  /*
+    Members → Add account → Partner, or "Add service listing" on a member's
+    page, sends `ownerId`: the new service then belongs to that account, which
+    manages it under Services in the partner portal (service-owner-queries.ts
+    reads EVService.userId). Only on create — an existing service's owner is
+    not changed from this form — as saveBusiness does for chargers.
+  */
+  const ownerId = id ? '' : readString(form, 'ownerId')
+  let owner: { id: string; email: string } | null = null
+  if (ownerId) {
+    owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { id: true, email: true } })
+    if (!owner || owner.email.endsWith('@deleted.invalid')) {
+      return { ok: false, message: 'The owner account no longer exists. Go back to Members and pick it again.' }
+    }
+  }
+
+  // The same Verified switch and six months as a station; other edits keep
+  // the date it already has (lib/station-verification.ts).
+  const previousCheck = id
+    ? await prisma.eVService.findUnique({ where: { id }, select: { isVerified: true, verifiedAt: true, verifiedBy: true } })
+    : null
+  const verification = nextVerification(
+    previousCheck,
+    { on: form.get('isVerified') === 'on', renew: form.get('verifyRenew') === 'on' },
+    admin.name || admin.email,
+  )
+  const verificationChanged =
+    !previousCheck ||
+    previousCheck.isVerified !== verification.isVerified ||
+    previousCheck.verifiedAt?.getTime() !== verification.verifiedAt?.getTime()
+
   const data = {
     slug,
     name: name.value,
@@ -370,9 +506,10 @@ export async function saveService(id: string | null, form: FormData): Promise<Ac
     website: website.value,
     ...details.value,
     coverPhoto: readString(form, 'coverPhoto') || null,
+    profile,
     // No rating: services have no review table, so a typed figure would be
     // invented. Existing values are left as they are rather than zeroed.
-    isVerified: form.get('isVerified') === 'on',
+    ...verification,
     status,
   }
 
@@ -384,11 +521,25 @@ export async function saveService(id: string | null, form: FormData): Promise<Ac
       revalidateServiceSurfaces(before.category, before.slug)
       revalidateServiceSurfaces(category, slug)
       await logAdminAction(admin, 'service.update', 'service', id, `${data.name} · ${status}`)
+      if (verificationChanged) {
+        await logAdminAction(admin, verification.isVerified ? 'service.verify' : 'service.unverify', 'service', id, data.name)
+      }
     } else {
       const newId = `svc-${randomUUID()}`
-      await prisma.eVService.create({ data: { ...data, id: newId } })
+      await prisma.eVService.create({ data: { ...data, id: newId, userId: owner?.id ?? null } })
       revalidateServiceSurfaces(category, slug)
-      await logAdminAction(admin, 'service.create', 'service', newId, `${data.name}, ${data.city} · ${status}`)
+      if (owner) {
+        revalidatePath(`/admin/members/${owner.id}`)
+        revalidatePath('/business/services')
+      }
+      await logAdminAction(
+        admin,
+        'service.create',
+        'service',
+        newId,
+        `${data.name}, ${data.city} · ${status}${owner ? ` · owned by ${owner.email}` : ''}`,
+      )
+      if (verification.isVerified) await logAdminAction(admin, 'service.verify', 'service', newId, data.name)
     }
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -465,6 +616,16 @@ export async function reportBusinessPhoto(
     return { ok: false, message: 'That photo is not part of this listing.' }
   }
 
+  // One open report per member per photo, and a ceiling per hour: the phone
+  // app can send this too, and the admin queue is read by a person.
+  const already = await prisma.businessPhotoReport.findFirst({
+    where: { businessId, photoUrl, reporterId: user.id, status: 'new' },
+    select: { id: true },
+  })
+  if (already) return { ok: true, message: 'You have already reported this photo. Thanks.' }
+  const limit = await checkLimits([{ key: `photo-report:user:${user.id}`, limit: 20, windowSeconds: 60 * 60 }])
+  if (!limit.allowed) return { ok: false, message: retryMessage(limit.retryAfterSeconds, 'Too many reports') }
+
   await prisma.businessPhotoReport.create({
     data: { id: randomUUID(), businessId, photoUrl, reason: reason.trim() || 'Incorrect or misleading photo', reporterId: user.id },
   })
@@ -479,7 +640,13 @@ export async function deletePost(id: string): Promise<ActionResult> {
 
   try {
     // Comments and likes cascade with the post.
-    const post = await prisma.communityPost.delete({ where: { id } })
+    // Reports on the post, and on the replies that go with it, close with it.
+    const [post] = await prisma.$transaction([
+      prisma.communityPost.delete({ where: { id } }),
+      settleReports({ postId: id }, 'removed'),
+    ])
+    // Its photos go from storage too, after the row: a failed delete must not leave a post with broken images.
+    for (const url of parsePostPhotos(post.photos)) await discard('posts', url).catch(() => undefined)
     revalidateCommunitySurfaces(post.slug)
     revalidatePath('/admin/community')
     revalidatePath('/admin')
@@ -515,6 +682,7 @@ export async function deleteComment(id: string): Promise<ActionResult> {
         where: { id: comment.postId },
         data: { commentCount: { decrement: 1 } },
       }),
+      settleReports({ targetType: 'comment', targetId: id }, 'removed'),
     ])
 
     revalidateCommunitySurfaces(comment.post.slug)
@@ -530,6 +698,36 @@ export async function deleteComment(id: string): Promise<ActionResult> {
   } catch (error) {
     if (isNotFound(error)) return { ok: false, message: 'That comment no longer exists.' }
     return unexpected('deleteComment', error)
+  }
+}
+
+/**
+ * Keeps a reported post or reply and closes its open reports (Admin ›
+ * Community › Reports). Removing it is deletePost / deleteComment, which close
+ * the reports themselves.
+ */
+export async function dismissCommunityReports(targetType: string, targetId: string): Promise<ActionResult> {
+  const admin = await actor()
+  if (!admin) return DENIED
+  if ((targetType !== 'post' && targetType !== 'comment') || typeof targetId !== 'string' || !targetId) {
+    return { ok: false, message: 'That report could not be found.' }
+  }
+
+  try {
+    const result = await settleReports({ targetType, targetId }, 'dismissed')
+    revalidatePath('/admin/community')
+    revalidatePath('/admin')
+    if (result.count === 0) return { ok: false, message: 'Those reports were already handled.' }
+    await logAdminAction(
+      admin,
+      'report.dismiss',
+      targetType,
+      targetId,
+      `Kept the ${targetType === 'comment' ? 'reply' : 'post'}, dismissed ${result.count} report${result.count === 1 ? '' : 's'}`,
+    )
+    return { ok: true, message: 'Report dismissed. The content stays up.' }
+  } catch (error) {
+    return unexpected('dismissCommunityReports', error)
   }
 }
 
@@ -642,12 +840,15 @@ export async function saveConnector(
   const status = (readString(form, 'status') || 'available') as ConnectorStatus
   if (!CONNECTOR_STATUSES.includes(status)) return { ok: false, message: 'Choose a status from the list.' }
 
+  // 0 records a power the operator has not published; the public pages show
+  // it as "not stated" rather than as a figure.
   const maxPowerKw = readNumber(form, 'maxPowerKw', Number.NaN)
-  if (!Number.isFinite(maxPowerKw) || maxPowerKw <= 0 || maxPowerKw > 1000) {
-    return { ok: false, message: 'Peak power must be a number of kilowatts between 1 and 1000.' }
+  if (!Number.isFinite(maxPowerKw) || maxPowerKw < 0 || maxPowerKw > 1000) {
+    return { ok: false, message: 'Peak power must be a number of kilowatts from 0 (not published) to 1000.' }
   }
 
-  const ports = Math.max(1, Math.round(readNumber(form, 'ports', 1)))
+  // 0 likewise: a port count nobody has published.
+  const ports = Math.max(0, Math.round(readNumber(form, 'ports', 1)))
   if (ports > 100) return { ok: false, message: 'A connector cannot have more than 100 ports.' }
   // Free ports can never exceed the total, whichever order they were typed in.
   const availablePorts = Math.max(0, Math.min(Math.round(readNumber(form, 'availablePorts')), ports))

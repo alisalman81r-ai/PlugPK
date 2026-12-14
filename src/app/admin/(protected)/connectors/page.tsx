@@ -9,6 +9,7 @@ import { getNetworkHealth } from '@/lib/db/network-health'
 import { cn } from '@/lib/utils'
 
 import { ConnectorRow } from './ConnectorRow'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 
 export const dynamic = 'force-dynamic'
@@ -27,6 +28,7 @@ export default async function AdminConnectorsPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const q = toQuery(params.q)
   const status = pick(params.status, STATUSES.map((option) => option.value), 'all')

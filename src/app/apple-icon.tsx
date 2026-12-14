@@ -3,7 +3,8 @@ import { ImageResponse } from 'next/og'
 
 /**
  * The home-screen icon iOS asks for. It wants a PNG — Safari ignores an SVG
- * apple-touch-icon — so this draws the same mark as icon.svg at 180px.
+ * apple-touch-icon — so this draws the same mark as icon.svg (the navbar
+ * LogoMark) at 180px.
  * iOS rounds the corners itself, so the tile is square.
  */
 // Edge, not Node: Next 14's Node build of next/og resolves its bundled font
@@ -18,6 +19,8 @@ export const contentType = 'image/png'
 export default function AppleIcon() {
   return new ImageResponse(
     (
+      // The navbar LogoMark (src/components/ui/Logo.tsx): ink bolt on the volt
+      // tile. iOS rounds the corners itself, so the tile here is square.
       <div
         style={{
           width: '100%',
@@ -25,17 +28,11 @@ export default function AppleIcon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#0B0C0E',
+          background: '#D4FF3A',
         }}
       >
-        <svg width="132" height="132" viewBox="4 6 160 160">
-          <g fill="#D4FF3A" stroke="#D4FF3A" strokeLinejoin="round">
-            <path strokeWidth={11} d="M99 18 L88 66 L130 69 L57 152 L61 107 L14 102 Z" />
-            <path
-              strokeWidth={5}
-              d="M143.5 75 L140.5 85.5 L154 85.5 L154 88.5 L138.5 88.5 L135.5 99.5 L122 101.5 Z"
-            />
-          </g>
+        <svg width="150" height="150" viewBox="0 0 32 32">
+          <path d="M18.6 4.5 8.5 18h6.8l-1.9 9.5L23.5 14h-6.8z" fill="#0B0C0E" />
         </svg>
       </div>
     ),

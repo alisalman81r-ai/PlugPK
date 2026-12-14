@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils'
 export const metadata: Metadata = {
   title: 'Partner Up',
   description:
-    'List your charger on plugpk — hotels, restaurants, offices and homes across Pakistan. PKR 4,999 a month to list, and you set your own rates.',
+    'List your charger on plugpk — hotels, restaurants, offices and homes across Pakistan. Free to list, and you set your own rates.',
   // The one business landing page: /for-businesses redirects here.
   alternates: { canonical: '/partners' },
 }
@@ -148,8 +148,7 @@ export default async function PartnersPage() {
                 Have a charger <Hl dark>sitting idle?</Hl>
               </h2>
               <p className={cn(LEAD_CLASS, 'mx-auto text-white/70')}>
-                Applying takes a few minutes and costs nothing. A listing is PKR 4,999 a month, and you decide what to
-                charge.
+                Applying takes a few minutes and listing is free. You decide what to charge.
               </p>
               <div className="mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
                 <Btn href="/business/signup" variant="volt" size="xl" className="w-full sm:w-auto">

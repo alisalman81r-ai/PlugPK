@@ -13,7 +13,7 @@ import { finePointer, gsap, prefersReduced, ScrollTrigger, SplitText } from '@/l
  * The landing-v2 shared motion layer — js/pages.js, ported.
  *
  * Mounted once in the root layout. It runs Lenis smooth scroll (lerp 0.1)
- * on GSAP's ticker, and on every page it wires the behaviours the design
+ * on GSAP's ticker (wheel input on a Mac is left native: see below), and on every page it wires the behaviours the design
  * attaches by class, here by data attribute, so any component — server or
  * client — opts in with markup alone:
  *
@@ -69,7 +69,25 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       const style = getComputedStyle(node)
       return /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1
     }
-    const lenis = new Lenis({ lerp: 0.1, prevent })
+    /*
+      On a Mac, wheel input is left to the browser. A trackpad (and a Magic
+      Mouse) already sends smooth, momentum-carrying deltas; easing them again
+      put the page behind the fingers. Measured on /community with a
+      trackpad-like swipe: 136px behind mid-swipe and still moving 599ms
+      (Chrome) / 707ms (Safari's engine) after the fingers stopped, against
+      12px and 14ms / 172ms natively. That was the "lag" reported on MacBooks.
+      Returning false here hands the event back before Lenis touches it (no
+      preventDefault, and none of prevent()'s style reads); Lenis still follows
+      the native scroll, so ScrollTrigger, scrollTo and stop/start all work.
+      iPads report MacIntel too, but with touch points; they keep the default.
+    */
+    const mac =
+      /Mac/.test(navigator.platform || navigator.userAgent) && navigator.maxTouchPoints <= 1
+    const lenis = new Lenis({
+      lerp: 0.1,
+      prevent,
+      virtualScroll: ({ event }) => !(mac && event.type === 'wheel'),
+    })
     lenisInstance = lenis
     lenis.on('scroll', ScrollTrigger.update)
     const raf = (time: number) => lenis.raf(time * 1000)
@@ -150,7 +168,10 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       const split = new SplitText(title, { type: 'lines,words,chars', mask: 'lines' })
       splits.push(split)
       items.forEach((el) => done.add(el))
-      const tl = gsap.timeline({ defaults: { ease: EXPO } }).from(split.chars, { yPercent: 110, duration: 1.1, stagger: 0.016 })
+      // Reverted once the letters are up: the line masks would otherwise go on clipping descenders.
+      const tl = gsap
+        .timeline({ defaults: { ease: EXPO } })
+        .from(split.chars, { yPercent: 110, duration: 1.1, stagger: 0.016, onComplete: () => split.revert() })
       if (items.length) tl.from(items, { y: 24, autoAlpha: 0, duration: 0.9, stagger: 0.07 }, 0.35)
       if (lift) tl.from(lift, { y: 80, autoAlpha: 0, duration: 1.2 }, 0.5)
     }
@@ -176,7 +197,8 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             if (heading) {
               const s = new SplitText(heading, { type: 'lines,words', mask: 'lines' })
               splits.push(s)
-              tl.from(s.words, { yPercent: 110, duration: 1, stagger: 0.05, ease: EXPO }, eyebrow ? '<+=.1' : 0)
+              // Reverted once risen, or the line masks clip the descenders (see below).
+              tl.from(s.words, { yPercent: 110, duration: 1, stagger: 0.05, ease: EXPO, onComplete: () => s.revert() }, eyebrow ? '<+=.1' : 0)
             }
             if (lead) tl.from(lead, { y: 20, autoAlpha: 0, duration: 0.9, ease: 'power3.out' }, '<+=.3')
           })
@@ -188,7 +210,17 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
           done.add(h)
           const s = new SplitText(h, { type: 'lines,words', mask: 'lines' })
           splits.push(s)
-          gsap.from(s.words, { yPercent: 110, duration: 1, stagger: 0.04, ease: EXPO, scrollTrigger: { trigger: h, start: 'top 85%' } })
+          // The line masks are overflow:hidden boxes one line-height tall, so
+          // left in place they cut every descender ("g", "p", "y") flat. Once
+          // the words are up the split has done its job: put the heading back.
+          gsap.from(s.words, {
+            yPercent: 110,
+            duration: 1,
+            stagger: 0.04,
+            ease: EXPO,
+            scrollTrigger: { trigger: h, start: 'top 85%' },
+            onComplete: () => s.revert(),
+          })
         })
 
         /* counters */
@@ -223,6 +255,8 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
           ScrollTrigger.batch(reveals, {
             start: 'top 90%',
             once: true,
+            // On the compositor while they move (see useCarEntrance): a 3D
+            // transform and will-change, both cleared on arrival below.
             onEnter: (batch) =>
               gsap.to(batch, {
                 opacity: 1,
@@ -231,12 +265,14 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
                 ease: EXPO,
                 stagger: 0.07,
                 overwrite: true,
+                force3D: true,
+                willChange: 'transform, opacity',
                 // Then hand the element back to its own CSS: GSAP's inline
                 // transform would otherwise cancel any hover lift on it.
                 onComplete: () =>
                   batch.forEach((el) => {
                     el.classList.add('is-revealed')
-                    gsap.set(el, { clearProps: 'transform,translate,opacity,visibility' })
+                    gsap.set(el, { clearProps: 'transform,translate,opacity,visibility,willChange' })
                   }),
               }),
           })

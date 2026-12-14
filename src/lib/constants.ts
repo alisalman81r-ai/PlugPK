@@ -11,7 +11,7 @@ export const SITE_CONFIG = {
   description: 'Find charging stations, plan routes, and connect with EV owners across Pakistan.',
   url: 'https://plug.pk',
   ogImage: '/opengraph-image',
-  email: 'hello@plug.pk',
+  email: 'support@qubitdynamics.ai',
   twitter: '@plugpk',
 }
 
@@ -37,6 +37,8 @@ export const NAV_LINKS: NavLink[] = [
   { label: 'Services',   href: '/services' },
   { label: 'Community',  href: '/community' },
   { label: 'Partner Up', href: '/partners' },
+  // The app's features and screens (landing-v2 app.html), last as the design has it.
+  { label: 'App',        href: '/app' },
 ]
 
 /** The utilities grouped under "Tools" in the header and the mobile sheet. */
@@ -57,6 +59,8 @@ export const COMMUNITY_LIMITS = {
   title: 120,
   content: 5_000,
   comment: 2_000,
+  /** Photos on one post. Four, shrunk in the browser, fit one request under the 4.5MB action limit. */
+  photos: 4,
 } as const
 
 /**
@@ -76,37 +80,79 @@ export const POPULAR_CITIES = [
 ] as const
 
 /**
- * Cities and major towns across all four provinces, Azad Kashmir,
- * Gilgit-Baltistan and the capital territory. Alphabetical, because this
- * feeds selects where people scan for a name rather than browse by size.
+ * Cities and towns across all four provinces, Azad Kashmir, Gilgit-Baltistan
+ * and the capital territory. Alphabetical, because this feeds selects where
+ * people scan for a name rather than browse by size.
+ *
+ * Besides the cities, it carries the smaller places chargers actually sit in:
+ * motorway service areas named after their town (Bhera, Chakri, Hakla, Harro,
+ * Painsra, Sial, Zahir Pir…), hill stations (Murree, Nathia Gali, Naran,
+ * Shogran) and highway towns. A host there must be able to pick their own
+ * town, not the nearest big city.
  *
  * This is geography, which is checkable. It says nothing about whether a
  * charger exists in any of them — a city appearing here only means somebody
- * can pick it when adding a station.
+ * can pick it when adding a station. Pickers go through cityOptions(), which
+ * also keeps a stored city that is not on this list.
  */
 export const PAKISTAN_CITIES = [
-  'Abbottabad', 'Astore', 'Attock', 'Badin', 'Bagh',
-  'Bahawalnagar', 'Bahawalpur', 'Bannu', 'Batkhela', 'Bhakkar',
-  'Bhimber', 'Chakwal', 'Chaman', 'Charsadda', 'Chilas',
-  'Chiniot', 'Chitral', 'Dadu', 'Dera Ghazi Khan', 'Dera Ismail Khan',
-  'Dera Murad Jamali', 'Faisalabad', 'Ghotki', 'Gilgit', 'Gujranwala',
-  'Gujrat', 'Gwadar', 'Hafizabad', 'Hangu', 'Haripur',
-  'Hub', 'Hunza', 'Hyderabad', 'Islamabad', 'Jacobabad',
-  'Jamshoro', 'Jhang', 'Jhelum', 'Kalat', 'Karachi',
+  'Abbottabad', 'Abdul Hakim', 'Astore', 'Attock', 'Badin',
+  'Bagh', 'Bahawalnagar', 'Bahawalpur', 'Balakot', 'Bannu',
+  'Batkhela', 'Bhakkar', 'Bhera', 'Bhimber', 'Chakri',
+  'Chakwal', 'Chaman', 'Charsadda', 'Chilas', 'Chiniot',
+  'Chitral', 'Chowk Azam', 'Dadu', 'Dera Ghazi Khan', 'Dera Ismail Khan',
+  'Dera Murad Jamali', 'Faisalabad', 'Fateh Jang', 'Ghotki', 'Gilgit',
+  'Gujar Khan', 'Gujranwala', 'Gujrat', 'Gwadar', 'Hafizabad',
+  'Hakla', 'Hangu', 'Haripur', 'Harro', 'Hub',
+  'Hunza', 'Hyderabad', 'Islamabad', 'Jacobabad', 'Jamshoro',
+  'Jhang', 'Jhelum', 'Kalat', 'Kallar Kahar', 'Karachi',
   'Karak', 'Kasur', 'Khairpur', 'Khanewal', 'Kharan',
-  'Khushab', 'Khuzdar', 'Kohat', 'Kotli', 'Lahore',
-  'Lakki Marwat', 'Larkana', 'Layyah', 'Lodhran', 'Loralai',
-  'Mandi Bahauddin', 'Mansehra', 'Mardan', 'Mastung', 'Matiari',
-  'Mianwali', 'Mingora', 'Mirpur', 'Mirpur Khas', 'Multan',
-  'Muzaffarabad', 'Muzaffargarh', 'Nankana Sahib', 'Narowal', 'Nawabshah',
-  'Nowshera', 'Nushki', 'Okara', 'Pakpattan', 'Panjgur',
-  'Peshawar', 'Quetta', 'Rahim Yar Khan', 'Rajanpur', 'Rawalakot',
-  'Rawalpindi', 'Sahiwal', 'Sanghar', 'Sargodha', 'Sheikhupura',
-  'Shikarpur', 'Sialkot', 'Sibi', 'Skardu', 'Sukkur',
-  'Swabi', 'Tando Adam', 'Tando Allahyar', 'Tank', 'Thatta',
-  'Timergara', 'Toba Tek Singh', 'Turbat', 'Umerkot', 'Usta Mohammad',
-  'Vehari', 'Wah Cantonment', 'Zhob',
+  'Khurrianwala', 'Khushab', 'Khuzdar', 'Kohat', 'Kotli',
+  'Lahore', 'Lakki Marwat', 'Larkana', 'Layyah', 'Lodhran',
+  'Loralai', 'Mandi Bahauddin', 'Mansehra', 'Mardan', 'Mastung',
+  'Matiari', 'Mianwali', 'Mingora', 'Mirpur', 'Mirpur Khas',
+  'Moro', 'Multan', 'Murree', 'Muzaffarabad', 'Muzaffargarh',
+  'Nankana Sahib', 'Naran', 'Narowal', 'Nathia Gali', 'Nawabshah',
+  'Nooriabad', 'Nowshera', 'Nushki', 'Okara', 'Painsra',
+  'Pakpattan', 'Panjgur', 'Peshawar', 'Pindi Bhattian', 'Quetta',
+  'Rahim Yar Khan', 'Rajanpur', 'Rawalakot', 'Rawalpindi', 'Sahianwala',
+  'Sahiwal', 'Sambrial', 'Sanghar', 'Sargodha', 'Sheikhupura',
+  'Shikarpur', 'Shogran', 'Sial', 'Sialkot', 'Sibi',
+  'Skardu', 'Sukkur', 'Swabi', 'Tando Adam', 'Tando Allahyar',
+  'Tank', 'Thatta', 'Timergara', 'Toba Tek Singh', 'Turbat',
+  'Umerkot', 'Usta Mohammad', 'Vehari', 'Wah Cantonment', 'Zahir Pir',
+  'Zhob',
 ]
+
+/**
+ * Not a place: the "city" of an EV service that works across the country
+ * (an online parts seller, a mobile installer). The services directory
+ * already treats it as covering every city (service-profile.ts), so it is
+ * offered on service forms only — never for a charger, which has an address.
+ */
+export const NATIONWIDE = 'Nationwide'
+
+/**
+ * The options for a city picker: PAKISTAN_CITIES, with "Nationwide" first on
+ * service forms, plus the record's own city when it is not on the list.
+ *
+ * That last part matters. A select whose stored value has no matching option
+ * falls back to its first option, so opening an older or imported record (a
+ * station in a town added later, a service saved as "DG Khan") to change
+ * something else would quietly move it to Abbottabad on save. Keeping the
+ * stored value as an option means a city only changes when someone changes it.
+ */
+export function cityOptions(current?: string | null, { nationwide = false }: { nationwide?: boolean } = {}): string[] {
+  const lead = nationwide ? [NATIONWIDE] : []
+  const cities: string[] = [...PAKISTAN_CITIES]
+  // Kept exactly as stored (not trimmed), or the select would still find no match.
+  const stored = current && current.trim() ? current : null
+  if (stored &&!lead.includes(stored) && !cities.includes(stored)) {
+    cities.push(stored)
+    cities.sort((a, b) => a.localeCompare(b, 'en'))
+  }
+  return [...lead, ...cities]
+}
 
 export const CONNECTOR_TYPES: ConnectorType[] = [
   'CCS2', 'CHAdeMO', 'Type2', 'GBT', 'Type1'
@@ -180,16 +226,16 @@ export const SERVICE_CATEGORIES = [
   },
   {
     id: 'home-charger-installer',
-    label: 'Home Charger Install',
-    description: 'Professional home charging setup',
+    label: 'EV Charger Installers & Suppliers',
+    description: 'EV charger suppliers, installers and home charging',
     count: 19,
     icon: 'Home',
     color: 'purple',
   },
   {
     id: 'roadside-assistance',
-    label: 'Roadside Assistance',
-    description: '24/7 EV roadside support',
+    label: 'EV Roadside Assistance',
+    description: 'Towing, flatbed and roadside help for EVs',
     count: 12,
     icon: 'LifeBuoy',
     color: 'red',
@@ -227,15 +273,15 @@ export const SERVICE_CATEGORY_META: Record<ServiceCategory, ServiceCategoryMeta>
     cover: 'from-green-50 to-green-100',
   },
   'home-charger-installer': {
-    label: 'Home Charger Install',
-    description: 'Professional home charging setup',
+    label: 'EV Charger Installers & Suppliers',
+    description: 'EV charger suppliers, installers and home charging',
     icon: 'Home',
     tone: 'bg-purple-50 text-purple-600',
     cover: 'from-purple-50 to-purple-100',
   },
   'roadside-assistance': {
-    label: 'Roadside Assistance',
-    description: '24/7 EV roadside support',
+    label: 'EV Roadside Assistance',
+    description: 'Towing, flatbed and roadside help for EVs',
     icon: 'LifeBuoy',
     tone: 'bg-red-50 text-red-600',
     cover: 'from-red-50 to-red-100',

@@ -1,21 +1,21 @@
 {
-  "exportedAt": "2026-09-21T12:54:47.664Z",
-  "totalRows": 160,
+  "exportedAt": "2026-11-06T13:54:23.894Z",
+  "totalRows": 2273,
   "models": [
     {
       "model": "Station",
       "file": "station.json",
-      "rows": 6
+      "rows": 134
     },
     {
       "model": "Connector",
       "file": "connector.json",
-      "rows": 14
+      "rows": 169
     },
     {
       "model": "Review",
       "file": "review.json",
-      "rows": 23
+      "rows": 0
     },
     {
       "model": "BusinessDailyStat",
@@ -25,7 +25,7 @@
     {
       "model": "EVService",
       "file": "eVService.json",
-      "rows": 12
+      "rows": 315
     },
     {
       "model": "CommunityPost",
@@ -40,7 +40,7 @@
     {
       "model": "User",
       "file": "user.json",
-      "rows": 0
+      "rows": 2
     },
     {
       "model": "Membership",
@@ -55,7 +55,7 @@
     {
       "model": "MeetingRequest",
       "file": "meetingRequest.json",
-      "rows": 0
+      "rows": 2
     },
     {
       "model": "Business",
@@ -63,14 +63,59 @@
       "rows": 0
     },
     {
+      "model": "ListingApplication",
+      "file": "listingApplication.json",
+      "rows": 0
+    },
+    {
+      "model": "BusinessDocument",
+      "file": "businessDocument.json",
+      "rows": 0
+    },
+    {
+      "model": "ListingPayment",
+      "file": "listingPayment.json",
+      "rows": 0
+    },
+    {
+      "model": "HostSettings",
+      "file": "hostSettings.json",
+      "rows": 0
+    },
+    {
+      "model": "PayoutAccount",
+      "file": "payoutAccount.json",
+      "rows": 0
+    },
+    {
+      "model": "ChargerBooking",
+      "file": "chargerBooking.json",
+      "rows": 0
+    },
+    {
+      "model": "StationBookingSettings",
+      "file": "stationBookingSettings.json",
+      "rows": 0
+    },
+    {
+      "model": "BusinessPhotoReport",
+      "file": "businessPhotoReport.json",
+      "rows": 0
+    },
+    {
       "model": "Vehicle",
       "file": "vehicle.json",
+      "rows": 1
+    },
+    {
+      "model": "SavedRoute",
+      "file": "savedRoute.json",
       "rows": 0
     },
     {
       "model": "UserVehicle",
       "file": "userVehicle.json",
-      "rows": 0
+      "rows": 1
     },
     {
       "model": "Club",
@@ -85,7 +130,7 @@
     {
       "model": "Car",
       "file": "car.json",
-      "rows": 105
+      "rows": 116
     },
     {
       "model": "CarSource",
@@ -110,7 +155,7 @@
     {
       "model": "CarChangeHistory",
       "file": "carChangeHistory.json",
-      "rows": 0
+      "rows": 1288
     },
     {
       "model": "CarPriceHistory",
@@ -131,7 +176,36 @@
       "model": "CrawlLogEntry",
       "file": "crawlLogEntry.json",
       "rows": 0
+    },
+    {
+      "model": "PostLike",
+      "file": "postLike.json",
+      "rows": 0
+    },
+    {
+      "model": "EmailToken",
+      "file": "emailToken.json",
+      "rows": 1
+    },
+    {
+      "model": "RateLimit",
+      "file": "rateLimit.json",
+      "rows": 9
+    },
+    {
+      "model": "AdminAuditLog",
+      "file": "adminAuditLog.json",
+      "rows": 144
+    },
+    {
+      "model": "AppEvent",
+      "file": "appEvent.json",
+      "rows": 39
+    },
+    {
+      "model": "AppRelease",
+      "file": "appRelease.json",
+      "rows": 0
     }
-  ],
-  "note": "User rows are intentionally excluded from this export — the repository is public and the User table holds password hashes. Create an account on the target machine and grant it with scripts/promote-admin.ts."
+  ]
 }

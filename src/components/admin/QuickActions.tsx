@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { AdmIcon, type AdmIconName } from './admin-icons'
 
 /**
- * The five things an operator creates, behind the design's "Quick add" menu
+ * The six things an operator creates, behind the design's "Quick add" menu
  * (`.menu`): a line button, and a list that fades and drops in under it.
  * Every item goes to a create form that exists.
  */
@@ -19,6 +19,7 @@ const ACTIONS: { href: string; label: string; icon: AdmIconName }[] = [
   { href: '/admin/businesses/new', label: 'Business', icon: 'building' },
   { href: '/admin/services/new', label: 'Service', icon: 'wrench' },
   { href: '/admin/cars/new', label: 'Car', icon: 'car' },
+  { href: '/admin/members/new', label: 'Account', icon: 'users' },
 ]
 
 export function QuickActions() {

@@ -121,10 +121,16 @@ export function HomeHero({ pins }: { pins: HeroMapPin[] }) {
         gsap.to('.phone--hero', { y: -12, duration: 4, yoyo: true, repeat: -1, ease: 'sine.inOut' })
         jitterLoop()
         // pause every hero loop once the hero has scrolled away
+        //
+        // 'top bottom', not 'top top'. The hero sits at the very top of the
+        // page, so 'top top' put the start at scroll 0 — and coming back up to
+        // 0 counts as leaving backwards past the start. The loops paused there
+        // and never resumed: the route line stopped mid-draw after any scroll
+        // down and back. Active while any part of the hero is on screen.
         const loops = gsap.getTweensOf(['.hmap__pulse', '.hpin__ring', '.phone--hero'])
         ScrollTrigger.create({
           trigger: root,
-          start: 'top top',
+          start: 'top bottom',
           end: 'bottom top',
           onToggle: (s) => loops.forEach((t) => (s.isActive ? t.resume() : t.pause())),
         })
@@ -190,10 +196,22 @@ export function HomeHero({ pins }: { pins: HeroMapPin[] }) {
       </div>
 
       <div className="mx-auto grid min-h-[100svh] w-[min(1440px,calc(100%-2*clamp(16px,4vw,64px)))] items-center gap-6 pb-[72px] pt-[120px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]">
-        <div className="hero__copy">
-          <h1 className="hero__title m-0 font-display text-[clamp(38px,11vw,56px)] leading-[0.98] sm:text-[clamp(44px,5.2vw,92px)]">
-            <span className="line block overflow-clip pb-[0.08em] [&_.wd]:whitespace-nowrap">Find EV chargers</span>
-            <span className="line block overflow-clip pb-[0.08em] [&_.wd]:whitespace-nowrap">
+        {/*
+          Always two lines. The longest, "Find EV chargers", is 7.78em wide in
+          Power Grotesk, so the title is also capped at 12.4% of this column's
+          width (cqi) — just under 100/7.78 — and each line never wraps. The
+          vw sizes alone overflowed the column on wide screens (92px needs
+          716px; the column is 701px) and broke each line in two.
+
+          Each line clips for its reveal animation. Power Grotesk's g/p/y reach
+          0.21em below the baseline, so the clip box gets 0.2em of room below
+          (pb) and gives back 0.12em (-mb): descenders show in full and the
+          gap between the lines stays what it was.
+        */}
+        <div className="hero__copy [container-type:inline-size]">
+          <h1 className="hero__title m-0 font-display text-[min(clamp(38px,11vw,56px),12.4cqi)] leading-[0.98] sm:text-[min(clamp(44px,5.2vw,92px),12.4cqi)]">
+            <span className="line -mb-[0.12em] block overflow-clip whitespace-nowrap pb-[0.2em] [&_.wd]:whitespace-nowrap">Find EV chargers</span>
+            <span className="line -mb-[0.12em] block overflow-clip whitespace-nowrap pb-[0.2em] [&_.wd]:whitespace-nowrap">
               across{' '}
               <em className="jitter-word pg-bold inline-block not-italic text-volt">Pakistan.</em>
             </span>
@@ -365,9 +383,12 @@ export function HomeHero({ pins }: { pins: HeroMapPin[] }) {
                 <div className="min-w-0">
                   <b className="block truncate text-[11px]">{fastest.name}</b>
                   <small className="block text-[9px] text-white/55">{Math.round(fastest.maxPowerKw)} kW</small>
-                  <small className="block text-[9px] text-white/55">
-                    {fastest.ports} {fastest.ports === 1 ? 'port' : 'ports'} installed
-                  </small>
+                  {/* 0 is a port count that has not been published. */}
+                  {fastest.ports > 0 ? (
+                    <small className="block text-[9px] text-white/55">
+                      {fastest.ports} {fastest.ports === 1 ? 'port' : 'ports'} installed
+                    </small>
+                  ) : null}
                 </div>
                 <svg viewBox="0 0 24 24" className="ml-auto h-3.5 w-3.5 -rotate-90 text-white/40">
                   <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

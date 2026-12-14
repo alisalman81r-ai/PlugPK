@@ -28,6 +28,7 @@ export type AuditTarget =
   | 'meeting'
   | 'member'
   | 'app-release'
+  | 'platform'
 
 export async function logAdminAction(
   actor: AdminActor,

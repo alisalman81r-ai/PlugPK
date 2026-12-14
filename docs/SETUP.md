@@ -29,7 +29,7 @@ motion.
 | Node.js | 18.17 or newer (developed on 24) | includes `npm` |
 | Git | any recent | only if you clone from GitHub |
 | PostgreSQL | any 14+ | **not needed locally** — `npm run db:local` downloads its own |
-| An SMTP mailbox | — | sign-up emails a 6-digit code; Gmail with an app password works |
+| A Resend account | free tier | sign-up emails a 6-digit code; needs an API key and a verified sending domain |
 
 Windows, macOS and Linux all work. Commands below are for a terminal in the
 project folder (Git Bash, PowerShell, or a macOS/Linux shell).
@@ -41,7 +41,7 @@ project folder (Git Bash, PowerShell, or a macOS/Linux shell).
 **From GitHub:**
 
 ```bash
-git clone https://github.com/alisalman81r-ai/PlugPK.git plugpk
+git clone git@github.com:Qubits-Labs-Ai/plug-pk.git plugpk    # private: needs access to the Qubits-Labs-Ai org
 cd plugpk
 npm install
 ```
@@ -87,11 +87,10 @@ DIRECT_URL="postgresql://plugpk:plugpk@127.0.0.1:55432/plugpk"
 SESSION_SECRET=paste-the-generated-value-here
 
 # ── Email (sign-up codes) ─ required, or sign-up refuses ──────────
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=you@gmail.com
-SMTP_PASS=your-16-character-app-password
-MAIL_FROM="plugpk <you@gmail.com>"
+# Resend: resend.com → API Keys. MAIL_FROM must be on a domain verified in
+# Resend → Domains (or onboarding@resend.dev, which only reaches your own address).
+RESEND_API_KEY=re_your_key
+MAIL_FROM="plugpk <no-reply@plug.pk>"
 
 # ── Admin portal ─────────────────────────────────────────────────
 # Exactly `true`, or every /admin URL is a 404.
@@ -105,8 +104,59 @@ Optional, all documented in `.env.example`:
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Google basemap; without them the map uses MapLibre + OpenFreeMap |
 | `OPENCHARGEMAP_API_KEY` | lets `npm run import:stations` pull real stations |
 | `BLOB_READ_WRITE_TOKEN` | uploads go to Vercel Blob instead of `public/uploads` |
-| `LISTING_FEE_PKR`, `PAYMENT_*` | the partner listing fee and the bank / JazzCash / Easypaisa details shown at payment |
-| `DEMO_PAYMENT_ENABLED` | `true` adds a test-only payment: code **0000** passes the listing-fee step (no money taken). Testing only, until Stripe is connected — leave empty in production |
+| `LISTING_FEE_PKR`, `PAYMENT_*` | the partner listing fee and the bank / JazzCash / Easypaisa details shown at payment. With no `PAYMENT_*` account set, no fee is asked for |
+| `APP_URL` | the site's public origin (e.g. `https://plug.pk`); Google and Apple redirect URIs are built from it. Without it, the request's own origin is used |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Continue with Google". See [Sign-in providers](#sign-in-providers) |
+| `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | "Continue with Apple" |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` (+ `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANG`, `WHATSAPP_API_VERSION`) | phone numbers, confirmed with a code on WhatsApp. Without them sign-up and Settings do not ask for a number. See [Phone numbers on WhatsApp](#phone-numbers-on-whatsapp) |
+| `GOOGLE_IOS_CLIENT_ID`, `APPLE_APP_ID` | the phone app's native Google / Apple sign-in (`POST /api/app/session`). The app first gets a one-time `nonce` from `POST /api/app/session { mode: 'nonce' }`, gives it to the system sign-in sheet, and sends it back with the ID token; each nonce works once and for 10 minutes |
+| `ANDROID_APP_SHA256_CERTS`, `IOS_APP_IDS` (+ `ANDROID_APP_PACKAGE`) | team invite links open in the phone app: serves `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`. Public identifiers, not secrets. See `src/lib/app-links.ts` |
+
+#### Sign-in providers
+
+In production a button appears only once its variables are set, so a
+deployment without them simply offers email and password. In development
+both buttons always show; pressing one that is not set up returns to the form
+naming the variables it needs.
+
+- **Google.** Google Cloud → APIs & Services → Credentials → OAuth client ID
+  (Web application). Authorised redirect URI:
+  `<APP_URL>/api/auth/google/callback` (and `http://localhost:3000/api/auth/google/callback`
+  for local work).
+- **Apple.** Needs the Apple Developer Program. Create a Services ID (its
+  identifier is `APPLE_CLIENT_ID`), enable Sign in with Apple on it, verify the
+  domain and set the return URL `<APP_URL>/api/auth/apple/callback`. Create a key
+  with Sign in with Apple: its id is `APPLE_KEY_ID`, the downloaded `.p8` file's
+  contents are `APPLE_PRIVATE_KEY` (line breaks may be written as `\n`). Apple
+  only redirects to HTTPS domains, so it cannot be tried on localhost.
+
+#### Phone numbers on WhatsApp
+
+A phone number is a second way to sign in, with the same password as the
+email. It counts only once its owner enters the 6-digit code sent to it on
+WhatsApp (`/verify-phone`, straight after the email code at sign-up, or after
+adding a number in Settings). Until then it is kept as pending: it cannot be
+used to sign in and does not stop anyone else from using that number.
+
+The codes go through Meta's WhatsApp Cloud API:
+
+1. **Meta Business account**, verified (business.facebook.com → Security
+   Centre). An unverified business can only message a handful of test numbers.
+2. **developers.facebook.com → My Apps → Create app** (type Business), add the
+   **WhatsApp** product, and add the sending phone number. Its **Phone number
+   ID** (WhatsApp → API Setup) is `WHATSAPP_PHONE_NUMBER_ID`.
+3. **A permanent token:** Business Settings → System users → add one, give it
+   the app with `whatsapp_business_messaging`, and generate a token. That is
+   `WHATSAPP_ACCESS_TOKEN`. (The 24-hour token on the API Setup page works for a
+   quick try only.)
+4. **The template:** WhatsApp Manager → Message templates → Create, category
+   **Authentication**, with a **Copy code** button. Name it `plugpk_verification`
+   (or set `WHATSAPP_TEMPLATE_NAME`) and language English (or set
+   `WHATSAPP_TEMPLATE_LANG`). Meta has to approve it before anything sends.
+
+Every message is billed by Meta per conversation. Sending is rate-limited per
+account, per number and per IP (`src/lib/db/phone-actions.ts`). No code is ever
+printed to the console instead of sent.
 
 **Never put a value behind `NEXT_PUBLIC_` unless it is safe to publish** — those
 are sent to every browser.
@@ -334,7 +384,7 @@ admin portal appears.
 | `/admin` is a 404 | `ENABLE_ADMIN` is not exactly `true`, or set after the server started | set it, restart |
 | `npm run dev` says the port is in use | another dev server is running | stop it, or use that one |
 | `npm run db:local` says `postmaster.pid already exists` | a Postgres from an earlier run is still running | it is fine — that database is up; or end the old `postgres` process |
-| Sign-up says email is not configured | `SMTP_*` / `MAIL_FROM` missing | fill them in (section 3) |
+| Sign-up says email is not configured | `RESEND_API_KEY` / `MAIL_FROM` missing | fill them in (section 3) |
 | Nobody can sign in in production | `SESSION_SECRET` missing | set it |
 | `prepared statement "s0" already exists` | pooled URL without `pgbouncer=true` | add it to `DATABASE_URL` |
 | Migrations hang or fail on a hosted DB | migrating through the pooler | set `DIRECT_URL` to the direct URL |

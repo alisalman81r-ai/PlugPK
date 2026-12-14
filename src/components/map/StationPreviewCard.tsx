@@ -2,13 +2,17 @@
 'use client'
 
 import { CalendarCheck, MapPin, Navigation2, Star, X } from '@/components/ui/icons'
+import { BOOKINGS_LIVE } from '@/lib/bookings-live'
 import Link from 'next/link'
 
 import { PhotoFrame } from '@/components/ui'
 import { ExampleBadge, btnClass } from '@/components/v2/ui'
 import { ConnectorTags, KwTag } from './StationList'
 import { SaveStationButton } from '@/components/station/SaveStationButton'
+import { VerifiedBadge } from '@/components/station/VerifiedBadge'
 import { SAMPLE_LISTING_LABEL, isSampleListing } from '@/lib/sample-listings'
+import { showsVerifiedBadge } from '@/lib/station-verification'
+import { COMING_SOON_LABEL, isComingSoon } from '@/lib/station-status'
 import type { Station } from '@/lib/types'
 import { cn, formatDistance, formatRating, getMaxPower, getPortAvailability } from '@/lib/utils'
 
@@ -26,9 +30,11 @@ export interface StationPreviewCardProps {
  * ── What it no longer says ───────────────────────────────────────────
  *
  * It carried a status badge ("Available"), a port meter of free against
- * occupied, and a verified shield. None of the three is measured: there is no
- * feed from the hardware and no verification process. It says how many ports
- * are installed, which is a fact, and flags a sample listing as one.
+ * occupied, and a verified shield. None of the three was measured: there is no
+ * feed from the hardware, and at the time nothing verified a station. It says
+ * how many ports are installed, which is a fact, and flags a sample listing as
+ * one. The Verified badge is back only for stations the plugpk team has checked
+ * in the admin (lib/station-verification.ts).
  *
  * "View details" is a real link now. It was a button calling router.push, so
  * the one way from the map to a station page was invisible to a crawler and
@@ -78,6 +84,7 @@ export function StationPreviewCard({
           </h2>
 
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
+            {showsVerifiedBadge(station) ? <VerifiedBadge size="sm" verifiedAt={station.verifiedAt} /> : null}
             {station.reviewCount > 0 ? (
               <span className="inline-flex items-center gap-1 font-mono font-semibold text-ink">
                 <Star size={13} className="fill-[#F5A524] text-[#F5A524]" aria-hidden="true" />
@@ -100,6 +107,7 @@ export function StationPreviewCard({
 
           <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             {example ? <ExampleBadge>{SAMPLE_LISTING_LABEL}</ExampleBadge> : null}
+            {isComingSoon(station) ? <ExampleBadge>{COMING_SOON_LABEL}</ExampleBadge> : null}
             {ports > 0 ? (
               <span className="font-mono text-[12.5px] font-medium text-muted">
                 {ports} {ports === 1 ? 'port' : 'ports'} installed
@@ -137,6 +145,7 @@ export function StationPreviewCard({
 
       {/* On every card. The listing's #book section is the booking panel where
           it takes bookings, otherwise a note and nearby chargers that do. */}
+      {BOOKINGS_LIVE ? (
       <Link
         href={`/station/${station.slug}#book`}
         className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-volt-edge bg-volt-tint text-sm font-semibold text-ink transition-colors duration-200 hover:bg-volt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
@@ -144,6 +153,7 @@ export function StationPreviewCard({
         <CalendarCheck size={16} className="shrink-0" aria-hidden="true" />
         Book a slot
       </Link>
+      ) : null}
     </div>
   )
 }

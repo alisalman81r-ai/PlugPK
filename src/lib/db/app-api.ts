@@ -3,6 +3,7 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 
+import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 
 import { prisma } from './client'
@@ -53,6 +54,12 @@ export interface AppEventInput {
   targetType?: string
   targetId?: string | null
   summary?: string
+  /**
+   * A fixed id for an event that must appear once (e.g. one listing's
+   * registration). The primary key then refuses a second row atomically, even
+   * from two requests racing, and that refusal is not an error.
+   */
+  onceKey?: string
 }
 
 /**
@@ -63,7 +70,7 @@ export async function recordAppEvent(event: AppEventInput): Promise<void> {
   try {
     await prisma.appEvent.create({
       data: {
-        id: randomUUID(),
+        id: event.onceKey ?? randomUUID(),
         userId: event.userId ?? null,
         userEmail: event.userEmail ?? null,
         type: event.type,
@@ -74,6 +81,7 @@ export async function recordAppEvent(event: AppEventInput): Promise<void> {
     })
     if (event.userId) await touchAppActive(event.userId, 0)
   } catch (error) {
+    if (event.onceKey && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return
     console.error('[app-api] could not record event', event.type, error)
   }
 }
@@ -132,11 +140,13 @@ export async function appSnapshot() {
       orderBy: { createdAt: 'desc' },
       take: 50,
     }),
+    // Reviews of stations and of partners' listings: the app shows both on its
+    // map and keys either by the id it knows the listing by.
     prisma.review.findMany({
-      where: { userId: profile.id, stationId: { not: null } },
+      where: { userId: profile.id, OR: [{ stationId: { not: null } }, { businessId: { not: null } }] },
       orderBy: { date: 'desc' },
       take: 100,
-      select: { id: true, stationId: true, rating: true, comment: true, userVehicle: true, date: true },
+      select: { id: true, stationId: true, businessId: true, rating: true, comment: true, userVehicle: true, date: true },
     }),
   ])
 
@@ -164,7 +174,8 @@ export async function appSnapshot() {
       })),
       reviews: reviews.map((review) => ({
         id: review.id,
-        stationId: review.stationId,
+        stationId: review.stationId ?? review.businessId,
+        partner: review.stationId === null,
         rating: review.rating,
         text: review.comment,
         car: review.userVehicle,

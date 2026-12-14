@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { BadgeCheck, Clock, MapPinned, Wrench } from '@/components/ui/icons'
 
 import { ServiceApplicationForm } from '@/components/services/ServiceApplicationForm'
-import { Btn, BtnArrow, Hl } from '@/components/v2/ui'
+import { BackLink, Btn, BtnArrow, Hl } from '@/components/v2/ui'
 import { getServiceCategoryCounts } from '@/lib/db/queries'
 import { getCurrentProfile } from '@/lib/db/session-actions'
 import { cn } from '@/lib/utils'
@@ -33,7 +33,7 @@ const RETURN = encodeURIComponent('/services/list')
 export const metadata: Metadata = {
   title: 'List your EV service',
   description:
-    'Workshops, home charger installers, dealers and roadside assistance — apply to be listed in the plugpk EV services directory. PKR 4,999 a month to list, checked before it goes live.',
+    'Workshops, home charger installers, dealers and roadside assistance — apply to be listed in the plugpk EV services directory. Free to list, checked before it goes live.',
   alternates: { canonical: '/services/list' },
 }
 
@@ -57,7 +57,7 @@ const WHAT_YOU_NEED = [
   {
     icon: BadgeCheck,
     title: 'A person checks it',
-    body: 'Nothing is published until our team has confirmed the details. PKR 4,999 a month once approved.',
+    body: 'Nothing is published until our team has confirmed the details. Listing is free.',
   },
 ]
 
@@ -72,6 +72,9 @@ export default async function ListServicePage() {
         className="pointer-events-none absolute left-1/2 top-10 -z-[1] h-[620px] w-[820px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(212,255,58,.2),transparent_70%)]"
       />
       <div className="mx-auto w-full max-w-[920px] px-4 pb-[72px] pt-[clamp(48px,8vw,96px)] sm:px-8">
+        <div className="mb-7">
+          <BackLink href="/services" label="All services" tone="light" />
+        </div>
         <header className="text-center">
           <p className={cn(styles.rise, "inline-flex h-9 items-center gap-2.5 rounded-full bg-ink px-4 font-mono text-xs font-semibold uppercase leading-none tracking-[0.16em] text-white before:h-2 before:w-2 before:rounded-[3px] before:bg-volt before:content-['']")}>
             List your service

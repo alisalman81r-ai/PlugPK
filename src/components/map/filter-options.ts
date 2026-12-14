@@ -11,6 +11,7 @@ import {
   type IconType,
 } from '@/components/ui/icons'
 
+import { AMENITY_LABEL } from '@/lib/amenities'
 import type { AmenityType, ChargingSpeed, ConnectorType } from '@/lib/types'
 
 /**
@@ -30,6 +31,18 @@ export interface SpeedOption {
   range: string
 }
 
+/**
+ * Price ceilings, in rupees per kWh. Only listings that publish a price can
+ * match one — a listing with no price is never assumed to be cheap.
+ */
+export const PRICE_OPTIONS: { value: number | null; label: string }[] = [
+  { value: null, label: 'Any' },
+  { value: 50, label: '≤ 50' },
+  { value: 75, label: '≤ 75' },
+  { value: 100, label: '≤ 100' },
+  { value: 150, label: '≤ 150' },
+]
+
 export const SPEED_OPTIONS: SpeedOption[] = [
   { value: null, label: 'Any', range: 'All speeds' },
   { value: 'slow', label: 'Slow', range: 'Up to 7 kW' },
@@ -47,24 +60,18 @@ export interface AmenityOption {
 }
 
 export const AMENITY_OPTIONS: AmenityOption[] = [
-  { type: 'restaurant', label: 'Restaurant', icon: Utensils },
-  { type: 'hotel', label: 'Hotel', icon: Bed },
-  { type: 'parking', label: 'Parking', icon: ParkingSquare },
-  { type: 'washroom', label: 'Washroom', icon: DoorOpen },
-  { type: 'wifi', label: 'WiFi', icon: Wifi },
-  { type: 'shopping', label: 'Shopping', icon: ShoppingBag },
-  { type: 'prayer', label: 'Prayer', icon: Star },
-  { type: 'cafe', label: 'Café', icon: Coffee },
+  { type: 'restaurant', label: AMENITY_LABEL.restaurant, icon: Utensils },
+  { type: 'hotel', label: AMENITY_LABEL.hotel, icon: Bed },
+  { type: 'parking', label: AMENITY_LABEL.parking, icon: ParkingSquare },
+  { type: 'washroom', label: AMENITY_LABEL.washroom, icon: DoorOpen },
+  { type: 'wifi', label: AMENITY_LABEL.wifi, icon: Wifi },
+  { type: 'shopping', label: AMENITY_LABEL.shopping, icon: ShoppingBag },
+  { type: 'prayer', label: AMENITY_LABEL.prayer, icon: Star },
+  { type: 'cafe', label: AMENITY_LABEL.cafe, icon: Coffee },
 ]
 
-/** How a driver reads the socket off the charger, not how the data spells it. */
-export const CONNECTOR_LABEL: Record<ConnectorType, string> = {
-  CCS2: 'CCS2',
-  CHAdeMO: 'CHAdeMO',
-  Type2: 'Type 2',
-  Type1: 'Type 1',
-  GBT: 'GB/T',
-}
+/** How a driver reads the socket off the charger (lib/connector-labels.ts). */
+export { CONNECTOR_LABEL } from '@/lib/connector-labels'
 
 export type SortKey = 'nearest' | 'rating' | 'recent'
 

@@ -508,5 +508,25 @@
       }
     },
     "conflicts": []
+  },
+  "nora-neo": {
+    "corrections": {
+      "image": {
+        "value": "/images/cars/nora-neo.webp",
+        "source": "https://plug.pk/images/cars/nora-neo.webp",
+        "note": "The photograph uploaded through the admin portal on 26 November 2026 (/uploads/cars/891e5d41-1100-4b89-a0cb-b090dfbe7992.webp), with a plugpk number plate fitted over the blank plate, and now kept in the repository so it ships with the site."
+      }
+    },
+    "conflicts": []
+  },
+  "nora-metro": {
+    "corrections": {
+      "image": {
+        "value": "/images/cars/nora-metro.webp",
+        "source": "https://plug.pk/images/cars/nora-metro.webp",
+        "note": "The photograph uploaded through the admin portal on 26 November 2026 (/uploads/cars/e2b9c18d-c82a-4f73-a148-683dabf1a5b4.webp), with a plugpk number plate fitted over the blank plate, and now kept in the repository so it ships with the site."
+      }
+    },
+    "conflicts": []
   }
 }

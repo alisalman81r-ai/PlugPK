@@ -33,6 +33,10 @@ export interface CityPin {
   /** Position in the 1000 x 811 map frame. */
   x: number
   y: number
+  /** Which side of the pin the name sits, so no name runs over a neighbouring pin. */
+  labelSide?: 'left' | 'right'
+  /** The places counted into this pin, for the hover title (e.g. "Chakri 1"). */
+  places?: { city: string; count: number }[]
 }
 
 const MAX_CELLS = 48
@@ -167,12 +171,21 @@ export function LiveNetwork({
           <path d={PK_PATH} fill="none" stroke="#D4FF3A" strokeOpacity=".7" strokeWidth="1.8" strokeLinejoin="round" />
           {cities.map((pin, k) => (
             <g key={pin.city} transform={`translate(${pin.x} ${pin.y})`}>
+              <title>
+                {`${pin.city} area: ${pin.count} ${pin.count === 1 ? 'station' : 'stations'}` +
+                  (pin.places && pin.places.length > 1 ? ` (${pin.places.map((p) => `${p.city} ${p.count}`).join(', ')})` : '')}
+              </title>
               <circle className="pin-pulse" r="26" fill="rgba(212,255,58,.35)" style={{ animationDelay: `${k * 0.6}s` }} />
               <circle r="22" fill="#D4FF3A" style={{ filter: 'drop-shadow(0 0 12px rgba(212,255,58,.8))' }} />
               <text className="pin-n" textAnchor="middle" dy="7">
                 {pin.count}
               </text>
-              <text className="pin-lab" x="34" dy="10">
+              <text
+                className="pin-lab"
+                x={pin.labelSide === 'left' ? -34 : 34}
+                textAnchor={pin.labelSide === 'left' ? 'end' : 'start'}
+                dy="10"
+              >
                 {pin.city}
               </text>
             </g>

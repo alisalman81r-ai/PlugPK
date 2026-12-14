@@ -1,0 +1,1561 @@
+{
+  "title": "Pakistan EV charger and EV roadside assistance providers",
+  "researchedOn": "2026-11-12",
+  "method": "Every fact below was read on the provider's own website (or the official brand site) on the research date, unless a source is marked otherwise. Nothing was taken from a directory alone. Coordinates are recorded only where the provider's own site links to an exact map pin; otherwise lat/lng are 0,0, which plugpk treats as 'no coordinates' and never puts on a map. Solar companies are excluded.",
+  "verificationLevels": {
+    "verified": "Name, address and at least one contact read on the provider's own site, and the EV charger / EV service offering is stated there.",
+    "partially-verified": "The service and a contact are on the provider's own site, but a street address, specifications or Pakistani presence could not be confirmed — or, for roadside assistance, the business is confirmed but EV handling is not stated.",
+    "unverified": "Only self-description found, or the business's Pakistani presence/contact is not established. Imported as pending: it needs an admin's approval before it is shown."
+  },
+  "records": [
+    {
+      "id": "svc-research-electrify",
+      "slug": "electrify-lahore",
+      "name": "Electrify",
+      "category": "home-charger-installer",
+      "description": "EV charging equipment supplier and installer in Lahore, for homes, businesses and public sites. Lists AC chargers (Charge Pro, 7–22 kW) and DC fast chargers from 60 kW up to 200 kW, with installation, operations and maintenance, and after-sales support. Its site reports a 120 kW C6 DC charger supplied and installed at Total Parco, Faisalabad.",
+      "street": "136 N Block, Model Town EXT",
+      "area": "Model Town EXT",
+      "city": "Lahore",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 42 3891 4467",
+      "whatsapp": null,
+      "email": "info@electrify.com.pk",
+      "website": "https://electrify.com.pk",
+      "socialUrl": "https://www.facebook.com/electrifyevcharging",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "verified",
+        "providerTypes": [
+          "supplier",
+          "installer",
+          "maintenance"
+        ],
+        "chargerTypes": [
+          "AC",
+          "DC"
+        ],
+        "powerKw": [
+          7,
+          11,
+          22,
+          60,
+          120,
+          180,
+          200
+        ],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [
+          "Charge Pro 7 / 11 / 22 kW AC",
+          "EVlink Pro DC 60 kW",
+          "EVlink Pro DC 120–180 kW",
+          "C6 Smart DC 60–200 kW"
+        ],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Lahore",
+          "Faisalabad"
+        ],
+        "otherPhones": [
+          "+92 42 3517 0606"
+        ],
+        "facebook": "https://www.facebook.com/electrifyevcharging",
+        "instagram": "https://www.instagram.com/electrify_pakistan/",
+        "linkedin": "https://www.linkedin.com/showcase/electrify-ev-infrastructure-network",
+        "warranty": null,
+        "notes": "Connector types are not stated on the site. Faisalabad is listed as coverage only because of the reported Total Parco project.",
+        "sources": [
+          {
+            "label": "Electrify website",
+            "url": "https://electrify.com.pk/"
+          },
+          {
+            "label": "Electrify contact page",
+            "url": "https://electrify.com.pk/contact-us/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/electrify-lahore.webp",
+          "background": "dark",
+          "source": "https://electrify.com.pk/wp-content/uploads/2025/11/Logo-for-web-29.svg"
+        }
+      }
+    },
+    {
+      "id": "svc-research-go-green-avenue",
+      "slug": "go-green-avenue-islamabad",
+      "name": "Go Green Avenue",
+      "category": "home-charger-installer",
+      "description": "EV charger supplier and installer based in Islamabad, for homes and businesses. Lists AC wallboxes (7, 11, 22 kW) and DC fast chargers, connectors from Type 1/Type 2 to CCS, GB/T, CHAdeMO and NACS, maintenance and after-sales support, and a charge-point management app.",
+      "street": "Plot 293, I-9/3",
+      "area": "I-9/3",
+      "city": "Islamabad",
+      "province": "Islamabad Capital Territory",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 320 8555015",
+      "whatsapp": "+92 320 8555015",
+      "email": "info@gogreenavenue.com",
+      "website": "https://gogreenavenue.com",
+      "socialUrl": "https://www.facebook.com/gogreenavenuepvtltd/",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "verified",
+        "providerTypes": [
+          "supplier",
+          "installer",
+          "maintenance"
+        ],
+        "chargerTypes": [
+          "AC",
+          "DC"
+        ],
+        "powerKw": [
+          7,
+          11,
+          22,
+          20,
+          30,
+          40
+        ],
+        "connectors": [
+          "Type 1",
+          "Type 2",
+          "GB/T",
+          "CCS1",
+          "CCS2",
+          "CHAdeMO",
+          "NACS"
+        ],
+        "chargerBrands": [],
+        "chargerModels": [
+          "AC wallbox 7 / 11 / 22 kW",
+          "DC fast charger 20 / 30 / 40 kW"
+        ],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Islamabad",
+          "Lahore",
+          "Karachi"
+        ],
+        "otherPhones": [
+          "+92 320 8553643"
+        ],
+        "facebook": "https://www.facebook.com/gogreenavenuepvtltd/",
+        "instagram": "https://www.instagram.com/gogreenavenuepvtltd/",
+        "linkedin": null,
+        "warranty": null,
+        "notes": "The product menu lists DC 20/30/40 kW; the quote form offers 60–240 kW and the body text says 20–180 kW, so only the menu figures are recorded. The site also says it installs in '12+ cities' without naming them.",
+        "sources": [
+          {
+            "label": "Go Green Avenue website",
+            "url": "https://gogreenavenue.com/"
+          },
+          {
+            "label": "Go Green Avenue contact page",
+            "url": "https://gogreenavenue.com/contact-us/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/go-green-avenue-islamabad.webp",
+          "background": "light",
+          "source": "https://gogreenavenue.com/wp-content/uploads/2026/05/logo.jpg"
+        }
+      }
+    },
+    {
+      "id": "svc-research-acharge",
+      "slug": "acharge-lahore",
+      "name": "ACharge",
+      "category": "home-charger-installer",
+      "description": "EV charging company in Lahore, a subsidiary of Albario Engineering Group, which states strategic partnerships with ABB and Star Charge. Lists AC chargers from 7 to 22 kW and DC chargers from 24 kW up to 360 kW, with installation, operations and maintenance and after-sales support for homes, businesses and fleets.",
+      "street": "91-C, Model Town",
+      "area": "Model Town",
+      "city": "Lahore",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 42 111 00 1954",
+      "whatsapp": null,
+      "email": "info@acharge.com.pk",
+      "website": "https://acharge.com.pk",
+      "socialUrl": "https://www.facebook.com/share/14uT7swfo6/",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "verified",
+        "providerTypes": [
+          "supplier",
+          "installer",
+          "maintenance"
+        ],
+        "chargerTypes": [
+          "AC",
+          "DC"
+        ],
+        "powerKw": [
+          7,
+          11,
+          22,
+          24,
+          30,
+          50,
+          60,
+          120,
+          180,
+          320,
+          350,
+          360
+        ],
+        "connectors": [
+          "CCS",
+          "CHAdeMO",
+          "GB/T"
+        ],
+        "chargerBrands": [
+          "ABB",
+          "Star Charge"
+        ],
+        "chargerModels": [
+          "Wallbox 7 / 11 / 22 kW (AC)",
+          "Aurora 11 / 22 kW (AC)",
+          "Artemis 7 / 11 / 22 kW (AC)",
+          "Arc 22 kW (AC)",
+          "Talesto 22 kW (AC)",
+          "Saturn 2 × 22 kW (AC)",
+          "Wallbox 24 kW (DC)",
+          "Venus 30 kW (DC)",
+          "Jupiter 60 kW (DC)",
+          "ABB Terra Fast 50–180 kW (DC)",
+          "Titan 120–180 kW / 320 kW (DC)",
+          "Terra HP 175–350 kW (DC)",
+          "Nova 360 kW (DC)"
+        ],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Lahore"
+        ],
+        "otherPhones": [
+          "+92 325 111 0091"
+        ],
+        "facebook": "https://www.facebook.com/share/14uT7swfo6/",
+        "instagram": "https://www.instagram.com/acharge_ev_solutions/",
+        "linkedin": "https://www.linkedin.com/company/acharge-ev-charging-solutions",
+        "warranty": null,
+        "notes": "The site describes ABB and Star Charge as strategic partners; plugpk has not seen evidence of authorised-distributor status from either brand, so none is claimed. Connectors are those listed for the ABB Terra Fast (CCS, CHAdeMO and GB, i.e. GB/T). Second office: 3.5 km Defence Road, Lahore. Also on YouTube (@AChargeEVChargerSolutions) and TikTok (@achargeevchargers).",
+        "sources": [
+          {
+            "label": "ACharge website",
+            "url": "https://acharge.com.pk/"
+          },
+          {
+            "label": "ACharge charger range",
+            "url": "https://acharge.com.pk/ev-chargers/"
+          },
+          {
+            "label": "ABB Terra Fast page",
+            "url": "https://acharge.com.pk/ev-chargers/terra-fast/"
+          },
+          {
+            "label": "ACharge contact page",
+            "url": "https://acharge.com.pk/contact-us/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/acharge-lahore.webp",
+          "background": "light",
+          "source": "https://acharge.com.pk/wp-content/uploads/2024/10/A-Charge-Final-Logo-05-1-1024x430.png"
+        }
+      }
+    },
+    {
+      "id": "svc-research-ev-chargers-pakistan",
+      "slug": "ev-chargers-pakistan",
+      "name": "EV Chargers Pakistan (evchargers.com.pk)",
+      "category": "home-charger-installer",
+      "description": "Online EV charger shop with nationwide delivery and installation support. Sells home, commercial and portable chargers (7.2 kW to 22 kW AC and a 30 kW DC charger), cables and adapters from brands including RNR, Solinteg, Tesla, Wallbox, Rolec and EverSmart.",
+      "street": "",
+      "area": "",
+      "city": "Nationwide",
+      "province": "",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 341 0408538",
+      "whatsapp": null,
+      "email": "hello@evchargers.com.pk",
+      "website": "https://evchargers.com.pk",
+      "socialUrl": "https://www.facebook.com/evchargers.com.pk",
+      "pricing": "Prices shown on evchargers.com.pk on 12 Nov 2026: Rolec Qubev Smart 7.4 kW Rs 200,000 · Wallbox Pulsar Max 7.2 kW Rs 250,000 · Wallbox Pulsar Max 11 kW Rs 300,000 · Wallbox Pulsar Max 22 kW Rs 360,000 · Solinteg 11 kW AC Rs 200,000 · RNR Smart EV 22 kW socket Rs 140,000 · Tesla Gen 3 Wall Charger Rs 300,000 · Rolec Qubev Smart 22 kW Rs 400,000 · Rolec BasicCharge commercial Rs 730,000 · RNR DC 30 kW Rs 1,500,000.",
+      "status": "approved",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "retailer",
+          "portable-chargers",
+          "installer"
+        ],
+        "chargerTypes": [
+          "AC",
+          "DC",
+          "Portable"
+        ],
+        "powerKw": [
+          7.2,
+          7.4,
+          11,
+          22,
+          30
+        ],
+        "connectors": [
+          "Type 1",
+          "Type 2",
+          "CCS2",
+          "NACS (Tesla)"
+        ],
+        "chargerBrands": [
+          "RNR",
+          "Solinteg",
+          "Tesla",
+          "Wallbox",
+          "Rolec",
+          "EverSmart"
+        ],
+        "chargerModels": [
+          "Rolec Qubev Smart 7.4 / 22 kW",
+          "Wallbox Pulsar Max 7.2 / 11 / 22 kW",
+          "Solinteg 11 kW AC",
+          "RNR Smart EV 22 kW",
+          "Tesla Gen 3 Wall Charger 7 / 22 kW",
+          "Rolec EV BasicCharge (commercial)",
+          "RNR DC 30 kW"
+        ],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Nationwide"
+        ],
+        "otherPhones": [],
+        "facebook": "https://www.facebook.com/evchargers.com.pk",
+        "instagram": "https://www.instagram.com/evchargers.com.pk/",
+        "linkedin": "https://www.linkedin.com/company/evchargers-com-pk/",
+        "warranty": "24-hour replacement warranty (as stated on the site; terms not given)",
+        "notes": "No street address is published. The site also shows '0300 123 4567', which looks like a template placeholder and was not used. Second email: support@evchargers.com.pk. Connectors are those the shop filters by (Type 1, Type 2, CCS2, Tesla/NACS). Prices change; check the site. Some chargers are sold as 'solar-compatible' EV chargers; the shop does not sell or install solar panels.",
+        "sources": [
+          {
+            "label": "EV Chargers Pakistan website",
+            "url": "https://evchargers.com.pk/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/ev-chargers-pakistan.webp",
+          "background": "light",
+          "source": "https://evchargers.com.pk/images/brand/evchargers-logo-final.png"
+        }
+      }
+    },
+    {
+      "id": "svc-research-umer-autos",
+      "slug": "umer-autos-lahore",
+      "name": "Umer Autos",
+      "category": "home-charger-installer",
+      "description": "Car repair workshop on Walton Road, Lahore, that also installs Level 2 EV chargers (7–22 kW) at homes, offices and commercial properties.",
+      "street": "Boys Scout Stop, Near Walton Post Office, Walton Road",
+      "area": "Lahore Cantt",
+      "city": "Lahore",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "0321-4287573",
+      "whatsapp": null,
+      "email": "info@umerauto.com",
+      "website": "https://umerauto.com",
+      "socialUrl": null,
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "verified",
+        "providerTypes": [
+          "installer"
+        ],
+        "chargerTypes": [
+          "AC"
+        ],
+        "powerKw": [
+          7,
+          22
+        ],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Lahore"
+        ],
+        "otherPhones": [
+          "0323-4287583"
+        ],
+        "facebook": null,
+        "instagram": null,
+        "linkedin": null,
+        "warranty": null,
+        "notes": "The site says 'Call us 24/7' but lists office hours of Mon–Sat 9am–7pm, so 24/7 service is not recorded. Lahore areas served per the site: Johar Town, Gulberg, Defence, Bahria Town, Faisal Town, Wapda Town, Thokar, Valencia, Park View City.",
+        "sources": [
+          {
+            "label": "Umer Autos EV charger installation",
+            "url": "https://umerauto.com/services/ev-charger-installation/"
+          },
+          {
+            "label": "Umer Autos contact page",
+            "url": "https://umerauto.com/contact/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/umer-autos-lahore.webp",
+          "background": "dark",
+          "source": "https://umerauto.com/wp-content/uploads/2025/01/Black-and-Red-Car-Animated-Logo.png"
+        }
+      },
+      "brands": "BYD, MG, Tesla and other EVs"
+    },
+    {
+      "id": "svc-research-acom-distributors",
+      "slug": "acom-distributors-ev-chargers",
+      "name": "Acom Distributors",
+      "category": "home-charger-installer",
+      "description": "Electronics and IT retailer with an EV charger range: wall chargers from Autel, Blaupunkt, ABL, AMT, Topdon, Copak and Wallbox (7–22 kW), portable Type 2 chargers (3–22 kW) and Type 2 to Type 1 / GB/T adapters.",
+      "street": "",
+      "area": "",
+      "city": "Nationwide",
+      "province": "",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 304 111 6664",
+      "whatsapp": null,
+      "email": "info@acom.pk",
+      "website": "https://acom.pk/collections/ev-charger",
+      "socialUrl": "https://instagram.com/acom.pk/",
+      "pricing": "In-stock prices on acom.pk on 12 Nov 2026: portable 3 kW Rs 125,000–130,000 · 7 kW wall chargers Rs 200,000–245,000 · 11 kW Rs 215,000–315,000 · 22 kW Rs 255,000–380,000 · Type 2 adapters Rs 58,000–83,000. DC chargers listed (Wallbox Supernova 180, Autel 40/240/320 kW) were out of stock with no price.",
+      "status": "approved",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "retailer",
+          "portable-chargers"
+        ],
+        "chargerTypes": [
+          "AC",
+          "Portable"
+        ],
+        "powerKw": [
+          3,
+          7,
+          11,
+          22
+        ],
+        "connectors": [
+          "Type 1",
+          "Type 2",
+          "GB/T (adapter)"
+        ],
+        "chargerBrands": [
+          "Autel",
+          "Blaupunkt",
+          "ABL",
+          "AMT",
+          "Topdon",
+          "Copak",
+          "Wallbox"
+        ],
+        "chargerModels": [
+          "Autel MaxiCharger 7 / 11 / 22 kW",
+          "Blaupunkt Wall Box 7 / 11 / 22 kW",
+          "ABL eMH1 Basic 11 / 22 kW",
+          "AMT Wall Box 7 / 11 / 22 kW",
+          "Topdon Pulse Q 7 / 22 kW",
+          "Topdon portable 3 kW",
+          "Copak portable 3 / 7 / 22 kW",
+          "Copak Wallbox Type 1 11 kW",
+          "Wallbox Pulsar Plus 22 kW"
+        ],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Nationwide"
+        ],
+        "otherPhones": [],
+        "facebook": null,
+        "instagram": "https://instagram.com/acom.pk/",
+        "linkedin": null,
+        "warranty": null,
+        "notes": "No street address on the contact page. Installation is not stated. The shop warns that prices can change with the exchange rate. DC models are listed but were out of stock.",
+        "sources": [
+          {
+            "label": "Acom EV charger collection",
+            "url": "https://acom.pk/collections/ev-charger"
+          },
+          {
+            "label": "Acom product list (JSON)",
+            "url": "https://acom.pk/collections/ev-charger/products.json"
+          },
+          {
+            "label": "Acom contact page",
+            "url": "https://acom.pk/pages/contact-us"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/acom-distributors-ev-chargers.webp",
+          "background": "light",
+          "source": "https://acom.pk/cdn/shop/files/acom-distributors.jpg"
+        }
+      }
+    },
+    {
+      "id": "svc-research-elite-power",
+      "slug": "elite-power-lahore",
+      "name": "Elite Power (Pvt) Ltd",
+      "category": "home-charger-installer",
+      "description": "Lahore electrical engineering company (switchgear, panels, DC power) that supplies EV chargers through a network of OEMs. It states that it installed the first EV charger in Pakistan, at a fuel retail outlet near Expo Centre, Lahore.",
+      "street": "182 D Block, Valencia Town",
+      "area": "Valencia Town",
+      "city": "Lahore",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 42 111 111 932",
+      "whatsapp": null,
+      "email": "info@elitepower.com.pk",
+      "website": "https://www.elitepower.com.pk/ev-charger/",
+      "socialUrl": "https://www.facebook.com/elite.power.pk",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "supplier",
+          "installer"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Lahore"
+        ],
+        "otherPhones": [],
+        "facebook": "https://www.facebook.com/elite.power.pk",
+        "instagram": "https://www.instagram.com/elite.power.pk/",
+        "linkedin": "https://www.linkedin.com/company/elite-power-pk/",
+        "warranty": null,
+        "notes": "No charger models, ratings or connectors are given on the EV charger page. The 'first EV charger in Pakistan' line is the company's own claim. Its affiliate Elite Renewables is a separate business and is not listed.",
+        "sources": [
+          {
+            "label": "Elite Power EV charger page",
+            "url": "https://www.elitepower.com.pk/ev-charger/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/elite-power-lahore.webp",
+          "background": "light",
+          "source": "https://www.elitepower.com.pk/wp-content/uploads/2023/10/Elite-Power-Logo-New-2023.svg"
+        }
+      }
+    },
+    {
+      "id": "svc-research-mtronic",
+      "slug": "mtronic-mcharger",
+      "name": "MTronic (MCharger)",
+      "category": "home-charger-installer",
+      "description": "Smart-home company with offices in Islamabad, Lahore and Karachi selling the MCharger, a German-made smart AC EV charger in two variants, up to 22 kW / 32 A three-phase, with on-site and remote support and a free site survey.",
+      "street": "1st Floor, Signature One Plaza, BS-14, Business Square, Gulberg Greens",
+      "area": "Gulberg Greens",
+      "city": "Islamabad",
+      "province": "Islamabad Capital Territory",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 51 111 000 677",
+      "whatsapp": "+92 310 0000317",
+      "email": "info@mtronic.pk",
+      "website": "https://www.mtronic.pk/products/mcharger/",
+      "socialUrl": "https://www.facebook.com/MtronicPK",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "verified",
+        "providerTypes": [
+          "supplier",
+          "installer"
+        ],
+        "chargerTypes": [
+          "AC"
+        ],
+        "powerKw": [
+          22
+        ],
+        "connectors": [],
+        "chargerBrands": [
+          "MTronic"
+        ],
+        "chargerModels": [
+          "MCharger (22 kW / 32 A, three-phase)"
+        ],
+        "homeInstall": true,
+        "commercialInstall": null,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Islamabad",
+          "Lahore",
+          "Karachi"
+        ],
+        "otherPhones": [
+          "+92 326 0677677"
+        ],
+        "facebook": "https://www.facebook.com/MtronicPK",
+        "instagram": "https://www.instagram.com/mtronicpk",
+        "linkedin": "https://www.linkedin.com/company/mtronic-pk",
+        "warranty": "3-year replacement warranty (site-wide banner, terms apply)",
+        "notes": "The page names two MCharger variants but only states the 22 kW figure. Phone extension for the charger team: ext 107. Other offices: 107 Street 1, Block CCA, Sector C, Phase 6, DHA, Lahore; Office 101, Business Avenue, 3-C Lane 7, Ittehad Commercial, Phase 6, DHA, Karachi.",
+        "sources": [
+          {
+            "label": "MTronic MCharger page",
+            "url": "https://www.mtronic.pk/products/mcharger/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/mtronic-mcharger.webp",
+          "background": "light",
+          "source": "https://www.mtronic.pk/assets/images/logo-blue-new.svg"
+        }
+      }
+    },
+    {
+      "id": "svc-research-adaptive-electric",
+      "slug": "adaptive-electric-karachi",
+      "name": "Adaptive Electric",
+      "category": "home-charger-installer",
+      "description": "EV charger company in Karachi and Lahore. Lists Schneider Electric EVlink Pro DC (up to 180 kW) and CITA Smart AC chargers (7, 11, 22, 44 kW) and DC chargers (60–360 kW), with end-to-end installation and maintenance for homes, businesses and fleets.",
+      "street": "Suite # 3, 4th Floor, Dean Arcade, Block 8, Clifton",
+      "area": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "postalCode": "75600",
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 21 3586 5896",
+      "whatsapp": null,
+      "email": "info@adaptive-electric.com",
+      "website": "https://adaptive-electric.com",
+      "socialUrl": "https://www.linkedin.com/company/adaptive-electric/",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "verified",
+        "providerTypes": [
+          "supplier",
+          "installer",
+          "maintenance"
+        ],
+        "chargerTypes": [
+          "AC",
+          "DC"
+        ],
+        "powerKw": [
+          7,
+          11,
+          22,
+          44,
+          60,
+          180,
+          360
+        ],
+        "connectors": [],
+        "chargerBrands": [
+          "Schneider Electric",
+          "CITA"
+        ],
+        "chargerModels": [
+          "Schneider EVlink Pro DC (up to 180 kW)",
+          "CITA Smart 7 / 11 / 22 kW",
+          "CITA Smart 44 Gen 3",
+          "CITA Smart DC 60–360 kW"
+        ],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Karachi",
+          "Lahore"
+        ],
+        "otherPhones": [
+          "+92 21 3586 8044",
+          "+92 21 3586 9201",
+          "+92 21 3586 9601",
+          "+92 42 3583 1021 (Lahore)"
+        ],
+        "facebook": null,
+        "instagram": null,
+        "linkedin": "https://www.linkedin.com/company/adaptive-electric/",
+        "warranty": null,
+        "notes": "Lahore office: #21, LDA Homes, New Muslim Town, Lahore (info-lhr@adaptive-electric.com). The site lists Schneider and CITA products; no authorised-distributor status is claimed here. The site spells the brand 'Schenider Electric'; the correct spelling is used here.",
+        "sources": [
+          {
+            "label": "Adaptive Electric website",
+            "url": "https://adaptive-electric.com/"
+          },
+          {
+            "label": "Adaptive Electric contact page",
+            "url": "https://adaptive-electric.com/contact-us/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/adaptive-electric-karachi.webp",
+          "background": "dark",
+          "source": "https://adaptive-electric.com/wp-content/uploads/2024/11/adaptive-logo-sticky.png"
+        }
+      }
+    },
+    {
+      "id": "svc-research-cita-ev-charger-pakistan",
+      "slug": "cita-ev-charger-pakistan",
+      "name": "CITA EV Charger Pakistan",
+      "category": "home-charger-installer",
+      "description": "Pakistan arm of the CITA EV charger brand, with a Lahore location. Offers AC chargers (7, 11, 22, 44 kW), the Dual EcoPillar and Smart DC chargers (DC 30, DC Eco, DC Pro) for homes, businesses and fleets, with installation.",
+      "street": "",
+      "area": "",
+      "city": "Lahore",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 31.5220978,
+      "lng": 74.3588364,
+      "phone": "",
+      "whatsapp": null,
+      "email": "sales@citaevcharger.com.pk",
+      "website": "https://citaevcharger.com.pk",
+      "socialUrl": "https://www.instagram.com/citaevpakistan/",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "supplier",
+          "installer"
+        ],
+        "chargerTypes": [
+          "AC",
+          "DC"
+        ],
+        "powerKw": [
+          7,
+          11,
+          22,
+          44,
+          30
+        ],
+        "connectors": [],
+        "chargerBrands": [
+          "CITA"
+        ],
+        "chargerModels": [
+          "CITA Smart 7 / 11 / 22 / 44 kW",
+          "CITA Dual EcoPillar",
+          "CITA Smart DC 30",
+          "CITA Smart DC Eco",
+          "CITA Smart DC Pro"
+        ],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [
+          "Lahore"
+        ],
+        "otherPhones": [],
+        "facebook": "https://www.facebook.com/citaevcharger",
+        "instagram": "https://www.instagram.com/citaevpakistan/",
+        "linkedin": "https://www.linkedin.com/company/citaevcharger/",
+        "warranty": null,
+        "notes": "Coordinates are from the 'CITA EV Charger - Lahore' Google Maps pin linked from the official site. No phone number or street address is printed on the site (contact is by quote form, WhatsApp button and email). citaevcharger.pk returned HTTP 403 and was not used.",
+        "sources": [
+          {
+            "label": "CITA EV Charger Pakistan website",
+            "url": "https://citaevcharger.com.pk/"
+          },
+          {
+            "label": "Map pin linked from the site",
+            "url": "https://www.google.com/maps/place/CITA+EV+Charger+-+Lahore/@31.5220978,74.3588364,17z"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/cita-ev-charger-pakistan.webp",
+          "background": "light",
+          "source": "https://citaevcharger.com.pk/wp-content/uploads/2026/01/CITA-EV-Charger-Logo-Design.png"
+        }
+      }
+    },
+    {
+      "id": "svc-research-byd-home-charging",
+      "slug": "byd-pakistan-home-charging",
+      "name": "BYD Pakistan home charging (Mega Motor Company)",
+      "category": "home-charger-installer",
+      "description": "BYD's Pakistan distributor supplies a standard 2.2 kW home charger with every BYD electric vehicle and offers a 7 kW fast home charger as an upgrade, installed professionally at home.",
+      "street": "",
+      "area": "",
+      "city": "Nationwide",
+      "province": "",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 111 111 293",
+      "whatsapp": null,
+      "email": "customercare@byd-mega.com",
+      "website": "https://byd-mega.com/byd-charging",
+      "socialUrl": "https://www.facebook.com/bydpakistan",
+      "pricing": null,
+      "status": "approved",
+      "profile": {
+        "verification": "verified",
+        "providerTypes": [
+          "dealership-home-charger",
+          "installer"
+        ],
+        "chargerTypes": [
+          "AC"
+        ],
+        "powerKw": [
+          2.2,
+          7
+        ],
+        "connectors": [],
+        "chargerBrands": [
+          "BYD"
+        ],
+        "chargerModels": [
+          "Standard 2.2 kW home charger (included)",
+          "7 kW fast home charger (upgrade)"
+        ],
+        "homeInstall": true,
+        "commercialInstall": false,
+        "is247": false,
+        "evCompatible": null,
+        "coverageCities": [
+          "Nationwide"
+        ],
+        "otherPhones": [],
+        "facebook": "https://www.facebook.com/bydpakistan",
+        "instagram": "https://www.instagram.com/bydpakistan",
+        "linkedin": "https://www.linkedin.com/company/bydpakistan/",
+        "warranty": null,
+        "notes": "For BYD owners. Customer care: (+92) 111-111-BYD (293), Monday–Friday 9am–6pm. Press reports describe free 7 kW charger promotions with conflicting installation terms; no current offer is recorded. No official BYD roadside-assistance service was found on the site.",
+        "sources": [
+          {
+            "label": "BYD Pakistan charging page",
+            "url": "https://byd-mega.com/byd-charging"
+          },
+          {
+            "label": "BYD Pakistan contact page",
+            "url": "https://byd-mega.com/contact"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/byd-pakistan-home-charging.webp",
+          "background": "dark",
+          "source": "https://byd-mega.com/images/byd-mega-motor-logo-white.png"
+        }
+      }
+    },
+    {
+      "id": "svc-research-go-ev-charger",
+      "slug": "go-ev-charger-pakistan",
+      "name": "Go EV Charger",
+      "category": "home-charger-installer",
+      "description": "Dubai-based EV charger company advertising home and commercial charger supply and installation in Pakistan: AC 7, 11, 22 and 44 kW and DC 30–360 kW, with an app and charge-point management software.",
+      "street": "",
+      "area": "",
+      "city": "Nationwide",
+      "province": "",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "+92 310 7125385",
+      "whatsapp": null,
+      "email": "info@goevcharger.com",
+      "website": "https://goevcharger.com/pakistan/",
+      "socialUrl": null,
+      "pricing": null,
+      "status": "pending",
+      "profile": {
+        "verification": "unverified",
+        "providerTypes": [
+          "supplier",
+          "installer"
+        ],
+        "chargerTypes": [
+          "AC",
+          "DC"
+        ],
+        "powerKw": [
+          7,
+          11,
+          22,
+          44,
+          30,
+          360
+        ],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [
+          "7 kW AC",
+          "11 kW AC",
+          "22 kW AC",
+          "44 kW Gen 3 AC",
+          "30–360 kW DC"
+        ],
+        "homeInstall": true,
+        "commercialInstall": true,
+        "is247": null,
+        "evCompatible": null,
+        "coverageCities": [],
+        "otherPhones": [
+          "+971 50 494 8421 (UAE)"
+        ],
+        "facebook": null,
+        "instagram": null,
+        "linkedin": null,
+        "warranty": null,
+        "notes": "No Pakistani office or address is published; the about page describes a Dubai business. Its product line matches CITA's. Needs a call to confirm it operates in Pakistan before approval.",
+        "sources": [
+          {
+            "label": "Go EV Charger Pakistan page",
+            "url": "https://goevcharger.com/pakistan/"
+          },
+          {
+            "label": "Go EV Charger about page",
+            "url": "https://goevcharger.com/about-us/"
+          }
+        ],
+        "researchedOn": "2026-11-12"
+      }
+    },
+    {
+      "id": "svc-research-truckload-towing",
+      "slug": "truckload-pk-car-towing",
+      "name": "TruckLoad.pk car towing",
+      "category": "roadside-assistance",
+      "description": "Logistics platform advertising 24/7 emergency car towing across Pakistan, including flatbed towing and enclosed transport. Not confirmed for electric vehicles: ask for a flatbed before booking an EV tow.",
+      "street": "",
+      "area": "",
+      "city": "Nationwide",
+      "province": "",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "phone": "",
+      "whatsapp": null,
+      "email": "support@truckload.pk",
+      "website": "https://truckload.pk/services/car-towing",
+      "socialUrl": "https://facebook.com/truckloadpk",
+      "pricing": null,
+      "status": "pending",
+      "profile": {
+        "verification": "unverified",
+        "providerTypes": [
+          "towing",
+          "flatbed",
+          "general-rsa"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": true,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Nationwide"
+        ],
+        "otherPhones": [],
+        "facebook": "https://facebook.com/truckloadpk",
+        "instagram": null,
+        "linkedin": "https://linkedin.com/company/truckloadpk",
+        "warranty": null,
+        "notes": "24/7 and flatbed are the site's own description. Its page markup shows a placeholder phone ('+92-XXX-XXXXXXX'), so no phone is recorded. No EV-specific handling is mentioned.",
+        "sources": [
+          {
+            "label": "TruckLoad.pk car towing page",
+            "url": "https://truckload.pk/services/car-towing"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/truckload-pk-car-towing.webp",
+          "background": "light",
+          "source": "https://truckload.pk/icons/icon-152x152.png"
+        }
+      }
+    },
+    {
+      "category": "roadside-assistance",
+      "street": "Office # 3, Sohail Plaza, Ali Park, IMT ST, Near Orange Line Train, Multan Rd",
+      "area": "Thokar Niaz Baig",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 31.47930567257241,
+      "lng": 74.23920028465858,
+      "whatsapp": "+92 324 3333005",
+      "email": "info@itfaqrecoveryservice.com",
+      "website": "https://itfaqrecoveryservice.com/car-towing-services/",
+      "socialUrl": "https://www.facebook.com/ItfaqRecovery/",
+      "pricing": null,
+      "status": "approved",
+      "id": "svc-research-itfaq-recovery",
+      "slug": "itfaq-recovery-service-lahore",
+      "name": "Itfaq Recovery Service",
+      "description": "Car towing and breakdown recovery company in Lahore, operating 24/7, with car carrier, truck and coach recovery and heavy crane services. Its site lists service areas across Punjab, Islamabad, Karachi and Peshawar. Not EV-specific: ask for flatbed towing and EV handling before booking.",
+      "city": "Lahore",
+      "phone": "+92 324 3333005",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "towing",
+          "car-carrier",
+          "general-rsa"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": true,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Lahore",
+          "Islamabad",
+          "Rawalpindi",
+          "Karachi",
+          "Sheikhupura",
+          "Gujranwala",
+          "Kasur",
+          "Faisalabad",
+          "Multan",
+          "Sialkot",
+          "Peshawar"
+        ],
+        "otherPhones": [
+          "+92 305 4446333"
+        ],
+        "facebook": "https://www.facebook.com/ItfaqRecovery/",
+        "instagram": "https://www.instagram.com/itfaqrecoveryservice/",
+        "linkedin": null,
+        "warranty": null,
+        "notes": "24/7 and the service areas are the company's own description. Coordinates are from the map embedded on its own site. No mention of electric vehicles.",
+        "sources": [
+          {
+            "label": "Itfaq Recovery car towing page",
+            "url": "https://itfaqrecoveryservice.com/car-towing-services/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/itfaq-recovery-service-lahore.webp",
+          "background": "light",
+          "source": "https://itfaqrecoveryservice.com/wp-content/uploads/2023/01/cropped-logh.png"
+        }
+      }
+    },
+    {
+      "category": "roadside-assistance",
+      "street": "",
+      "area": "",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "whatsapp": "0324 7776662",
+      "email": null,
+      "website": "https://alicartowing.com",
+      "socialUrl": "https://www.instagram.com/alicartowing",
+      "pricing": null,
+      "status": "approved",
+      "id": "svc-research-ali-car-towing",
+      "slug": "ali-car-towing-lahore",
+      "name": "Ali Car Towing",
+      "description": "Lahore car towing service offering 24/7 flatbed and wheel-lift towing, accident towing, vehicle recovery, roadside assistance and intercity flatbed transport to other major cities. Not EV-specific: confirm EV handling before booking.",
+      "city": "Lahore",
+      "phone": "0324 7776662",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "towing",
+          "flatbed",
+          "car-carrier",
+          "general-rsa"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": true,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Lahore"
+        ],
+        "otherPhones": [],
+        "facebook": "https://www.facebook.com/share/1AvTB4TGmy/",
+        "instagram": "https://www.instagram.com/alicartowing",
+        "linkedin": null,
+        "warranty": null,
+        "notes": "Flatbed towing and 24/7 service are stated on its own site. Intercity transport is offered from Lahore to Islamabad, Karachi, Faisalabad, Multan, Rawalpindi and other cities. No street address is published.",
+        "sources": [
+          {
+            "label": "Ali Car Towing website",
+            "url": "https://alicartowing.com/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/ali-car-towing-lahore.webp",
+          "background": "light",
+          "source": "https://alicartowing.com/wp-content/uploads/2026/01/Ali-Car-Towing-Photoroom.png"
+        }
+      }
+    },
+    {
+      "category": "roadside-assistance",
+      "street": "",
+      "area": "",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "whatsapp": null,
+      "email": null,
+      "website": "https://asifcarcarrierservices.com",
+      "socialUrl": "https://www.facebook.com/asifgoodscarcarrierservices",
+      "pricing": null,
+      "status": "approved",
+      "id": "svc-research-asif-car-carrier",
+      "slug": "asif-car-carrier-services",
+      "name": "Asif Car Carrier Services",
+      "description": "Car carrier, towing and recovery company stating offices in Lahore, Karachi and Islamabad, with 24/7 recovery and towing and vehicle transport between major cities across Pakistan. Not EV-specific: confirm EV handling before booking.",
+      "city": "Lahore",
+      "phone": "0321 8433335",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "towing",
+          "car-carrier",
+          "general-rsa"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": true,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Lahore",
+          "Karachi",
+          "Islamabad",
+          "Rawalpindi"
+        ],
+        "otherPhones": [
+          "0300 8433335"
+        ],
+        "facebook": "https://www.facebook.com/asifgoodscarcarrierservices",
+        "instagram": null,
+        "linkedin": null,
+        "warranty": null,
+        "notes": "Says it is located in Lahore, Karachi and Islamabad and has '35 years' in the business (its own claim). No street address is published. Flatbed equipment is not stated.",
+        "sources": [
+          {
+            "label": "Asif Car Carrier Services website",
+            "url": "https://asifcarcarrierservices.com/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/asif-car-carrier-services.webp",
+          "background": "light",
+          "source": "https://asifcarcarrierservices.com/wp-content/uploads/2026/08/new-size-300x300.png"
+        }
+      }
+    },
+    {
+      "category": "roadside-assistance",
+      "street": "",
+      "area": "",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "whatsapp": null,
+      "email": "carlifting.pk@gmail.com",
+      "website": "https://carlifting.pk/services/car-towing/",
+      "socialUrl": null,
+      "pricing": null,
+      "status": "approved",
+      "id": "svc-research-chaudhary-recovery",
+      "slug": "chaudhary-recovery-service-carlifting",
+      "name": "Chaudhary Recovery Service (CarLifting.pk)",
+      "description": "24-hour car towing, emergency roadside assistance and long-distance vehicle transport, with service areas listed across Punjab, Islamabad, Sindh and Khyber Pakhtunkhwa. Not EV-specific: confirm EV handling before booking.",
+      "city": "Lahore",
+      "phone": "0301 8443538",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "towing",
+          "car-carrier",
+          "general-rsa"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": true,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Lahore",
+          "Islamabad",
+          "Rawalpindi",
+          "Gujranwala",
+          "Faisalabad",
+          "Multan",
+          "Karachi",
+          "Peshawar"
+        ],
+        "otherPhones": [
+          "0308 4444337"
+        ],
+        "facebook": null,
+        "instagram": null,
+        "linkedin": null,
+        "warranty": null,
+        "notes": "Service areas and 24-hour service are the company's own description. No street address is published (the site links several map pins without addresses). Flatbed equipment appears only in a customer testimonial, so it is not recorded.",
+        "sources": [
+          {
+            "label": "CarLifting.pk car towing page",
+            "url": "https://carlifting.pk/services/car-towing/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/chaudhary-recovery-service-carlifting.webp",
+          "background": "dark",
+          "source": "https://carlifting.pk/wp-content/uploads/2026/03/carlifting.pk-logo-3-1024x289.png"
+        }
+      }
+    },
+    {
+      "category": "roadside-assistance",
+      "street": "",
+      "area": "",
+      "province": "Islamabad Capital Territory",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "whatsapp": "0313 6668533",
+      "email": null,
+      "website": "https://insaafrecoveryservice.com",
+      "socialUrl": "https://www.facebook.com/insaafrecoveryservice/",
+      "pricing": null,
+      "status": "approved",
+      "id": "svc-research-insaaf-recovery",
+      "slug": "insaaf-recovery-service",
+      "name": "Insaaf Recovery Service",
+      "description": "24/7 car towing, car lifting, accident recovery and breakdown service with numbers for Islamabad/Rawalpindi and Lahore, and service offered in other cities including Karachi and Peshawar. Not EV-specific: confirm EV handling before booking.",
+      "city": "Islamabad",
+      "phone": "0313 6668533",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "towing",
+          "general-rsa"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": true,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Islamabad",
+          "Rawalpindi",
+          "Lahore",
+          "Karachi",
+          "Peshawar",
+          "Multan"
+        ],
+        "otherPhones": [
+          "0322 7614020 (Lahore)",
+          "0347 0621877 (emergency)",
+          "0309 3190611 (24/7 support)"
+        ],
+        "facebook": "https://www.facebook.com/insaafrecoveryservice/",
+        "instagram": null,
+        "linkedin": null,
+        "warranty": null,
+        "notes": "24/7 and the cities served are the company's own description. No street address is published.",
+        "sources": [
+          {
+            "label": "Insaaf Recovery Service website",
+            "url": "https://insaafrecoveryservice.com/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/insaaf-recovery-service.webp",
+          "background": "light",
+          "source": "https://insaafrecoveryservice.com/wp-content/uploads/2024/12/cropped-cropped-insaafrecoveryservice-1-e1733225675155.jpg"
+        }
+      }
+    },
+    {
+      "category": "roadside-assistance",
+      "street": "",
+      "area": "",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "whatsapp": "0300 4108331",
+      "email": "cartowexpert@gmail.com",
+      "website": "https://cartowexpert.com",
+      "socialUrl": "https://www.instagram.com/cartowexpert/",
+      "pricing": null,
+      "status": "pending",
+      "id": "svc-research-cartowexpert",
+      "slug": "cartowexpert-lahore",
+      "name": "CartowExpert",
+      "description": "Lahore-based 24/7 car towing and vehicle recovery service using flatbed and wheel-lift tow trucks, with a long list of service areas across Pakistan. Not EV-specific.",
+      "city": "Lahore",
+      "phone": "0300 4108331",
+      "profile": {
+        "verification": "unverified",
+        "providerTypes": [
+          "towing",
+          "flatbed",
+          "general-rsa"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": true,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Lahore"
+        ],
+        "otherPhones": [],
+        "facebook": null,
+        "instagram": "https://www.instagram.com/cartowexpert/",
+        "linkedin": null,
+        "warranty": null,
+        "notes": "The site still carries template placeholders (social links to 'yourprofile' and a hosting-provider email), and no address is given. Needs a call to confirm before approval.",
+        "sources": [
+          {
+            "label": "CartowExpert website",
+            "url": "https://cartowexpert.com/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/cartowexpert-lahore.webp",
+          "background": "light",
+          "source": "https://cartowexpert.com/wp-content/uploads/2025/12/cropped-CarTow_Expert02jpg-removebg-preview-modified.png"
+        }
+      }
+    },
+    {
+      "category": "roadside-assistance",
+      "street": "Hyundai Lahore, Main Jail Road",
+      "area": "Jail Road",
+      "province": "Punjab",
+      "postalCode": null,
+      "lat": 0,
+      "lng": 0,
+      "whatsapp": null,
+      "email": "customercare@hyundai-nishat.com",
+      "website": "https://hyundai-nishat.com/press/hyundai-body-paint-facility-opens-at-hyundai-lahore/",
+      "socialUrl": null,
+      "pricing": null,
+      "status": "approved",
+      "id": "svc-research-hyundai-express-care",
+      "slug": "hyundai-express-care-roadside-van",
+      "name": "Hyundai Express Care roadside van (Hyundai Lahore)",
+      "description": "Hyundai Nishat's Express Care mobile van for Hyundai customers whose car breaks down on the road, launched by Hyundai Lahore and reached on the UAN 042-111-111-466. Hyundai sells the IONIQ 5 electric car in Pakistan, but the announcement does not say whether the van can help electric vehicles.",
+      "city": "Lahore",
+      "phone": "+92 42 111 111 466",
+      "profile": {
+        "verification": "partially-verified",
+        "providerTypes": [
+          "brand-rsa",
+          "mobile-service-van"
+        ],
+        "chargerTypes": [],
+        "powerKw": [],
+        "connectors": [],
+        "chargerBrands": [],
+        "chargerModels": [],
+        "homeInstall": null,
+        "commercialInstall": null,
+        "is247": null,
+        "evCompatible": "needs-confirmation",
+        "coverageCities": [
+          "Lahore"
+        ],
+        "otherPhones": [],
+        "facebook": null,
+        "instagram": null,
+        "linkedin": null,
+        "warranty": null,
+        "notes": "From Hyundai Nishat's own press release, which does not give a date, hours or an EV policy. Ask on the UAN whether the van still operates and whether it supports the IONIQ 5. Head office: 1-B Aziz Avenue, Canal Bank Road, Gulberg-V, Lahore.",
+        "sources": [
+          {
+            "label": "Hyundai Nishat press release",
+            "url": "https://hyundai-nishat.com/press/hyundai-body-paint-facility-opens-at-hyundai-lahore/"
+          },
+          {
+            "label": "Hyundai Nishat contact page",
+            "url": "https://hyundai-nishat.com/contact-us/"
+          }
+        ],
+        "researchedOn": "2026-11-12",
+        "logo": {
+          "src": "/images/services/logos/hyundai-express-care-roadside-van.webp",
+          "background": "light",
+          "source": "https://hyundai-nishat.com/ (header logo, inline SVG)"
+        }
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Sinexcel Pakistan (sinexcel.pk)",
+      "reason": "Operated by Sunhance, a solar company: the site's phone (+92 347 4710969) and email (info@sunhance.pk) are Sunhance's. Excluded under the no-solar rule. Its 'sole official distributor' claim was also unconfirmed.",
+      "sources": [
+        "https://sinexcel.pk/",
+        "https://www.sunhance.pk/"
+      ]
+    },
+    {
+      "name": "Electroways Pvt Ltd",
+      "reason": "Industrial power company with a renewable-energy line; its EV charger mention is one generic sentence with no product, rating or project. Not enough EV evidence.",
+      "sources": [
+        "https://electrowayspvt.com.pk/"
+      ]
+    },
+    {
+      "name": "Albario Engineering (aepl.com.pk)",
+      "reason": "Blocked as malicious by the antivirus on the research machine, so not opened. Its EV business is covered by the ACharge record.",
+      "sources": []
+    },
+    {
+      "name": "CITA EV (citaevcharger.com, global site)",
+      "reason": "UAE/UK brand site with no Pakistani contact. Covered by the CITA EV Charger Pakistan record.",
+      "sources": [
+        "https://citaevcharger.com/"
+      ]
+    },
+    {
+      "name": "RaySmart Solar, iBone Solar",
+      "reason": "Solar companies.",
+      "sources": []
+    },
+    {
+      "name": "BYD / MG / Changan dealer roadside helplines",
+      "reason": "Mentioned only by third-party guides; no official Pakistani roadside-assistance page found. BYD's MMC Care is an insurance plan with a 24/7 claims helpline, not a roadside service.",
+      "sources": [
+        "https://byd-mega.com/mmc-care"
+      ]
+    },
+    {
+      "name": "Madadgar (madadgar.com.pk) roadside assistance",
+      "reason": "The site returned HTTP 403 / connection failures on every attempt, so nothing could be verified on it. Search results describe it as a 24/7 towing service; add it once its details can be confirmed.",
+      "sources": [
+        "https://madadgar.com.pk/"
+      ]
+    },
+    {
+      "name": "Insurers’ roadside cover (TPL, EFU, Jubilee, Adamjee)",
+      "reason": "Only comparison blogs describe it. TPL's motorway-cover page renders without readable text and the others have no official roadside page that could be read, so nothing is listed.",
+      "sources": [
+        "https://tplinsurance.com/tpl-insurance-now-covers-your-motorway-journey-in-partnership-with-jazzcash/"
+      ]
+    },
+    {
+      "name": "NHMP Motorway Police helpline 130",
+      "reason": "A police emergency line, not a towing or roadside business; no official source confirms it provides towing.",
+      "sources": []
+    },
+    {
+      "name": "EV-specific roadside or mobile charging",
+      "reason": "No Pakistani company offering EV-specific roadside help or mobile charging was found in any source on 12 Nov 2026.",
+      "sources": []
+    }
+  ]
+}

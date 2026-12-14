@@ -2,13 +2,14 @@
 'use client'
 
 import Link from 'next/link'
+import { BOOKINGS_LIVE } from '@/lib/bookings-live'
 import { usePathname } from 'next/navigation'
 import * as React from 'react'
 
 import { signOut } from '@/lib/db/session-actions'
 import { cn } from '@/lib/utils'
 
-import { IBookmark, ICal, ICar, IGear, IGrid, IOut, IPen, IRoute, IUsers } from './acct-icons'
+import { IBattery, IBookmark, ICal, ICar, IGear, IGrid, IOut, IPen, IRoute, IUsers } from './acct-icons'
 
 /**
  * Counts shown in the side panel. Real numbers: the mock hook that used to
@@ -45,7 +46,13 @@ export const DASHBOARD_NAV: DashboardNavItem[] = [
   { label: 'My vehicles', href: '/dashboard/vehicles', icon: ICar },
   { label: 'Saved stations', href: '/dashboard/saved', icon: IBookmark },
   { label: 'Saved routes', href: '/dashboard/routes', icon: IRoute },
-  { label: 'My bookings', href: '/dashboard/bookings', icon: ICal },
+  // Booking-only pages, hidden while bookings are off (lib/bookings-live.ts).
+  ...(BOOKINGS_LIVE
+    ? [
+        { label: 'My bookings', href: '/dashboard/bookings', icon: ICal },
+        { label: 'Charging history', href: '/dashboard/history', icon: IBattery },
+      ]
+    : []),
   { label: 'My clubs', href: '/dashboard/clubs', icon: IUsers },
   { label: 'Settings', href: '/dashboard/settings', icon: IGear },
 ]

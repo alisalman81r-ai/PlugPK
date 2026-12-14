@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react'
 
+import { profileSearchText, servesCity } from '@/lib/service-profile'
 import type { EVService, ServiceCategory } from '@/lib/types'
 
 /** Ratings are not offered: services have no reviews behind them. */
@@ -75,7 +76,8 @@ export function useServices(options: UseServicesOptions): UseServicesReturn {
 
     const matched = services.filter((service) => {
       if (selectedCategory !== 'all' && service.category !== selectedCategory) return false
-      if (selectedCity !== 'all' && service.address.city !== selectedCity) return false
+      // A provider that covers the city (or the whole country) counts too.
+      if (!servesCity(service, selectedCity)) return false
 
       if (query.length > 0) {
         const haystack = [
@@ -83,6 +85,9 @@ export function useServices(options: UseServicesOptions): UseServicesReturn {
           service.description,
           service.address.city,
           service.address.area,
+          service.address.province,
+          service.brands ?? '',
+          profileSearchText(service.profile),
         ]
           .join(' ')
           .toLowerCase()

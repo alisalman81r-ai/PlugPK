@@ -3,6 +3,8 @@
 // plugpk — COMPLETE TYPE DEFINITIONS
 // ═══════════════════════════════════════════════════
 
+import type { LiveStatus, LiveView } from './charger-status'
+
 // ─── Enums ──────────────────────────────────────────
 
 export type ConnectorType =
@@ -23,6 +25,8 @@ export type StationStatus =
   | 'limited'
   | 'offline'
   | 'unknown'
+  /** Announced but not open yet; labelled everywhere, never a route stop. See lib/station-status.ts. */
+  | 'coming-soon'
 
 /**
  * Where a charger physically sits.
@@ -122,11 +126,24 @@ export interface Connector {
   status: ConnectorStatus
   compatibleVehicles: string[]
   /**
-   * What the host of a partner listing last said about this charger, and when.
-   * Self-reported, not a live reading, so it is always shown with its time.
+   * What the host (or, for an operator station, the team) last reported about
+   * this charger right now, and when. Raw input to `live`; screens read `live`.
    */
-  hostCondition?: 'working' | 'maintenance' | 'not-working'
-  hostConditionAt?: string
+  report?: { status: LiveStatus; at: string | null }
+  /**
+   * Ports free as the host reported, while that report is recent enough to
+   * mean something (FREE_PORTS_FRESH_HOURS). Self-reported, so always shown
+   * with its time; feeds `live` (an Available charger says how many are free).
+   */
+  hostFreePorts?: number
+  hostFreePortsAt?: string
+  /**
+   * The status to show now: the report while it is current, Occupied or
+   * Reserved from bookings, Offline while the station is closed, plus open
+   * driver fault reports. Set on the server by applyLiveStatus. See
+   * lib/charger-status.ts.
+   */
+  live?: LiveView
 }
 
 // ─── Amenity ────────────────────────────────────────
@@ -200,7 +217,14 @@ export interface Station {
    * `other`.
    */
   venueType?: VenueType
+  /**
+   * The plugpk team switched Verified on in the admin. Whether the public
+   * badge shows also depends on verifiedAt and the station's state right now:
+   * ask showsVerifiedBadge (lib/station-verification.ts), never this alone.
+   */
   isVerified: boolean
+  /** When the team last checked it (ISO). Absent when never checked. */
+  verifiedAt?: string
   network: string
   /** Operator contact details, surfaced in the station detail sidebar. */
   phone?: string
@@ -208,6 +232,13 @@ export interface Station {
   businessId?: string
   /** A partner listing that takes bookings right now (on, priced, with somewhere to pay). */
   bookable?: boolean
+  /** Price per kWh in rupees, when the host or the team has published one. */
+  pricePerKwh?: number
+  /**
+   * The host has closed the site right now: shut from the portal, or a
+   * holiday or maintenance window in progress. Absent when it is open.
+   */
+  temporaryClosure?: { kind: 'closed' | 'holiday' | 'maintenance'; until: string | null; note: string | null }
   createdAt: string
   updatedAt: string
   reviews?: Review[]
@@ -298,7 +329,14 @@ export interface EVService {
   rating: number
   reviewCount: number
   operatingHours: OperatingHours
+  /**
+   * The plugpk team switched Verified on in the admin. The public badge also
+   * needs verifiedAt within six months: ask showsServiceVerifiedBadge
+   * (lib/station-verification.ts), never this alone.
+   */
   isVerified: boolean
+  /** When the team last checked it (ISO). Absent when never checked. */
+  verifiedAt?: string
   createdAt: string
   /** From the application. The contact person is for the admin only. */
   contactName?: string
@@ -308,6 +346,53 @@ export interface EVService {
   yearEstablished?: number
   brands?: string
   pricing?: string
+  /** The researched provider profile; only on rows from the EV provider research. */
+  profile?: ServiceProfile
+}
+
+/**
+ * How far a researched provider's details were confirmed on its own website.
+ * Not the same as isVerified, which is an operator's manual tick.
+ */
+export type ServiceVerification = 'verified' | 'partially-verified' | 'unverified'
+
+/**
+ * The structured details collected for EV charger installers, suppliers and
+ * roadside-assistance providers (data/research/ev-providers.json). Every list
+ * may be empty and every flag may be null: null means "not stated by the
+ * source", never "no".
+ */
+export interface ServiceProfile {
+  verification: ServiceVerification
+  /** e.g. supplier, installer, retailer, maintenance, towing, flatbed. */
+  providerTypes: string[]
+  /** 'AC' | 'DC' | 'Portable' */
+  chargerTypes: string[]
+  powerKw: number[]
+  connectors: string[]
+  chargerBrands: string[]
+  chargerModels: string[]
+  homeInstall: boolean | null
+  commercialInstall: boolean | null
+  is247: boolean | null
+  /** Roadside only: whether EV handling is confirmed by the provider. */
+  evCompatible: 'confirmed' | 'needs-confirmation' | null
+  coverageCities: string[]
+  otherPhones: string[]
+  facebook: string | null
+  instagram: string | null
+  linkedin: string | null
+  warranty: string | null
+  notes: string | null
+  sources: { label: string; url: string }[]
+  /** ISO date the facts were read, e.g. 2026-11-12. */
+  researchedOn: string
+  /**
+   * The business's own logo, copied from its official website into
+   * public/images/services/logos/. `background` is the surface it was drawn
+   * for (a white logo needs a dark one); `source` is where it was taken from.
+   */
+  logo: { src: string; background: 'light' | 'dark'; source: string } | null
 }
 
 // ─── Business ───────────────────────────────────────
@@ -401,6 +486,16 @@ export interface StationFilters {
   amenities: AmenityType[]
   network: string | null
   maxDistanceKm: number | null
+  /** One city, matched exactly against `address.city`; null is every city. */
+  city: string | null
+  /** Only listings with a charger whose current status is Available (see lib/charger-status.ts). */
+  availableNow: boolean
+  /** Only listings that take bookings online. */
+  bookableOnly: boolean
+  /** Only stations showing the Verified by plugpk badge (lib/station-verification.ts). */
+  verifiedOnly: boolean
+  /** Only listings that publish a price per kWh at or below this, in rupees. */
+  maxPricePerKwh: number | null
 }
 
 // ─── API Response ────────────────────────────────────

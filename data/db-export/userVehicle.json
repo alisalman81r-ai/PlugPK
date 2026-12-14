@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": "0017c0a4-db81-48cd-87e3-17cc53f55b3b",
+    "userId": "dad12de8-3ba4-4f1c-b65e-560d2dbda5f1",
+    "vehicleId": "rolls-royce-spectre",
+    "customName": null,
+    "color": null,
+    "licensePlate": null,
+    "isDefault": true,
+    "createdAt": "2026-11-04T10:04:01.827Z"
+  }
+]

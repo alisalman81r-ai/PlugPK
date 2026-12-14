@@ -104,9 +104,15 @@ export async function submitReview(
     if (!business || business.status !== 'approved') {
       return { ok: false, message: 'That listing is not open for reviews.' }
     }
-    // Otherwise an owner could manufacture their own rating.
+    // Otherwise an owner could manufacture their own rating — or have their staff do it.
     if (business.userId === user.id) {
       return { ok: false, message: 'You cannot review your own listing.' }
+    }
+    if (
+      business.userId &&
+      (await prisma.businessTeamMember.count({ where: { userId: user.id, ownerId: business.userId, status: 'active' } })) > 0
+    ) {
+      return { ok: false, message: 'You operate this station, so you cannot review it.' }
     }
     pagePath = `/station/${targetId}`
     listingName = business.businessName

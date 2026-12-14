@@ -1,6 +1,7 @@
 // src/app/(main)/layout.tsx
 import { BottomTabBar } from '@/components/layout/BottomTabBar'
 import { Footer } from '@/components/layout/Footer'
+import { FooterReveal } from '@/components/layout/FooterReveal'
 import { HideOn } from '@/components/layout/HideOn'
 import { Navbar } from '@/components/layout/Navbar'
 import { CardSpotlight } from '@/components/ui/CardSpotlight'
@@ -44,6 +45,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <main className="relative z-[2] min-h-screen rounded-b-[32px] bg-chalk pt-[var(--nav-h)] sm:rounded-b-[48px]">
         <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[var(--nav-h)] bg-ink" />
         {children}
+        <FooterReveal />
       </main>
       <HideOn prefixes={['/dashboard']}>
         <Footer />

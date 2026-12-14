@@ -1,14 +1,16 @@
 // src/lib/db/member-actions.ts
 'use server'
 
-import { randomBytes, randomInt } from 'node:crypto'
+import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 
+import { Prisma } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 
 import { assertAdmin, type AdminActor } from './admin-access'
 import { logAdminAction } from './audit'
 
 import { hashPassword } from '@/lib/passwords'
+import { checkEmail, checkText } from '@/lib/validate'
 import { prisma } from './client'
 
 /**
@@ -29,7 +31,7 @@ export interface MemberResult {
 
 const DENIED: MemberResult = {
   ok: false,
-  message: 'Your admin session has expired. Sign in again and retry.',
+  message: 'Your Super Admin session has expired. Sign in again and retry.',
 }
 
 async function actor(): Promise<AdminActor | null> {
@@ -206,11 +208,19 @@ export async function anonymiseMember(id: string): Promise<MemberResult> {
           avatar: null,
           city: null,
           vehicle: null,
+          // The confirmed number would otherwise stay on the anonymised row,
+          // and its unique index would keep it from anyone else.
+          phone: null,
+          pendingPhone: null,
+          phoneVerifiedAt: null,
           isAdmin: false,
           mustChangePassword: false,
           sessionVersion: { increment: 1 },
         },
       }),
+      // A linked Google or Apple account would otherwise sign straight back
+      // into the anonymised row.
+      prisma.authIdentity.deleteMany({ where: { userId: id } }),
       prisma.communityPost.updateMany({
         where: { userId: id },
         data: { userName: DELETED_NAME, userAvatar: null, userVehicle: null },
@@ -238,6 +248,23 @@ export async function anonymiseMember(id: string): Promise<MemberResult> {
   } catch (error) {
     return unexpected('anonymiseMember', error)
   }
+}
+
+/**
+ * 12 characters from an alphabet without look-alikes (0/O, 1/l/I), always with
+ * an upper case letter, a lower case letter and a digit. Shown to an admin
+ * once, to pass on; only its hash is stored.
+ */
+function generatePassword(): string {
+  const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ', LOWER = 'abcdefghijkmnpqrstuvwxyz', DIGIT = '23456789'
+  const ALL = UPPER + LOWER + DIGIT
+  const pick = (set: string) => set[randomInt(set.length)]
+  const chars = [pick(UPPER), pick(LOWER), pick(DIGIT), ...Array.from({ length: 9 }, () => pick(ALL))]
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+  return chars.join('')
 }
 
 /**
@@ -275,17 +302,7 @@ export async function setTemporaryPassword(id: string): Promise<MemberResult & {
       }
     }
 
-    // 12 characters from an alphabet without look-alikes (0/O, 1/l/I), always
-    // with an upper case letter, a lower case letter and a digit.
-    const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ', LOWER = 'abcdefghijkmnpqrstuvwxyz', DIGIT = '23456789'
-    const ALL = UPPER + LOWER + DIGIT
-    const pick = (set: string) => set[randomInt(set.length)]
-    const chars = [pick(UPPER), pick(LOWER), pick(DIGIT), ...Array.from({ length: 9 }, () => pick(ALL))]
-    for (let i = chars.length - 1; i > 0; i--) {
-      const j = randomInt(i + 1)
-      ;[chars[i], chars[j]] = [chars[j], chars[i]]
-    }
-    const password = chars.join('')
+    const password = generatePassword()
 
     await prisma.user.update({
       where: { id },
@@ -360,5 +377,91 @@ export async function setMemberAdmin(id: string, isAdmin: boolean): Promise<Memb
     }
   } catch (error) {
     return unexpected('setMemberAdmin', error)
+  }
+}
+
+export interface CreateMemberResult extends MemberResult {
+  /** The new account. */
+  id?: string
+  /** Its password, shown to the admin once. Never stored readable. */
+  password?: string
+  /** Set when the email already has an account, to open it instead. */
+  existingId?: string
+}
+
+/**
+ * Creates an account from the portal, for someone who has not signed up
+ * themselves: a partner set up by the team, or the sign-in given to an app
+ * store's reviewers.
+ *
+ * The same fields and limits as sign-up (auth-actions.ts registerUser): a
+ * name, an email, and a city if known. What differs, on purpose:
+ *
+ * - The password is generated, not chosen, and shown to the admin once, as
+ *   with a temporary password; only its hash is stored.
+ * - The email counts as confirmed. Sign-up proves the address with a code;
+ *   here an admin vouches for it, and no email is sent.
+ * - `mustChangePassword` is the admin's choice. On, the website asks for a new
+ *   password at the first sign-in, as after a reset. Off, the given password
+ *   keeps working, which is what a reviewer's account needs.
+ * - signupSource is 'admin', so the account is not counted as a sign-up.
+ *
+ * Never an admin: the role is granted separately on the member's page. A
+ * partner's listing is added next, in the business form, with this account as
+ * its owner (saveBusiness `ownerId`).
+ */
+export async function createMember(form: FormData): Promise<CreateMemberResult> {
+  const admin = await actor()
+  if (!admin) return DENIED
+
+  const name = checkText(form.get('name'), 'their name', { max: 80, required: true })
+  if (!name.ok) return { ok: false, message: name.message }
+  const email = checkEmail(form.get('email'))
+  if (!email.ok) return { ok: false, message: email.message === 'Enter your email address.' ? 'Enter their email address.' : email.message }
+  const city = checkText(form.get('city'), 'city', { max: 80 })
+  if (!city.ok) return { ok: false, message: city.message }
+  const mustChangePassword = form.get('mustChangePassword') === 'on'
+
+  try {
+    const existing = await prisma.user.findUnique({ where: { email: email.value }, select: { id: true } })
+    if (existing) {
+      return { ok: false, message: 'An account already exists for that email.', existingId: existing.id }
+    }
+
+    const password = generatePassword()
+    const id = randomUUID()
+    try {
+      await prisma.user.create({
+        data: {
+          id,
+          email: email.value,
+          name: name.value,
+          city: city.value || null,
+          passwordHash: await hashPassword(password),
+          emailVerifiedAt: new Date(),
+          mustChangePassword,
+          signupSource: 'admin',
+        },
+      })
+    } catch (error) {
+      // Two admins adding the same address at once: the unique index decides.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return { ok: false, message: 'An account already exists for that email.' }
+      }
+      throw error
+    }
+
+    await logAdminAction(
+      admin,
+      'member.create',
+      'member',
+      id,
+      `${name.value} <${email.value}>${mustChangePassword ? ' · must change password' : ''}`,
+    )
+    revalidatePath('/admin/members')
+    revalidatePath('/admin')
+    return { ok: true, id, password }
+  } catch (error) {
+    return unexpected('createMember', error)
   }
 }

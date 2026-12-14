@@ -24,6 +24,7 @@ import {
   type AppEventKind,
 } from '@/lib/db/app-admin-queries'
 import { cn, formatRelativeTime } from '@/lib/utils'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * The mobile app section — the design's App activity (admin/app-activity.html):
@@ -84,6 +85,7 @@ export default async function AdminAppPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const view = pick(params.view, VIEWS, 'overview')
   const q = toQuery(params.q)
@@ -540,7 +542,7 @@ function UsersView({
                       ) : null}
                     </td>
                     <td data-label="Joined">
-                      <span className="vtag">{user.signupSource === 'app' ? 'In the app' : 'On the website'}</span>
+                      <span className="vtag">{user.signupSource === 'app' ? 'In the app' : user.signupSource === 'admin' ? 'Added by an admin' : 'On the website'}</span>
                       <div className="ssub" style={{ fontFamily: 'var(--f-ui)' }}>
                         <time dateTime={user.createdAt} title={formatDate(user.createdAt)}>
                           {formatRelativeTime(user.createdAt)}

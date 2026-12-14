@@ -4,16 +4,34 @@
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
+import { driverCancelRefund, type BookingPolicyValues } from '@/lib/booking-policy'
 import { cancelMyBooking } from '@/lib/db/host-actions'
+import { formatPkr } from '@/lib/listing-application'
 
 import { abtn, ADLG, ADLG_BTNS, ADLG_H2, ADLG_P, FERR } from './dash-ui'
 
 /**
- * Gives the slot back. The advance is the host's to refund, and the
- * confirmation says so — in the account pages' dialog (.adlg) rather than
+ * Gives the slot back. The confirmation states exactly what comes back under
+ * the booking's own rules, worked out when it opens (the same arithmetic the
+ * server applies) — in the account pages' dialog (.adlg) rather than
  * window.confirm, which some in-app browsers suppress.
  */
-export function MyBookingCancel({ bookingId }: { bookingId: string }) {
+export function MyBookingCancel({
+  bookingId,
+  status,
+  fee,
+  policy,
+  date,
+  startTime,
+}: {
+  bookingId: string
+  status: string
+  fee: number
+  policy: BookingPolicyValues | null
+  date: string
+  startTime: string
+}) {
+  const [refund, setRefund] = React.useState(() => driverCancelRefund({ status, fee, policy, date, startTime }))
   const router = useRouter()
   const dialog = React.useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = React.useState(false)
@@ -35,7 +53,10 @@ export function MyBookingCancel({ bookingId }: { bookingId: string }) {
       <button
         type="button"
         disabled={busy}
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          setRefund(driverCancelRefund({ status, fee, policy, date, startTime }))
+          dialog.current?.showModal()
+        }}
         className={abtn('line', 'sm', 'text-[#c2410c] hover:border-[#c2410c]')}
       >
         {busy ? 'Cancelling…' : 'Cancel booking'}
@@ -51,7 +72,14 @@ export function MyBookingCancel({ bookingId }: { bookingId: string }) {
         <h2 id={titleId} className={ADLG_H2}>
           Cancel this booking?
         </h2>
-        <p className={ADLG_P}>The slot goes back to the host. Any refund of the advance is arranged with the host.</p>
+        <p className={ADLG_P}>
+          {refund.refund >= fee
+            ? `You get your whole ${formatPkr(fee)} advance back.`
+            : refund.refund > 0
+              ? `It is past the free-cancellation time, so you get ${formatPkr(refund.refund)} of your ${formatPkr(fee)} advance back.`
+              : `It is past the free-cancellation time, so the host keeps your ${formatPkr(fee)} advance.`}{' '}
+          {refund.refund > 0 ? 'The host sends the refund to you and marks it sent here.' : ''}
+        </p>
         <div className={ADLG_BTNS}>
           <button type="button" onClick={() => dialog.current?.close()} disabled={busy} className={abtn('line', 'md', 'max-[640px]:w-full')}>
             Keep it

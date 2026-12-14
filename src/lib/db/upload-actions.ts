@@ -7,6 +7,7 @@ import { isUploadUrl } from '@/lib/upload-urls'
 
 import { isRequestAdmin } from './admin-access'
 import { prisma } from './client'
+import { loadListingFor } from './portal-access'
 import { checkLimits, retryMessage } from './rate-limit'
 import { getSessionUserId } from './session'
 import { recordSiteEvent } from './site-events'
@@ -33,16 +34,12 @@ async function uploadAllowed(userId: string): Promise<UploadResult | null> {
   return limit.allowed ? null : { ok: false, message: retryMessage(limit.retryAfterSeconds, 'Too many uploads') }
 }
 
-/** The signed-in account's id when it owns this listing, else null. */
-async function listingOwner(businessId: string): Promise<string | null> {
-  const userId = await getSessionUserId()
-  if (!userId || typeof businessId !== 'string') return null
-
-  const business = await prisma.business.findUnique({
-    where: { id: businessId },
-    select: { userId: true },
-  })
-  return business?.userId === userId ? userId : null
+/** The signed-in account's id when it may edit this listing's chargers, else null. */
+async function chargerEditor(businessId: string): Promise<string | null> {
+  // The owner, or an operator the owner gave Chargers to — the same people
+  // saveMyChargers lets save the chargers these photos belong to.
+  const found = await loadListingFor(businessId, 'chargers')
+  return found ? found.actor.id : null
 }
 
 /**
@@ -62,8 +59,8 @@ export async function uploadChargerPhoto(
   businessId: string,
   form: FormData,
 ): Promise<UploadResult> {
-  const userId = await listingOwner(businessId)
-  if (!userId) return { ok: false, message: 'That listing is not yours to edit.' }
+  const userId = await chargerEditor(businessId)
+  if (!userId) return { ok: false, message: 'You do not have access to edit the chargers on this station.' }
   const limited = await uploadAllowed(userId)
   if (limited) return limited
   return store('chargers', form)
@@ -81,8 +78,8 @@ export async function deleteChargerPhoto(
   businessId: string,
   url: string,
 ): Promise<UploadResult> {
-  if (!(await listingOwner(businessId))) {
-    return { ok: false, message: 'That listing is not yours to edit.' }
+  if (!(await chargerEditor(businessId))) {
+    return { ok: false, message: 'You do not have access to edit the chargers on this station.' }
   }
   if (!isUploadUrl('chargers', url)) return { ok: true }
   if (await isReferencedByAnyListing(url)) return { ok: true }
@@ -161,9 +158,17 @@ export async function removeMyAvatar(): Promise<UploadResult> {
  * let anyone delete any file in the Blob store. Deletion of car photos now
  * happens only inside car-actions.ts, behind assertAdmin.
  */
+/** A station photograph, uploaded by an operator from the station's admin page. */
+export async function uploadStationPhoto(form: FormData): Promise<UploadResult> {
+  if (!(await isRequestAdmin())) {
+    return { ok: false, message: 'Your Super Admin session has expired. Sign in again and retry.' }
+  }
+  return store('stations', form)
+}
+
 export async function uploadCarPhoto(form: FormData): Promise<UploadResult> {
   if (!(await isRequestAdmin())) {
-    return { ok: false, message: 'Your admin session has expired. Sign in again and retry.' }
+    return { ok: false, message: 'Your Super Admin session has expired. Sign in again and retry.' }
   }
 
   return store('cars', form)

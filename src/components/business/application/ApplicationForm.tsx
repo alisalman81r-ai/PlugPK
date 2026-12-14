@@ -31,6 +31,8 @@ export interface ApplicationFormProps {
   payment: ApplicationPayment | null
   fee: number
   accounts: PaymentAccountView[]
+  /** False while no payment account is configured: the Listing fee section is left out. */
+  feeRequired?: boolean
 }
 
 const STEP_BADGE = {
@@ -108,6 +110,7 @@ export function ApplicationForm({
   payment,
   fee,
   accounts,
+  feeRequired = true,
 }: ApplicationFormProps) {
   const router = useRouter()
   const sent = React.useRef(new WeakSet<File>())
@@ -178,11 +181,13 @@ export function ApplicationForm({
         <p className="note note--ok narrow">
           <ShieldCheck aria-hidden="true" />
           <span>
-            {progress.payment === 'done'
-              ? approved
-                ? 'Your application is complete and your listing is live.'
-                : 'Your payment is confirmed. The review team is checking the rest of your listing.'
-              : 'Everything is in. We are confirming your payment — nothing else is needed from you.'}
+            {approved && progress.payment === 'done'
+              ? 'Your application is complete and your listing is live.'
+              : !feeRequired
+                ? 'Everything is in. The review team is checking your listing — nothing else is needed from you.'
+                : progress.payment === 'done'
+                  ? 'Your payment is confirmed. The review team is checking the rest of your listing.'
+                  : 'Everything is in. We are confirming your payment — nothing else is needed from you.'}
           </span>
         </p>
       ) : null}
@@ -234,7 +239,8 @@ export function ApplicationForm({
         </div>
       </section>
 
-      {/* ── 2. Payment ──────────────────────────────── */}
+      {/* ── 2. Payment (only while a fee is being taken) ── */}
+      {feeRequired ? (
       <section className="card narrow" aria-labelledby="step-payment">
         <StepHeader id="step-payment" number={2} title="Listing fee" state={paymentState} />
         <div className="cbody">
@@ -305,6 +311,7 @@ export function ApplicationForm({
           {note('payment')}
         </div>
       </section>
+      ) : null}
     </>
   )
 }

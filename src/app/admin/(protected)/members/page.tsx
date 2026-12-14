@@ -3,6 +3,7 @@ import { flattenParams, pick } from '@/components/admin/list-params'
 import { listMembersPage, toPage, toQuery, type MemberFilter, type MemberSort } from '@/lib/db/admin-queries'
 
 import { MembersView } from './members-view'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * Everyone registered on plugpk, one page at a time.
@@ -19,6 +20,7 @@ export default async function AdminMembersPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const q = toQuery(params.q)
   const filter = pick<MemberFilter>(params.filter, ['all', 'admins', 'business'], 'all')

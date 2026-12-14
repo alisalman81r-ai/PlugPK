@@ -10,12 +10,13 @@ import { LiveNetwork, type CityPin } from '@/components/admin/LiveNetwork'
 import { MetricCard } from '@/components/admin/MetricCard'
 import { QuickActions } from '@/components/admin/QuickActions'
 import { PK_CITIES, pkProject } from '@/components/home/v2/pk-geo'
-import { getAdminActor } from '@/lib/db/admin-access'
+import { getAdminActor, requireAdminPage } from '@/lib/db/admin-access'
 import { listAllQueues } from '@/lib/db/admin-badges'
 import { getLatestPosts } from '@/lib/db/admin-queries'
 import { prisma } from '@/lib/db/client'
 import { getNetworkHealth, listNetworkAlerts } from '@/lib/db/network-health'
 import { getContentCounts, getMemberCount } from '@/lib/db/queries'
+import { shortName } from '@/lib/utils'
 
 /**
  * The network's operations screen — the landing-v2 admin dashboard
@@ -38,20 +39,65 @@ function greeting(): string {
   return 'Good evening'
 }
 
-/** Published stations per city, placed on the design's map. */
+/**
+ * The map's pins: the design's own city points, each with the side its name
+ * sits on so no name runs over a neighbouring pin (Faisalabad's would cross
+ * Lahore's, Peshawar's Islamabad's, Karachi's Hyderabad's).
+ *
+ * Stations' `city` also holds motorway service areas (Chakri, Zahir Pir) and
+ * small towns; drawn one pin each they crowd the map into a smear. Each place
+ * is counted into the nearest of these cities instead, so the map shows a few
+ * readable pins whose counts still add up to the whole network, and each pin's
+ * hover title lists what it includes.
+ */
+const MAP_CITIES: { city: string; labelSide: 'left' | 'right' }[] = [
+  { city: 'Karachi', labelSide: 'left' },
+  { city: 'Hyderabad', labelSide: 'right' },
+  { city: 'Sukkur', labelSide: 'right' },
+  { city: 'Quetta', labelSide: 'left' },
+  { city: 'Multan', labelSide: 'left' },
+  { city: 'Bahawalpur', labelSide: 'right' },
+  { city: 'D.I. Khan', labelSide: 'left' },
+  { city: 'Faisalabad', labelSide: 'left' },
+  { city: 'Lahore', labelSide: 'right' },
+  { city: 'Islamabad', labelSide: 'right' },
+  { city: 'Peshawar', labelSide: 'left' },
+  // Gilgit is left out: as the nearest point it would claim Naran, in KP's
+  // Kaghan Valley, which reads wrongly as "Gilgit". Naran goes with Balakot
+  // and Shogran to Islamabad instead.
+]
+
+/** Published stations per city, counted into the nearest map city. */
 async function stationCities(): Promise<CityPin[]> {
   const rows = await prisma.station.groupBy({ by: ['city'], _count: { _all: true }, _avg: { lat: true, lng: true } })
-  return rows
-    .map((row) => {
-      const known = PK_CITIES[row.city]
-      const at = known
-        ? { x: known[0], y: known[1] }
-        : row._avg.lat !== null && row._avg.lng !== null
-          ? pkProject(row._avg.lng, row._avg.lat)
-          : null
-      return at ? { city: row.city, count: row._count._all, ...at } : null
-    })
-    .filter((pin): pin is CityPin => pin !== null)
+  const pins = new Map<string, CityPin & { places: { city: string; count: number }[] }>()
+  for (const row of rows) {
+    const known = PK_CITIES[row.city]
+    const at = known
+      ? { x: known[0], y: known[1] }
+      : row._avg.lat !== null && row._avg.lng !== null
+        ? pkProject(row._avg.lng, row._avg.lat)
+        : null
+    if (!at) continue
+    // nearest map city, by distance in the map frame
+    let best = MAP_CITIES[0]!
+    let bestD = Infinity
+    for (const c of MAP_CITIES) {
+      const [cx, cy] = PK_CITIES[c.city]!
+      const d = (cx - at.x) ** 2 + (cy - at.y) ** 2
+      if (d < bestD) {
+        bestD = d
+        best = c
+      }
+    }
+    const [x, y] = PK_CITIES[best.city]!
+    const pin = pins.get(best.city) ?? { city: best.city, count: 0, x, y, labelSide: best.labelSide, places: [] }
+    pin.count += row._count._all
+    pin.places.push({ city: row.city, count: row._count._all })
+    pins.set(best.city, pin)
+  }
+  return [...pins.values()]
+    .map((pin) => ({ ...pin, places: pin.places.sort((a, b) => b.count - a.count) }))
     .sort((a, b) => b.count - a.count)
 }
 
@@ -62,6 +108,7 @@ async function unknownPorts(): Promise<number> {
 }
 
 export default async function AdminOverviewPage() {
+  await requireAdminPage()
   const [counts, posts, memberCount, queues, health, alertState, actor, cities, unknown] = await Promise.all([
     getContentCounts(),
     getLatestPosts(5),
@@ -103,7 +150,7 @@ export default async function AdminOverviewPage() {
   return (
     <>
       <AdminHeader
-        title={`${greeting()}, ${actor?.name.split(' ')[0] || 'Admin'}.`}
+        title={`${greeting()}, ${shortName(actor?.name)}.`}
         action={
           <>
             <QuickActions />

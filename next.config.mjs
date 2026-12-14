@@ -1,5 +1,22 @@
 // next.config.mjs
 
+/**
+ * Uploaded pictures in Amazon S3 (src/lib/db/s3-store.ts), read from
+ * S3_PUBLIC_BASE_URL, e.g. https://<bucket>.s3.<region>.amazonaws.com/public/.
+ * next/image refuses a host that is not listed, so this adds exactly that host
+ * and path. Nothing is added when the setting is missing or not https.
+ */
+const s3Pictures = (() => {
+  try {
+    const url = new URL(process.env.S3_PUBLIC_BASE_URL?.trim() ?? '')
+    if (url.protocol !== 'https:') return []
+    const path = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`
+    return [{ protocol: 'https', hostname: url.hostname, pathname: `${path}**` }]
+  } catch {
+    return []
+  }
+})()
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -100,6 +117,7 @@ const nextConfig = {
         hostname: '*.public.blob.vercel-storage.com',
         pathname: '/**',
       },
+      ...s3Pictures,
     ],
 
     // Trimmed from the defaults, which run to 3840px. Nothing here is ever

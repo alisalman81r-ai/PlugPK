@@ -31,7 +31,7 @@ export default function AdminError({
       <div className="w-full max-w-md text-center">
         <AlertTriangle size={32} className="mx-auto mb-5 text-red-600" aria-hidden="true" />
 
-        <h1 className="text-lg font-semibold text-slate-900">This screen failed to load</h1>
+        <h1 className="font-display text-2xl leading-[1.1] text-ink">This screen failed to load</h1>
         <p className="mt-2 text-ui-sm leading-relaxed text-slate-500">
           Nothing was changed. The most common causes are the database being
           unavailable, or a record having been deleted in another tab.

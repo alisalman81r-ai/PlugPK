@@ -1,5 +1,6 @@
 // src/lib/db/business-listing.ts
 import type { ChargerCondition } from '@/lib/charger-host'
+import { fromLegacyCondition, type LiveStatus } from '@/lib/charger-status'
 import { CONNECTOR_TYPES } from '@/lib/constants'
 import { isUploadUrl } from '@/lib/upload-urls'
 import { isInPakistan } from '@/lib/validate'
@@ -25,9 +26,18 @@ export interface ListingCharger {
    * server; a row saved before ids existed gets one on its next save.
    */
   id?: string
-  /** What the host last said about it, and when. Changed only by setChargerCondition. */
+  /**
+   * The three-way status hosts set before live status existed. Never written
+   * any more; read through fromLegacyCondition when liveStatus is absent.
+   */
   condition?: ChargerCondition
   conditionAt?: string
+  /** What the host last reported about it right now, and when. Changed only by setChargerLiveStatus. */
+  liveStatus?: LiveStatus
+  liveStatusAt?: string
+  /** Ports free as the host last reported, and when. Changed only by setFreePorts. */
+  freePorts?: number
+  freePortsAt?: string
   connectorType: string
   maxPowerKw: number
   ports: number
@@ -124,12 +134,20 @@ export function cleanChargers(
     const id = previous && !usedIds.has(claimedId) ? claimedId : `c-${crypto.randomUUID().slice(0, 8)}`
     usedIds.add(id)
 
+    const ports = Math.min(MAX_PORTS, Math.max(1, Math.round(Number(charger.ports) || 1)))
     const next: ListingCharger = {
       id,
+      // Status is the host's report, set from its own control; editing the
+      // charger list keeps whatever was reported last.
       ...(previous?.condition ? { condition: previous.condition, conditionAt: previous.conditionAt } : {}),
+      ...(previous?.liveStatus ? { liveStatus: previous.liveStatus, liveStatusAt: previous.liveStatusAt } : {}),
+      // The last free-port report survives an edit, but never above the ports it now has.
+      ...(typeof previous?.freePorts === 'number'
+        ? { freePorts: Math.min(previous.freePorts, ports), freePortsAt: previous.freePortsAt }
+        : {}),
       connectorType,
       maxPowerKw: Math.min(MAX_POWER_KW, Math.max(0, Number(charger.maxPowerKw) || 0)),
-      ports: Math.min(MAX_PORTS, Math.max(1, Math.round(Number(charger.ports) || 1))),
+      ports,
     }
 
     if (isUploadUrl('chargers', charger.photo)) {
@@ -207,3 +225,10 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
  * be sent somewhere nobody has checked.
  */
 export const MOVE_REVIEW_KM = 1
+
+/** A partner charger's current report: live status, or its old condition mapped across. */
+export function chargerReport(charger: ListingCharger): { status: LiveStatus; at: string | null } | null {
+  if (charger.liveStatus) return { status: charger.liveStatus, at: charger.liveStatusAt ?? null }
+  const legacy = fromLegacyCondition(charger.condition)
+  return legacy ? { status: legacy, at: charger.conditionAt ?? null } : null
+}

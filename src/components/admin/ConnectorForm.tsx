@@ -129,12 +129,12 @@ export function ConnectorForm({ connector, stationId, stations, action }: Connec
             </FieldSelect>
           </Fld>
 
-          <Fld label="Peak power" htmlFor="maxPowerKw" required hint="Kilowatts, e.g. 150">
+          <Fld label="Peak power" htmlFor="maxPowerKw" required hint="Kilowatts, e.g. 150. 0 if it has not been published.">
             <input
               id="maxPowerKw"
               name="maxPowerKw"
               type="number"
-              min="1"
+              min="0"
               step="any"
               required
               defaultValue={connector?.maxPowerKw ?? 50}
@@ -142,15 +142,15 @@ export function ConnectorForm({ connector, stationId, stations, action }: Connec
             />
           </Fld>
 
-          <Fld label="Total ports" htmlFor="ports" required hint="Physical plugs on this unit.">
+          <Fld label="Total ports" htmlFor="ports" required hint="Physical plugs on this unit. 0 if the count has not been published.">
             <input
               id="ports"
               name="ports"
               type="number"
-              min="1"
+              min="0"
               required
               value={ports}
-              onChange={(event) => setPorts(Math.max(1, Number(event.target.value) || 1))}
+              onChange={(event) => setPorts(Math.max(0, Math.round(Number(event.target.value) || 0)))}
               className={cn(IN, 'font-mono')}
             />
           </Fld>

@@ -7,10 +7,14 @@ import { revalidatePath } from 'next/cache'
 
 import type { Prisma } from '@prisma/client'
 
+import { parseAmenities } from '@/lib/amenities'
 import { applicationProblem } from '@/lib/listing-application'
+import { nextVerification } from '@/lib/station-verification'
+import type { PortalNeed } from '@/lib/team-permissions'
 import { checkEmail, checkPhone, checkText, checkWebsite } from '@/lib/validate'
 
 import { getAdminActor, type AdminActor } from './admin-access'
+import { isListingFeeRequired } from './listing-fee'
 import { logAdminAction } from './audit'
 import {
   approvePhotos,
@@ -24,6 +28,7 @@ import {
 } from './business-listing'
 import { prisma } from './client'
 import { checkLimits, clientFingerprint, firstInWindow, retryMessage } from './rate-limit'
+import { loadListingFor, logActivity } from './portal-access'
 import { getSessionUserId } from './session'
 import { getCurrentUser } from './session-actions'
 import { recordSiteEvent } from './site-events'
@@ -160,15 +165,22 @@ type Fields = {
   website: string | null
 }
 
-/** The fields every listing form shares, validated once. */
-function readListingFields(raw: {
-  businessName?: unknown
-  businessType?: unknown
-  city?: unknown
-  address?: unknown
-  phone?: unknown
-  website?: unknown
-}): { ok: true; value: Fields } | { ok: false; message: string } {
+/**
+ * The fields every listing form shares, validated once. `phoneRequired` is set
+ * for a new sign-up: every new listing must give a phone number. Edits to
+ * existing listings (some saved before it was required) do not insist.
+ */
+function readListingFields(
+  raw: {
+    businessName?: unknown
+    businessType?: unknown
+    city?: unknown
+    address?: unknown
+    phone?: unknown
+    website?: unknown
+  },
+  { phoneRequired = false }: { phoneRequired?: boolean } = {},
+): { ok: true; value: Fields } | { ok: false; message: string } {
   const businessName = checkText(raw.businessName, 'a name for the listing', { max: LIMITS.name, required: true })
   if (!businessName.ok) return businessName
   const businessType = typeof raw.businessType === 'string' ? raw.businessType.trim() : ''
@@ -177,7 +189,7 @@ function readListingFields(raw: {
   if (!city.ok) return { ok: false, message: city.message.startsWith('Enter') ? 'Choose a city.' : city.message }
   const address = checkText(raw.address, 'the address', { max: LIMITS.address })
   if (!address.ok) return address
-  const phone = checkPhone(raw.phone)
+  const phone = checkPhone(raw.phone, { required: phoneRequired })
   if (!phone.ok) return phone
   const website = checkWebsite(raw.website)
   if (!website.ok) return website
@@ -287,6 +299,8 @@ async function paidApplicationProblem(
       payments,
     },
     businessType,
+    // No payment account configured: approval does not wait for a fee.
+    isListingFeeRequired(),
   )
 }
 
@@ -304,7 +318,7 @@ export async function registerBusiness(
   // Re-validated here rather than trusted from the client. The form checks
   // these too, but that check is a convenience for the person typing; this one
   // is the one that actually protects the table.
-  const fields = readListingFields(application)
+  const fields = readListingFields(application, { phoneRequired: true })
   if (!fields.ok) return { ok: false, message: fields.message }
 
   const coordinates = readCoordinates(application.lat, application.lng)
@@ -412,7 +426,7 @@ export async function registerBusiness(
 
 const NOT_ADMIN: BusinessResult = {
   ok: false,
-  message: 'Your admin session has expired. Sign in again and retry.',
+  message: 'Your Super Admin session has expired. Sign in again and retry.',
 }
 
 async function requireAdmin(): Promise<AdminActor | null> {
@@ -604,9 +618,39 @@ export async function saveBusiness(form: FormData): Promise<BusinessResult> {
   }
 
   const existing = id
-    ? await prisma.business.findUnique({ where: { id }, select: { chargers: true, status: true } })
+    ? await prisma.business.findUnique({
+        where: { id },
+        select: { chargers: true, status: true, isVerified: true, verifiedAt: true, verifiedBy: true },
+      })
     : null
   if (id && !existing) return { ok: false, message: 'That listing no longer exists.' }
+
+  /*
+    The owner account, for a listing added for someone the team set up
+    (Members → Add account → Partner). Only when creating: it is what gives
+    that account the partner portal (portal-access.ts reads Business.userId).
+    An existing listing's owner is not changed from this form.
+  */
+  const ownerId = String(form.get('ownerId') ?? '').trim()
+  let owner: { id: string; email: string } | null = null
+  if (ownerId && !existing) {
+    owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { id: true, email: true } })
+    if (!owner || owner.email.endsWith('@deleted.invalid')) {
+      return { ok: false, message: 'The owner account no longer exists. Go back to Members and pick it again.' }
+    }
+  }
+
+  // The team's own check, separate from approval; other edits keep its date
+  // (lib/station-verification.ts).
+  const verification = nextVerification(
+    existing,
+    { on: form.get('isVerified') === 'on', renew: form.get('verifyRenew') === 'on' },
+    actor.name || actor.email,
+  )
+  const verificationChanged =
+    !existing ||
+    existing.isVerified !== verification.isVerified ||
+    existing.verifiedAt?.getTime() !== verification.verifiedAt?.getTime()
 
   const stored = parseChargers(existing?.chargers)
   const cleaned = cleanChargers(rawChargers, stored, { trustStatus: true })
@@ -633,6 +677,7 @@ export async function saveBusiness(form: FormData): Promise<BusinessResult> {
     lng: coordinates.lng,
     chargers: JSON.stringify(chargers),
     status,
+    ...verification,
     ...(statusChanged ? { reviewedAt: status === 'pending' ? null : new Date() } : {}),
     ...(status === 'approved' ? { reviewNote: null } : {}),
   }
@@ -648,7 +693,7 @@ export async function saveBusiness(form: FormData): Promise<BusinessResult> {
     }
   } else {
     targetId = randomUUID()
-    await prisma.business.create({ data: { ...data, id: targetId } })
+    await prisma.business.create({ data: { ...data, id: targetId, ...(owner ? { userId: owner.id } : {}) } })
   }
 
   const kept = new Set(photoUrls(chargers))
@@ -659,8 +704,11 @@ export async function saveBusiness(form: FormData): Promise<BusinessResult> {
     existing ? 'business.update' : 'business.create',
     'business',
     targetId,
-    `${fields.value.businessName} (${status})`,
+    `${fields.value.businessName} (${status})${owner ? ` · owner ${owner.email}` : ''}`,
   )
+  if (verificationChanged && (existing || verification.isVerified)) {
+    await logAdminAction(actor, verification.isVerified ? 'business.verify' : 'business.unverify', 'business', targetId, fields.value.businessName)
+  }
 
   refreshPublicViews()
   revalidatePath(`/station/${targetId}`)
@@ -699,20 +747,15 @@ export async function deleteBusiness(id: string): Promise<BusinessResult> {
 // somebody else's business id would edit their listing.
 
 /**
- * Loads one of the signed-in owner's businesses.
+ * Loads a business the signed-in account may do `need` on: its own, or one it
+ * operates with that permission (portal-access.ts).
  *
  * Returns null rather than throwing when the id belongs to someone else, so
  * callers cannot tell an id that does not exist from one they simply do not
- * own.
+ * have access to.
  */
-async function loadOwned(businessId: string) {
-  const userId = await getSessionUserId()
-  if (!userId || typeof businessId !== 'string' || !businessId) return null
-
-  const business = await prisma.business.findUnique({ where: { id: businessId } })
-  if (!business || business.userId !== userId) return null
-
-  return business
+async function loadOwned(businessId: string, need: PortalNeed) {
+  return loadListingFor(businessId, need)
 }
 
 function refreshOwnerViews(businessId: string): void {
@@ -728,8 +771,9 @@ function refreshOwnerViews(businessId: string): void {
 
 export async function updateMyBusiness(form: FormData): Promise<BusinessResult> {
   const id = String(form.get('id') ?? '').trim()
-  const business = await loadOwned(id)
-  if (!business) return { ok: false, message: 'That listing is not yours to edit.' }
+  const found = await loadOwned(id, 'station')
+  if (!found) return { ok: false, message: 'You do not have access to edit this station’s details.' }
+  const { business, actor } = found
 
   const fields = readListingFields({
     businessName: form.get('businessName'),
@@ -746,6 +790,9 @@ export async function updateMyBusiness(form: FormData): Promise<BusinessResult> 
 
   const coordinates = readCoordinates(form.get('lat'), form.get('lng'))
   if (!coordinates.ok) return { ok: false, message: coordinates.message }
+
+  // Known types only: a made-up value from a hand-built request is dropped, not stored.
+  const amenities = parseAmenities(form.getAll('amenities'))
 
   /*
     A live listing whose pin moves more than a kilometre — or loses its pin —
@@ -782,12 +829,19 @@ export async function updateMyBusiness(form: FormData): Promise<BusinessResult> 
       description: description.value || null,
       lat: coordinates.lat,
       lng: coordinates.lng,
+      amenities: JSON.stringify(amenities),
       ...(backToReview ? { status: 'pending', reviewedAt: null } : {}),
       // Email is not editable here. It is what links this row to the owner's
       // account — changing it from this form would silently break that link.
     },
   })
 
+  await logActivity(
+    id,
+    actor,
+    'station.update',
+    backToReview ? 'Updated the station details (sent back for review)' : 'Updated the station details',
+  )
   refreshOwnerViews(id)
   return { ok: true, backToReview }
 }
@@ -810,8 +864,9 @@ export async function saveMyChargers(
   businessId: string,
   chargers: DraftCharger[],
 ): Promise<BusinessResult> {
-  const business = await loadOwned(businessId)
-  if (!business) return { ok: false, message: 'That listing is not yours to edit.' }
+  const found = await loadOwned(businessId, 'chargers')
+  if (!found) return { ok: false, message: 'You do not have access to edit the chargers on this station.' }
+  const { business, actor } = found
 
   const stored = parseChargers(business.chargers)
   const cleaned = cleanChargers(chargers, stored)
@@ -846,6 +901,13 @@ export async function saveMyChargers(
   const kept = new Set(photoUrls(cleaned.chargers))
   await discardUnreferenced([...storedUrls].filter((url) => !kept.has(url)))
 
+  const ports = cleaned.chargers.reduce((sum, charger) => sum + (charger.ports || 0), 0)
+  await logActivity(
+    businessId,
+    actor,
+    'chargers.update',
+    `Saved the chargers: ${cleaned.chargers.length} charger${cleaned.chargers.length === 1 ? '' : 's'}, ${ports} port${ports === 1 ? '' : 's'}`,
+  )
   refreshOwnerViews(businessId)
   return { ok: true, backToReview }
 }
@@ -911,7 +973,13 @@ async function countable(businessId: string): Promise<boolean> {
   if (!business || business.status !== 'approved') return false
 
   const viewer = await getSessionUserId()
-  return !(viewer && viewer === business.userId)
+  if (!viewer) return true
+  if (viewer === business.userId) return false
+  // The owner's operators checking the station are not drivers either.
+  const staff = business.userId
+    ? await prisma.businessTeamMember.count({ where: { userId: viewer, ownerId: business.userId, status: 'active' } })
+    : 0
+  return staff === 0
 }
 
 /**

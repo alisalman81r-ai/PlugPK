@@ -7,12 +7,12 @@ import { RangeConverter } from '@/components/range/RangeConverter'
 import { RangeFactors } from '@/components/range/RangeFactors'
 import type { RangeCar, StandardCounts } from '@/components/range/types'
 import { FaqSection } from '@/components/shared/FaqSection'
-import { ArrowRight, ArrowUpRight } from '@/components/ui/icons'
+import { ArrowRight } from '@/components/ui/icons'
 import { Hl, PageHero, Section, Wrap } from '@/components/v2/ui'
 import { readOrFallback } from '@/lib/db/availability'
-import { listCars } from '@/lib/db/car-queries'
+import { listPublicCars } from '@/lib/db/car-queries'
 import { RANGE_FAQS } from '@/lib/faqs'
-import { parseStandard, SOURCES } from '@/lib/range-standards'
+import { parseStandard } from '@/lib/range-standards'
 
 export const metadata: Metadata = {
   title: 'EV Range Converter: WLTP vs EPA, NEDC and CLTC',
@@ -26,7 +26,7 @@ export const revalidate = 3600
 export default async function RangeConverterPage() {
   // Same guard as the calculator: without the database the converter still
   // works, with an empty car list and the figure typed by hand.
-  const all = await readOrFallback('/range-converter cars', [], listCars)
+  const all = await readOrFallback('/range-converter cars', [], listPublicCars)
 
   // Battery-electric only. A plug-in hybrid's electric range is a small part
   // of what it can drive, and its stated standard often describes the
@@ -81,9 +81,9 @@ export default async function RangeConverterPage() {
 
       <Section tone="chalk" tight id="method">
         <Wrap>
-          <div data-reveal="" className="grid gap-[clamp(28px,4vw,56px)] rounded-[28px] border border-ink/10 bg-white p-[clamp(22px,3.5vw,44px)] sm:rounded-[40px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div data-reveal="" className="grid gap-[clamp(28px,4vw,56px)] rounded-[28px] border border-ink/10 bg-white p-[clamp(22px,3.5vw,44px)] sm:rounded-[40px]">
             <div>
-              <h2 id="sources-heading" className="font-display text-[clamp(26px,2.6vw,34px)] leading-[1.1] text-ink">
+              <h2 className="font-display text-[clamp(26px,2.6vw,34px)] leading-[1.1] text-ink">
                 How we worked this out
               </h2>
               <p className="mt-4 text-[15px] leading-[1.65] text-muted">
@@ -106,27 +106,6 @@ export default async function RangeConverterPage() {
                 />
               </Link>
             </div>
-
-            <ol aria-labelledby="sources-heading" className="m-0 list-none self-center p-0">
-              {SOURCES.map((s, i) => (
-                <li key={s.href} className="border-t border-ink/10 last:border-b">
-                  <a
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group/src grid min-h-[52px] grid-cols-[28px_1fr_16px] items-center gap-2.5 px-1 py-2.5 text-sm leading-[1.45] text-ink [transition:color_.25s,padding_.35s_cubic-bezier(.16,1,.3,1)] hover:pl-2.5 sm:grid-cols-[34px_1fr_18px]"
-                  >
-                    <span className="font-mono text-[11.5px] font-semibold text-muted">{String(i + 1).padStart(2, '0')}</span>
-                    <span>{s.label}</span>
-                    <ArrowUpRight
-                      size={16}
-                      className="text-muted [transition:transform_.35s_cubic-bezier(.34,1.56,.64,1),color_.25s] group-hover/src:-translate-y-0.5 group-hover/src:translate-x-0.5 group-hover/src:text-volt-ink"
-                      aria-hidden="true"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ol>
           </div>
         </Wrap>
       </Section>

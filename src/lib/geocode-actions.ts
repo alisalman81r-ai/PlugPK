@@ -37,7 +37,11 @@ interface NominatimAddress {
   village?: string
   town?: string
   city?: string
+  municipality?: string
   county?: string
+  district?: string
+  state_district?: string
+  historical_division?: string
   state?: string
 }
 
@@ -46,14 +50,42 @@ interface NominatimAddress {
  * city is looked for across several fields, most specific first.
  */
 function readCity(address: NominatimAddress): string | null {
-  const candidates = [address.city, address.town, address.village, address.county, address.state]
+  const candidates = [
+    address.city,
+    address.town,
+    address.municipality,
+    address.village,
+    address.county,
+    address.district,
+    address.historical_division,
+    address.state_district,
+  ]
 
   for (const candidate of candidates) {
-    if (!candidate) continue
-    const match = PAKISTAN_CITIES.find(
-      (city) => city.toLowerCase() === candidate.trim().toLowerCase(),
-    )
+    const match = matchCity(candidate)
     if (match) return match
+  }
+  return null
+}
+
+/**
+ * Pakistani admin areas come back with their level attached — "Faisalabad
+ * City Tehsil", "Faisalabad District", "Lahore Division" — so an exact
+ * comparison never matches a city on the list. The name is tried as given
+ * first (so "Wah Cantonment" stays itself), then with those trailing words
+ * taken off one at a time.
+ */
+const ADMIN_SUFFIX = /\s+(tehsil|district|division|city|cantonment|cantt|municipal committee|municipal corporation|metropolitan corporation)$/i
+
+function matchCity(raw: string | undefined): string | null {
+  if (!raw) return null
+  let name = raw.trim().toLowerCase()
+  for (let i = 0; i < 4 && name; i++) {
+    const match = PAKISTAN_CITIES.find((city) => city.toLowerCase() === name)
+    if (match) return match
+    const stripped = name.replace(ADMIN_SUFFIX, '')
+    if (stripped === name) break
+    name = stripped
   }
   return null
 }

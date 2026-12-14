@@ -9,6 +9,7 @@ import { flattenParams } from '@/components/admin/list-params'
 import { AddLink, CARD, Ico, btnClass, rise } from '@/components/admin/network-kit'
 import { deleteService } from '@/lib/db/actions'
 import { listPendingServices, listServicesPage, toPage, toQuery } from '@/lib/db/admin-queries'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * The services directory, and the queue of people asking to join it.
@@ -31,6 +32,7 @@ export default async function AdminServicesPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const q = toQuery(params.q)
   const category = params.category?.slice(0, 60) || 'all'
@@ -61,7 +63,18 @@ export default async function AdminServicesPage({
             ? `${queue.total} awaiting review · ${approved} live in the directory.`
             : `${approved} live in the directory.`
         }
-        action={<AddLink href="/admin/services/new">Add service</AddLink>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Charger installers & suppliers and roadside assistance, live from the database. */}
+            <a href="/api/admin/services/export?format=csv" className={btnClass('line')} download>
+              Export CSV
+            </a>
+            <a href="/api/admin/services/export?format=json" className={btnClass('line')} download>
+              Export JSON
+            </a>
+            <AddLink href="/admin/services/new">Add service</AddLink>
+          </div>
+        }
       />
 
       {/* ── Applications ─────────────────────────────────────────

@@ -1,5 +1,6 @@
 // src/app/station/[slug]/page.tsx
 import type { Metadata } from 'next'
+import { BOOKINGS_LIVE } from '@/lib/bookings-live'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import * as React from 'react'
@@ -7,18 +8,24 @@ import { Suspense } from 'react'
 
 import { BusinessViewTracker } from '@/components/business/BusinessViewTracker'
 import { AmenitiesGrid } from '@/components/station/AmenitiesGrid'
+import { AskAvailability } from '@/components/station/AskAvailability'
 import { BookingPanel } from '@/components/station/BookingPanel'
 import { ChargerSpecCard } from '@/components/station/ChargerSpecCard'
 import { PhotoGallery } from '@/components/station/PhotoGallery'
 import { RelatedStations, RelatedStationsSkeleton } from '@/components/station/RelatedStations'
 import { ReviewsSection } from '@/components/station/ReviewsSection'
 import { StationHeader } from '@/components/station/StationHeader'
+import { StationKeyPoints } from '@/components/station/StationKeyPoints'
 import { StationMobileBar, StationSidebar } from '@/components/station/StationSidebar'
+import { getVenuePolicy } from '@/lib/db/booking-policy-store'
 import { prebuiltParams } from '@/lib/db/build-params'
 import { getBookingCars, getPublicHostOffer, getPublicStationOffer } from '@/lib/db/host-queries'
 import { distanceKm } from '@/lib/db/business-listing'
-import { getMapStations, getStationBySlug, getStationSlugs } from '@/lib/db/queries'
+import { getMapStations, getStationBySlug, getStationSlugs, withoutResearchNotes } from '@/lib/db/queries'
+import { formatClock, formatDateLabel } from '@/lib/charger-host'
+import { CLOSURE_LABEL, describeUntil } from '@/lib/closures'
 import { SAMPLE_LISTING_LABEL, isSampleListing } from '@/lib/sample-listings'
+import { stationKeyPoints } from '@/lib/station-key-points'
 import type { Station } from '@/lib/types'
 import { cn, getMaxPower, getPortAvailability } from '@/lib/utils'
 import { Btn, CARD, Eyebrow, WRAP } from '@/components/v2/ui'
@@ -218,12 +225,17 @@ export default async function StationDetailPage({ params }: PageProps) {
   const offer = station.businessId
     ? await getPublicHostOffer(station.businessId)
     : await getPublicStationOffer(station.id)
-  const canBook = Boolean(offer?.settings.bookingEnabled && offer.settings.bookingFee > 0 && offer.accounts.length > 0)
+  // Off while BOOKINGS_LIVE is false: no panel, no booking advance in the price note.
+  const canBook = BOOKINGS_LIVE && Boolean(offer?.settings.bookingEnabled && offer.settings.bookingFee > 0 && offer.accounts.length > 0)
   const venue = station.businessId ? `business:${station.businessId}` : `station:${station.id}`
   // Where this station takes no bookings, the closest ones that do.
-  const nearbyBookable = canBook ? [] : await getNearbyBookable(station).catch(() => [])
+  const nearbyBookable = canBook || !BOOKINGS_LIVE ? [] : await getNearbyBookable(station).catch(() => [])
   // The cars a driver can time a charge for. Only loaded when there is a booking panel to fill.
   const bookingCars = canBook ? await getBookingCars().catch(() => []) : []
+  // The rules a booking made here now would be made under, shown before paying.
+  const bookingPolicy = canBook
+    ? await getVenuePolicy(station.businessId ? { kind: 'business', id: station.businessId } : { kind: 'station', id: station.id }).catch(() => null)
+    : null
 
   return (
     <div className="bg-chalk">
@@ -242,7 +254,10 @@ export default async function StationDetailPage({ params }: PageProps) {
         data-lift=""
         className={`relative z-[3] -mt-[84px] grid items-start gap-6 pb-48 sm:-mt-28 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:pb-[clamp(80px,9vw,128px)] ${WRAP}`}
       >
-        <div className="grid min-w-0 gap-6">
+        {/* minmax(0,1fr): an automatic track grows to its widest child's
+            minimum, and the booking panel's scrolling row of 14 days pushed the
+            whole column under the sidebar on every bookable listing. */}
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
           <div className={cn(CARD, 'overflow-hidden p-2 shadow-e4 sm:p-2.5')}>
             <PhotoGallery
               photos={station.photos}
@@ -260,28 +275,54 @@ export default async function StationDetailPage({ params }: PageProps) {
             </p>
           ) : null}
 
-          {/* The owner writes this on their profile page. Without it rendered
-              here, that field collected text no driver would ever read. */}
-          {station.description ? (
-            <Block eyebrow="About" title="About this station">
-              <p className="whitespace-pre-line text-[16px] leading-[1.7] text-muted">{station.description}</p>
-            </Block>
+          {/* The host has shut the site from their portal, or a holiday or
+              maintenance window they planned is running. Said before anything
+              else on the page, so nobody drives here for a closed charger. */}
+          {station.temporaryClosure ? (
+            <div
+              role="status"
+              data-reveal=""
+              className="flex items-start gap-3 rounded-[22px] border border-[rgba(255,90,31,.3)] bg-[rgba(255,90,31,.07)] px-5 py-4 text-[15px] leading-relaxed text-[#9a3209]"
+            >
+              <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 flex-none rounded-full bg-ember" />
+              <span>
+                <strong className="font-semibold">
+                  {CLOSURE_LABEL[station.temporaryClosure.kind]} {describeUntil(station.temporaryClosure.until)}.
+                </strong>{' '}
+                {station.temporaryClosure.note ? `${station.temporaryClosure.note}. ` : ''}
+                The host has closed this station, so it cannot be used or booked for now.
+              </span>
+            </div>
           ) : null}
 
+          {/* The key facts, as tiles. A listed station's description is a
+              research note (sources, phone checks), so it is read for facts
+              and never shown; a partner's own description is theirs and is
+              shown as written, under "From the host". */}
+          <Block eyebrow="About" title="At a glance">
+            <StationKeyPoints
+              keyPoints={stationKeyPoints(station)}
+              ownerNote={station.businessId && station.description ? station.description : undefined}
+            />
+          </Block>
+
           <Block
+            id="chargers"
             eyebrow="Chargers"
             title="Charger details"
             aside={
               station.connectors.length > 0 ? (
                 <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                  {station.connectors.length} {station.connectors.length === 1 ? 'charger' : 'chargers'}
+                  {/* A row per plug type, not per machine: one charger with a
+                      CCS2 and a CHAdeMO gun is two rows. */}
+                  {station.connectors.length} {station.connectors.length === 1 ? 'connector' : 'connectors'}
                 </span>
               ) : null
             }
           >
             <div className="flex flex-col gap-3">
               {station.connectors.map((connector, index) => (
-                <ChargerSpecCard key={connector.id} connector={connector} index={index} />
+                <ChargerSpecCard key={connector.id} connector={connector} index={index} venue={venue} reportable={!isExample} />
               ))}
             </div>
           </Block>
@@ -299,6 +340,39 @@ export default async function StationDetailPage({ params }: PageProps) {
                   {station.businessId ? 'Set by the host and paid to them at the charger.' : 'Paid at the charger.'}
                   {canBook ? ` A booking advance of PKR ${offer.settings.bookingFee.toLocaleString('en-PK')} is deducted from your bill.` : ''}
                 </p>
+                {/* The host's other terms, each only where set. */}
+                {offer.pricing.timePrices.length > 0 ||
+                offer.pricing.minimumCharge > 0 ||
+                offer.pricing.idleFeePerMinute > 0 ||
+                offer.pricing.nextPricePerKwh !== null ? (
+                  <ul className="m-0 grid w-full list-none gap-2 border-t border-white/10 p-0 pt-4 text-[14px] text-white/80">
+                    {offer.pricing.timePrices.map((window) => (
+                      <li key={`${window.from}-${window.to}`} className="flex flex-wrap justify-between gap-2">
+                        <span>
+                          {window.label || 'Time price'} · {formatClock(window.from)}–{formatClock(window.to)}
+                        </span>
+                        <b className="font-mono text-white">PKR {window.pricePerKwh.toLocaleString('en-PK')} / kWh</b>
+                      </li>
+                    ))}
+                    {offer.pricing.minimumCharge > 0 ? (
+                      <li className="flex flex-wrap justify-between gap-2">
+                        <span>Minimum charge per session</span>
+                        <b className="font-mono text-white">PKR {offer.pricing.minimumCharge.toLocaleString('en-PK')}</b>
+                      </li>
+                    ) : null}
+                    {offer.pricing.idleFeePerMinute > 0 ? (
+                      <li className="flex flex-wrap justify-between gap-2">
+                        <span>Staying plugged in after your time, after {offer.pricing.idleGraceMinutes} min grace</span>
+                        <b className="font-mono text-white">PKR {offer.pricing.idleFeePerMinute} / min</b>
+                      </li>
+                    ) : null}
+                    {offer.pricing.nextPricePerKwh !== null && offer.pricing.nextPriceFrom ? (
+                      <li className="rounded-xl bg-white/[0.07] px-3 py-2 text-[13px]">
+                        From {formatDateLabel(offer.pricing.nextPriceFrom)}: <b className="font-mono text-volt">PKR {offer.pricing.nextPricePerKwh.toLocaleString('en-PK')}</b> per kWh
+                      </li>
+                    ) : null}
+                  </ul>
+                ) : null}
               </div>
             </Block>
           ) : null}
@@ -306,6 +380,7 @@ export default async function StationDetailPage({ params }: PageProps) {
           {/* Every station has this section, so the Book a slot button never
               leads nowhere: the panel where the station takes bookings, and
               otherwise an honest note with the nearest chargers that do. */}
+          {BOOKINGS_LIVE ? (
           <Block id="book" eyebrow="Booking" title="Book a slot">
             {canBook && offer ? (
               <BookingPanel
@@ -313,13 +388,20 @@ export default async function StationDetailPage({ params }: PageProps) {
                 stationPath={`/station/${station.slug}`}
                 listingName={station.name}
                 settings={offer.settings}
+                pricing={offer.pricing}
                 accounts={offer.accounts}
                 cars={bookingCars}
+                policy={bookingPolicy}
               />
             ) : (
               <NoBookingHere isExample={isExample} nearby={nearbyBookable} />
             )}
+            {/* A partner station can be asked; a closed one has nothing to offer for now. */}
+            {station.businessId && !isExample && !station.temporaryClosure ? (
+              <AskAvailability businessId={station.businessId} stationPath={`/station/${station.slug}`} />
+            ) : null}
           </Block>
+          ) : null}
 
           <Block eyebrow="Around the charger" title="Nearby amenities">
             <AmenitiesGrid amenities={station.amenities} />
@@ -342,7 +424,8 @@ export default async function StationDetailPage({ params }: PageProps) {
         </div>
 
         <aside className="sticky top-[calc(var(--nav-h,88px)+16px)] hidden h-fit lg:block">
-          <StationSidebar station={canBook ? { ...station, bookable: true } : station} />
+          {/* Client components get the station without its research notes (they read neither). */}
+          <StationSidebar station={withoutResearchNotes(canBook ? { ...station, bookable: true } : station)} />
         </aside>
       </div>
 
@@ -352,7 +435,7 @@ export default async function StationDetailPage({ params }: PageProps) {
         <RelatedStations currentStationId={station.id} city={station.address.city} />
       </Suspense>
 
-      <StationMobileBar station={canBook ? { ...station, bookable: true } : station} />
+      <StationMobileBar station={withoutResearchNotes(canBook ? { ...station, bookable: true } : station)} />
     </div>
   )
 }

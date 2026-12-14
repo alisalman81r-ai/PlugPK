@@ -61,3 +61,18 @@ export function parseHoursForm(form: FormData): HoursResult {
   }
   return { ok: true, value: JSON.stringify(hours) }
 }
+
+/**
+ * Stored hours as one line ("Every day, 09:00–18:00"), as the portal's
+ * services Overview shows them — on the website and in the phone app's API.
+ */
+export function describeHours(hours: Partial<OperatingHours> | null): string {
+  if (!hours) return 'Not given'
+  if (hours.is24Hours) return 'Open 24 hours'
+  const open = WEEK_DAYS.filter((day) => hours[day] && !hours[day]?.isClosed)
+  if (open.length === 0) return 'Not given'
+  const first = hours[open[0]!]!
+  const same = open.every((day) => hours[day]?.open === first.open && hours[day]?.close === first.close)
+  const days = open.length === 7 ? 'Every day' : `${open.length} days a week`
+  return same ? `${days}, ${first.open}–${first.close}` : `${days}, hours vary by day`
+}

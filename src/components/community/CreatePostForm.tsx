@@ -1,7 +1,7 @@
 // src/components/community/CreatePostForm.tsx
 'use client'
 
-import { CheckCircle2, Loader2, Lock, MessageCircle, X, type IconType } from '@/components/ui/icons'
+import { CheckCircle2, ImagePlus, Loader2, Lock, MessageCircle, X, type IconType } from '@/components/ui/icons'
 import * as React from 'react'
 
 import { usePathname, useRouter } from 'next/navigation'
@@ -12,6 +12,7 @@ import { gsap, prefersReduced } from '@/lib/gsap'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { createPost } from '@/lib/db/community-actions'
 import { COMMUNITY_LIMITS, POST_CATEGORIES } from '@/lib/constants'
+import { shrinkImage } from '@/lib/shrink-image'
 import type { CommunityPost, PostCategory } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { signInHref, signUpHref } from './auth-links'
@@ -26,6 +27,14 @@ export interface CreatePostFormProps {
 /** The same limits the server applies — see COMMUNITY_LIMITS. */
 const MAX_TITLE = COMMUNITY_LIMITS.title
 const MAX_CONTENT = COMMUNITY_LIMITS.content
+const MAX_PHOTOS = COMMUNITY_LIMITS.photos
+
+/** A photo picked for the post: the shrunk file that will be sent, and a local preview of it. */
+interface PickedPhoto {
+  id: string
+  file: File
+  preview: string
+}
 
 /**
  * Where an unfinished post waits while its author signs in.
@@ -79,8 +88,50 @@ export function CreatePostForm({ isOpen, onClose, onSubmit }: CreatePostFormProp
   const [isSuccess, setIsSuccess] = React.useState(false)
   const [postSlug, setPostSlug] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [photos, setPhotos] = React.useState<PickedPhoto[]>([])
+  const [isPreparing, setIsPreparing] = React.useState(false)
+  const fileInput = React.useRef<HTMLInputElement>(null)
   const router = useRouter()
   const pathname = usePathname()
+
+  /*
+    Photos are not part of the sessionStorage draft: a File cannot be stored
+    there, and a draft that silently dropped them would be worse than one that
+    never promised to keep them.
+  */
+  const addPhotos = async (list: FileList | null) => {
+    if (!list || list.length === 0) return
+    const room = MAX_PHOTOS - photos.length
+    const chosen = Array.from(list).filter((file) => file.type.startsWith('image/') || file.type === '')
+    if (chosen.length === 0) {
+      setError('Choose an image file.')
+      return
+    }
+    if (chosen.length > room) setError(`A post can have up to ${MAX_PHOTOS} photos.`)
+    else setError(null)
+
+    setIsPreparing(true)
+    try {
+      const shrunk = await Promise.all(chosen.slice(0, Math.max(0, room)).map((file) => shrinkImage(file)))
+      setPhotos((current) =>
+        [
+          ...current,
+          ...shrunk.map((file) => ({ id: crypto.randomUUID(), file, preview: URL.createObjectURL(file) })),
+        ].slice(0, MAX_PHOTOS),
+      )
+    } finally {
+      setIsPreparing(false)
+      if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  const removePhoto = (id: string) => {
+    setPhotos((current) => {
+      const gone = current.find((photo) => photo.id === id)
+      if (gone) URL.revokeObjectURL(gone.preview)
+      return current.filter((photo) => photo.id !== id)
+    })
+  }
 
   /*
     ── Who is asking ─────────────────────────────────────────────────
@@ -139,7 +190,11 @@ export function CreatePostForm({ isOpen, onClose, onSubmit }: CreatePostFormProp
     const panel = panelRef.current
     const tween =
       panel && !prefersReduced()
-        ? gsap.fromTo(panel, { y: 30, autoAlpha: 0, scale: 0.97 }, { y: 0, autoAlpha: 1, scale: 1, duration: 0.6, ease: 'expo.out' })
+        ? gsap.fromTo(
+            panel,
+            { y: 30, autoAlpha: 0, scale: 0.97 },
+            { y: 0, autoAlpha: 1, scale: 1, duration: 0.6, ease: 'expo.out' },
+          )
         : null
     return () => {
       tween?.kill()
@@ -158,10 +213,14 @@ export function CreatePostForm({ isOpen, onClose, onSubmit }: CreatePostFormProp
     setTitle('')
     setContent('')
     setCategory('')
+    setPhotos((current) => {
+      current.forEach((photo) => URL.revokeObjectURL(photo.preview))
+      return []
+    })
   }, [isOpen])
 
   const canSubmit =
-    title.trim().length > 0 && content.trim().length > 0 && category !== '' && !isSubmitting
+    title.trim().length > 0 && content.trim().length > 0 && category !== '' && !isSubmitting && !isPreparing
 
   /*
     This announced success and threw the post away.
@@ -186,6 +245,7 @@ export function CreatePostForm({ isOpen, onClose, onSubmit }: CreatePostFormProp
     form.set('title', title)
     form.set('content', content)
     form.set('category', category)
+    for (const photo of photos) form.append('photos', photo.file)
 
     try {
       const result = await createPost(form)
@@ -258,21 +318,31 @@ export function CreatePostForm({ isOpen, onClose, onSubmit }: CreatePostFormProp
               <Lock size={24} />
             </span>
 
-            <h2 id="create-post-title" className="mt-[18px] text-balance pr-10 font-display text-[26px] leading-[1.12] text-ink">
+            <h2
+              id="create-post-title"
+              className="mt-[18px] text-balance pr-10 font-display text-[26px] leading-[1.12] text-ink"
+            >
               Sign in to start a discussion
             </h2>
 
             <p className="mt-2.5 text-[15px] leading-[1.6] text-muted">
-              Sign in and you can start a discussion, reply to one and like posts; everything you post
-              is saved and shown to everyone. Reading needs no account at all.
+              Sign in and you can start a discussion, reply to one and like posts; everything you post is saved and
+              shown to everyone. Reading needs no account at all.
             </p>
 
             <div className="mt-[22px] flex flex-wrap gap-2.5">
-              <Btn magnetic={false} href={signInHref(`${pathname}?compose=1`)}>Sign in</Btn>
+              <Btn magnetic={false} href={signInHref(`${pathname}?compose=1`)}>
+                Sign in
+              </Btn>
               <Btn magnetic={false} href={signUpHref(`${pathname}?compose=1`)} variant="ghost">
                 Create account
               </Btn>
-              <Btn magnetic={false} variant="ghost" onClick={onClose} className="border-transparent bg-transparent hover:border-ink/10">
+              <Btn
+                magnetic={false}
+                variant="ghost"
+                onClick={onClose}
+                className="border-transparent bg-transparent hover:border-ink/10"
+              >
                 Keep reading
               </Btn>
             </div>
@@ -339,6 +409,68 @@ export function CreatePostForm({ isOpen, onClose, onSubmit }: CreatePostFormProp
               />
               <p className="mt-1 text-right font-mono text-xs text-muted">
                 {content.length}/{MAX_CONTENT}
+              </p>
+            </div>
+
+            <div className="mt-2">
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <span className={FLABEL}>Photos</span>
+                <span className="font-mono text-xs text-muted">
+                  {photos.length}/{MAX_PHOTOS}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2.5 max-[420px]:grid-cols-3">
+                {photos.map((photo, index) => (
+                  <div
+                    key={photo.id}
+                    className="group relative aspect-square overflow-hidden rounded-2xl border border-ink/10 bg-stone"
+                  >
+                    {/* A local blob: preview, so next/image has nothing to optimise. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo.preview} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(photo.id)}
+                      aria-label={`Remove photo ${index + 1}`}
+                      className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-ink/75 text-white backdrop-blur-sm transition-colors hover:bg-ink focus-visible:outline-none focus-visible:shadow-focus"
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+
+                {photos.length < MAX_PHOTOS ? (
+                  <label
+                    aria-disabled={isPreparing}
+                    className={cn(
+                      'grid aspect-square cursor-pointer place-items-center rounded-2xl border-[1.5px] border-dashed border-ink/20 bg-paper text-muted transition-colors',
+                      'hover:border-ink hover:bg-volt/10 hover:text-ink focus-within:shadow-focus',
+                      isPreparing && 'pointer-events-none opacity-60',
+                    )}
+                  >
+                    <input
+                      ref={fileInput}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      disabled={isPreparing}
+                      className="sr-only"
+                      onChange={(event) => void addPhotos(event.target.files)}
+                    />
+                    <span className="flex flex-col items-center gap-1.5 px-2 text-center">
+                      {isPreparing ? (
+                        <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <ImagePlus size={20} aria-hidden="true" />
+                      )}
+                      <span className="text-xs font-semibold">{isPreparing ? 'Preparing…' : 'Add photos'}</span>
+                    </span>
+                  </label>
+                ) : null}
+              </div>
+              <p className="mt-2 text-xs text-muted">
+                Optional. Up to {MAX_PHOTOS} photos; location data in them is removed when they are saved.
               </p>
             </div>
 

@@ -19,6 +19,7 @@ import {
   listMemberActivityPage,
   type ActivitySource,
 } from '@/lib/db/member-activity-queries'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * Two logs, one page — the design's Activity (admin/activity.html).
@@ -51,6 +52,7 @@ const TYPE_LABEL: Record<(typeof AUDIT_TARGETS)[number], string> = {
   meeting: 'Meetings',
   member: 'Members',
   'app-release': 'App updates',
+  platform: 'Platform settings',
 }
 
 export default async function AdminActivityPage({
@@ -58,6 +60,7 @@ export default async function AdminActivityPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   // Links from a record's "Recent admin activity" panel carry type/target: those mean the admin log.
   const view = params.type || params.target ? 'admin' : pick(params.view, ['members', 'admin'] as const, 'members')

@@ -1,13 +1,14 @@
 // src/components/station/BookingPanel.tsx
 'use client'
 
-import { BatteryCharging, CalendarCheck, Car, Check, CheckCircle2, Clock, Copy, Loader2, Zap } from '@/components/ui/icons'
+import { CalendarCheck, Car, Check, CheckCircle2, Clock, Copy, Loader2, Zap } from '@/components/ui/icons'
 import Link from 'next/link'
 import * as React from 'react'
 
 import { DocumentPicker } from '@/components/business/application/DocumentPicker'
 import { MyCarHint } from '@/components/tools/MyCarHint'
 import { Button } from '@/components/ui'
+import { LiveStatusPill } from '@/components/ui/LiveStatusPill'
 import { ThemedSelect } from '@/components/ui/ThemedSelect'
 import {
   bookableDates,
@@ -17,11 +18,15 @@ import {
   HANDOVER_MINUTES,
   PAYOUT_METHOD_LABEL,
   planCharge,
+  planTimedCharge,
+  TIMED_OPTIONS,
   type BookingCar,
   type ChargePlan,
   type HostSettingsView,
   type PayoutAccountView,
 } from '@/lib/charger-host'
+import { describePolicy, type BookingPolicyValues } from '@/lib/booking-policy'
+import { billFor, DEFAULT_PRICING, priceAt, type PricingExtras } from '@/lib/pricing'
 import { createBooking, getAvailability, type Availability, type BookableCharger } from '@/lib/db/host-actions'
 import { formatPkr } from '@/lib/listing-application'
 import { useMyCar } from '@/hooks/useMyCar'
@@ -124,8 +129,10 @@ export function BookingPanel({
   stationPath,
   listingName,
   settings,
+  pricing = DEFAULT_PRICING,
   accounts,
   cars,
+  policy,
 }: {
   /** "business:<id>" for a partner listing, "station:<id>" for an operator station. */
   venue: string
@@ -133,9 +140,14 @@ export function BookingPanel({
   stationPath: string
   listingName: string
   settings: HostSettingsView
+  /** Time-of-day prices and the minimum charge, so the estimate matches the bill. */
+  pricing?: PricingExtras
   accounts: PayoutAccountView[]
   cars: BookingCar[]
+  /** The cancellation, grace and no-show rules a booking here is made under. */
+  policy: BookingPolicyValues | null
 }) {
+  // Same day only: a driver books for the day they travel (BOOKING_DAYS_AHEAD).
   const dates = React.useMemo(() => bookableDates(), [])
   const [signedIn, setSignedIn] = React.useState<boolean | null>(null)
 
@@ -143,7 +155,9 @@ export function BookingPanel({
   const [carSlug, setCarSlug] = React.useState('')
   const [customBattery, setCustomBattery] = React.useState('')
   const [customName, setCustomName] = React.useState('')
-  // 2. Charge
+  // 2. Charge — by charge level, or by a time the driver chooses
+  const [mode, setMode] = React.useState<'charge' | 'time'>('charge')
+  const [timedMinutes, setTimedMinutes] = React.useState<number>(60)
   const [fromPct, setFromPct] = React.useState(20)
   const [toPct, setToPct] = React.useState(80)
   // 3. Charger and day
@@ -153,6 +167,8 @@ export function BookingPanel({
   const [date, setDate] = React.useState(dates[0] ?? '')
   // 4. Start
   const [starts, setStarts] = React.useState<Availability['starts'] | null>(null)
+  /** Which charger, day and length `starts` was fetched for. */
+  const [startsKey, setStartsKey] = React.useState('')
   const [loadingStarts, setLoadingStarts] = React.useState(false)
   const [start, setStart] = React.useState('')
   // 5. Payment
@@ -215,6 +231,16 @@ export function BookingPanel({
   const planFor = React.useCallback(
     (charger: BookableCharger): ChargePlan | null => {
       if (!carReady) return null
+      if (mode === 'time') {
+        return planTimedCharge({
+          minutes: timedMinutes,
+          batteryKwh: battery,
+          acKw: carSlug === CUSTOM ? null : (car?.acKw ?? null),
+          dcKw: carSlug === CUSTOM ? null : (car?.dcKw ?? null),
+          connectorType: charger.connectorType,
+          chargerKw: charger.maxPowerKw,
+        })
+      }
       return planCharge({
         batteryKwh: battery,
         acKw: carSlug === CUSTOM ? null : (car?.acKw ?? null),
@@ -225,7 +251,7 @@ export function BookingPanel({
         toPct,
       })
     },
-    [battery, car, carReady, carSlug, fromPct, toPct],
+    [battery, car, carReady, carSlug, fromPct, toPct, mode, timedMinutes],
   )
 
   // Pick the quickest working charger by default, and move off one that stops being usable.
@@ -242,6 +268,8 @@ export function BookingPanel({
   const charger = chargers?.find((item) => item.id === chargerId)
   const plan = charger ? planFor(charger) : null
   const minutes = plan?.ok ? plan.minutes : null
+  // The charger question is only asked when there is more than one to choose from.
+  const dayStep = chargers && chargers.length > 1 && carReady ? 4 : 3
 
   // Start times that fit, refreshed whenever the day, charger or duration changes.
   React.useEffect(() => {
@@ -252,13 +280,18 @@ export function BookingPanel({
     }
     let cancelled = false
     setLoadingStarts(true)
+    const key = `${chargerId}|${date}|${minutes}`
     const timer = window.setTimeout(() => {
       getAvailability(venue, date, { chargerId, minutes })
         .then((result) => {
-          if (!cancelled) setStarts(result.ok ? result.starts : [])
+          if (cancelled) return
+          setStarts(result.ok ? result.starts : [])
+          setStartsKey(key)
         })
         .catch(() => {
-          if (!cancelled) setStarts([])
+          if (cancelled) return
+          setStarts([])
+          setStartsKey(key)
         })
         .finally(() => {
           if (!cancelled) setLoadingStarts(false)
@@ -270,9 +303,18 @@ export function BookingPanel({
     }
   }, [venue, chargerId, date, minutes])
 
-  const chosen = starts?.find((option) => option.start === start)
+  /*
+    The times on screen belong to one day, charger and length. The moment any
+    of those changes, the list is stale — known during this render, before the
+    effect above has even run — so it cannot be picked from, and a time picked
+    from it never counts as chosen.
+  */
+  const startsStale = loadingStarts || startsKey !== `${chargerId}|${date}|${minutes}`
+  const chosen = startsStale ? undefined : starts?.find((option) => option.start === start)
   const account = accounts.find((item) => item.id === accountId)
-  const cost = plan?.ok && settings.pricePerKwh ? Math.round(plan.gridKwh * settings.pricePerKwh) : null
+  // The price for the chosen day and start (a time-of-day price or a scheduled change), never under the minimum charge.
+  const slotPrice = priceAt(settings.pricePerKwh, pricing, date, start || '12:00')
+  const cost = plan?.ok ? billFor(plan.gridKwh, slotPrice, pricing) : null
 
   const chooseCar = (slug: string) => {
     setCarSlug(slug)
@@ -296,8 +338,13 @@ export function BookingPanel({
     form.set('chargerId', charger.id)
     form.set('date', date)
     form.set('start', chosen.start)
-    form.set('fromPct', String(fromPct))
-    form.set('toPct', String(toPct))
+    if (mode === 'time') {
+      form.set('mode', 'time')
+      form.set('minutes', String(timedMinutes))
+    } else {
+      form.set('fromPct', String(fromPct))
+      form.set('toPct', String(toPct))
+    }
     if (carSlug === CUSTOM) {
       form.set('batteryKwh', customBattery)
       form.set('carName', customName)
@@ -318,6 +365,7 @@ export function BookingPanel({
         if (result.message?.includes('moment ago')) {
           const fresh = await getAvailability(venue, date, { chargerId: charger.id, minutes: plan.minutes })
           setStarts(fresh.ok ? fresh.starts : [])
+          setStartsKey(`${charger.id}|${date}|${plan.minutes}`)
           setStart('')
         }
         return
@@ -352,14 +400,13 @@ export function BookingPanel({
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-      <p className="mb-6 rounded-xl bg-plug-blue-50/70 px-4 py-3 text-ui-sm text-slate-700">
-        Tell us your car and how much charge you need — we work out how long it takes and show the times that are free.
-        A <strong>{formatPkr(settings.bookingFee)}</strong> advance holds it, deducted from your bill
-        {settings.pricePerKwh ? ` at ${formatPkr(settings.pricePerKwh)} per unit` : ''}.
+      <p className="mb-6 text-ui-sm text-slate-600">
+        Book a charger for today — pick your car and charge, and we show only the times that fit. A <strong className="text-slate-900">{formatPkr(settings.bookingFee)}</strong> advance
+        holds it and comes off your bill.
       </p>
 
       <div className="flex flex-col gap-6">
-        {/* ── 1. Car ─────────────────────────── */}
+        {/* ── Car ─────────────────────────── */}
         <Step number={1} title="Your car">
           <div className="relative">
             <Car size={18} className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-slate-400" aria-hidden="true" />
@@ -406,61 +453,73 @@ export function BookingPanel({
           ) : null}
         </Step>
 
-        {/* ── 2. Charge ──────────────────────── */}
-        <Step number={2} title="How much charge">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <PercentSlider
-              id="booking-from"
-              label="Battery now"
-              value={fromPct}
-              min={0}
-              max={95}
-              onChange={(value) => {
-                setFromPct(value)
-                if (toPct <= value) setToPct(Math.min(100, value + 5))
-              }}
-            />
-            <PercentSlider
-              id="booking-to"
-              label="Charge up to"
-              value={toPct}
-              min={5}
-              max={100}
-              onChange={(value) => {
-                setToPct(value)
-                if (fromPct >= value) setFromPct(Math.max(0, value - 5))
-              }}
-            />
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {[80, 90, 100].map((target) => (
-              <button
-                key={target}
-                type="button"
-                onClick={() => {
-                  setToPct(target)
-                  if (fromPct >= target) setFromPct(target - 5)
-                }}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-ui-xs font-semibold',
-                  toPct === target ? 'border-plug-blue-500 bg-plug-blue-50 text-plug-blue-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50',
-                )}
-              >
-                Up to {target}%
-              </button>
-            ))}
-          </div>
+        {/* ── Charge: a level by default, a set time if the driver prefers ── */}
+        <Step number={2} title={mode === 'time' ? 'How long you need' : 'How much charge'}>
+          {mode === 'time' ? (
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How long">
+              {TIMED_OPTIONS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={timedMinutes === value}
+                  onClick={() => setTimedMinutes(value)}
+                  className={cn(
+                    'h-10 rounded-full border-[1.5px] px-4 font-mono text-ui-sm font-semibold transition-colors',
+                    timedMinutes === value ? 'border-plug-blue-500 bg-plug-blue-50 text-plug-blue-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                  )}
+                >
+                  {formatSpan(value)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-6">
+              <PercentSlider
+                id="booking-from"
+                label="Battery now"
+                value={fromPct}
+                min={0}
+                max={toPct - 5}
+                onChange={setFromPct}
+              />
+              <div>
+                <p className="mb-1.5 text-ui-sm font-medium text-slate-600">Charge up to</p>
+                <div className="flex gap-2" role="radiogroup" aria-label="Charge up to">
+                  {[80, 90, 100].map((target) => (
+                    <button
+                      key={target}
+                      type="button"
+                      role="radio"
+                      aria-checked={toPct === target}
+                      onClick={() => {
+                        setToPct(target)
+                        if (fromPct >= target) setFromPct(target - 5)
+                      }}
+                      className={cn(
+                        'h-10 rounded-full border-[1.5px] px-4 font-mono text-ui-sm font-semibold transition-colors',
+                        toPct === target ? 'border-plug-blue-500 bg-plug-blue-50 text-plug-blue-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                      )}
+                    >
+                      {target}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setMode(mode === 'time' ? 'charge' : 'time')}
+            className="mt-3 text-ui-xs font-semibold text-plug-blue-700 hover:underline"
+          >
+            {mode === 'time' ? 'Book by charge level instead' : 'Book a set time instead'}
+          </button>
         </Step>
 
-        {/* ── 3. Charger ─────────────────────── */}
-        <Step number={3} title="Charger">
-          {!chargers ? (
-            <p className="flex items-center gap-2 text-ui-sm text-slate-500">
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Loading chargers…
-            </p>
-          ) : !carReady ? (
-            <p className="text-ui-sm text-slate-500">Choose your car first — the time depends on it.</p>
-          ) : (
+        {/* ── Charger: only asked when there is a choice to make ── */}
+        {chargers && chargers.length > 1 && carReady ? (
+          <Step number={3} title="Charger">
             <div className="grid gap-2" role="radiogroup" aria-label="Charger">
               {chargers.map((item) => {
                 const itemPlan = planFor(item)
@@ -481,9 +540,10 @@ export function BookingPanel({
                   >
                     <span className="min-w-0">
                       <span className="block text-ui-sm font-semibold text-slate-900">{item.label}</span>
-                      <span className="block text-ui-xs text-slate-500">
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-ui-xs text-slate-500">
                         {item.ports} port{item.ports === 1 ? '' : 's'}
-                        {!item.bookable ? (item.condition === 'maintenance' ? ' · under maintenance' : ' · not working') : ''}
+                        {item.live.status !== 'unknown' ? <LiveStatusPill status={item.live.status} size="sm" /> : null}
+                        {!item.bookable ? <span>· cannot be booked right now</span> : null}
                       </span>
                     </span>
                     {item.bookable ? (
@@ -500,33 +560,46 @@ export function BookingPanel({
                 )
               })}
             </div>
-          )}
+          </Step>
+        ) : null}
 
-          {plan?.ok ? (
-            <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-4">
-              {[
-                { icon: Zap, label: 'Charging', value: `~${formatSpan(Math.max(1, plan.chargeMinutes))}` },
-                { icon: Clock, label: 'Booking holds', value: formatSpan(plan.minutes) },
-                { icon: BatteryCharging, label: 'Adds', value: `~${plan.energyKwh} kWh` },
-                { icon: CalendarCheck, label: 'Approx. bill', value: cost ? formatPkr(cost) : '—' },
-              ].map((item) => (
-                <div key={item.label}>
-                  <dt className="flex items-center gap-1 text-ui-xs text-slate-500">
-                    <item.icon size={12} aria-hidden="true" />
-                    {item.label}
-                  </dt>
-                  <dd className="mt-0.5 font-mono text-ui-sm font-bold text-slate-900">{item.value}</dd>
-                </div>
-              ))}
-              <p className="col-span-full text-ui-xs text-slate-400">
-                Estimated for {plan.mode === 'dc' ? 'DC fast' : 'AC'} charging at up to {plan.powerKw} kW, plus {HANDOVER_MINUTES} minutes to plug in and move off.
-              </p>
-            </dl>
-          ) : null}
-        </Step>
+        {/* ── The estimate, in one line ── */}
+        {!chargers ? (
+          <p className="flex items-center gap-2 text-ui-sm text-slate-500">
+            <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Loading chargers…
+          </p>
+        ) : !carReady ? null : plan?.ok ? (
+          <div className="rounded-xl bg-slate-50 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-ui-sm text-slate-600">
+              {chargers.length === 1 && charger ? <span className="font-semibold text-slate-900">{charger.label}</span> : null}
+              <span className="flex items-center gap-1.5">
+                <Clock size={14} className="text-slate-400" aria-hidden="true" />
+                Takes <b className="font-mono text-slate-900">{formatSpan(plan.minutes)}</b>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Zap size={14} className="text-slate-400" aria-hidden="true" />
+                <b className="font-mono text-slate-900">~{plan.energyKwh} kWh</b>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CalendarCheck size={14} className="text-slate-400" aria-hidden="true" />
+                {mode === 'time' ? 'Up to' : 'About'} <b className="font-mono text-slate-900">{cost ? formatPkr(cost) : '—'}</b>
+              </span>
+            </div>
+            <p className="m-0 mt-1.5 text-ui-xs text-slate-400">
+              {mode === 'time'
+                ? `At most, at ${plan.powerKw} kW the whole time — you pay only for what the charger delivers.`
+                : `Includes ${HANDOVER_MINUTES} minutes to plug in and move off.`}
+            </p>
+          </div>
+        ) : chargers.length === 1 && chargers[0] ? (
+          <p className="rounded-xl bg-amber-50 px-4 py-3 text-ui-sm text-amber-800">
+            {chargers[0].bookable ? (planFor(chargers[0]) as { message?: string } | null)?.message : 'This charger cannot be booked right now.'}
+          </p>
+        ) : null}
 
-        {/* ── 4. Day and time ────────────────── */}
-        <Step number={4} title="Day and start time">
+        {/* ── Day and time ────────────────── */}
+        <Step number={dayStep} title={`Pick a time today, ${formatDateLabel(date)}`}>
+          {dates.length > 1 ? (
           <div className="scrollbar-hide -mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1">
             {dates.map((day) => (
               <button
@@ -543,20 +616,24 @@ export function BookingPanel({
               </button>
             ))}
           </div>
+          ) : null}
 
           {!minutes ? (
-            <p className="text-ui-sm text-slate-500">Choose your car, charge and charger to see free times.</p>
+            <p className="text-ui-sm text-slate-500">Choose your car to see free times.</p>
           ) : loadingStarts && !starts ? (
             <p className="flex items-center gap-2 text-ui-sm text-slate-500">
               <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Finding free times…
             </p>
           ) : starts && starts.length === 0 ? (
             <p className="rounded-xl bg-amber-50 px-4 py-3 text-ui-sm text-amber-800">
-              No free {formatSpan(minutes)} window on {formatDateLabel(date)}. Try another day, a lower target, or another charger.
+              No free {formatSpan(minutes)} window left today. Try {mode === 'time' ? 'a shorter time' : 'a lower target'}{chargers && chargers.length > 1 ? ' or another charger' : ''}, or ask the station below.
             </p>
           ) : starts ? (
             <>
-              <div className={cn('grid grid-cols-2 gap-2 sm:grid-cols-3', loadingStarts && 'opacity-60')}>
+              {/* While the times for a new day, charger or length load, the old
+                  ones stay visible but cannot be picked: a time from the old
+                  list would book a different slot from the one shown. */}
+              <div aria-busy={startsStale} className={cn('grid grid-cols-2 gap-2 sm:grid-cols-3', startsStale && 'pointer-events-none opacity-60')}>
                 {starts.map((option) => {
                   const on = option.start === start
                   return (
@@ -564,6 +641,7 @@ export function BookingPanel({
                       key={option.start}
                       type="button"
                       aria-pressed={on}
+                      disabled={startsStale}
                       onClick={() => {
                         setStart(option.start)
                         setError(null)
@@ -613,7 +691,7 @@ export function BookingPanel({
               </Link>
             </div>
           ) : (
-            <Step number={5} title={`Pay the ${formatPkr(settings.bookingFee)} advance and book`}>
+            <Step number={dayStep + 1} title={`Pay the ${formatPkr(settings.bookingFee)} advance and book`}>
               <p className="mb-3 text-ui-sm text-slate-500">Send it to the host, then tell us which account you paid.</p>
               <div className="mb-5 grid gap-3">
                 {accounts.map((item) => (
@@ -662,6 +740,17 @@ export function BookingPanel({
               <div className="mt-4">
                 <DocumentPicker id="booking-receipt" label="Payment receipt" required allowPdf file={receipt} onChange={setReceipt} hint="A screenshot of the confirmation, up to 4 MB" />
               </div>
+
+              {policy ? (
+                <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  <p className="m-0 text-ui-sm font-semibold text-slate-900">Before you book</p>
+                  <ul className="mb-0 mt-1.5 grid gap-1 pl-5 text-ui-xs leading-relaxed text-slate-600">
+                    {describePolicy(policy).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
               {error ? <p role="alert" className="mt-4 text-sm text-red-600">{error}</p> : null}
               <Button fullWidth size="lg" className="mt-5 h-12" isLoading={busy} onClick={submit} disabled={signedIn === null}>

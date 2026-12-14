@@ -2,6 +2,7 @@
 import 'server-only'
 
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 
 import { USER_COOKIE_NAME, readUserSession } from '@/lib/user-auth'
 
@@ -55,5 +56,19 @@ export async function hasAccountSession(): Promise<boolean> {
 export async function assertAdmin(): Promise<AdminActor> {
   const actor = await getAdminActor()
   if (!actor) throw new Error('Not authorised')
+  return actor
+}
+
+/**
+ * The first line of every admin page. The (protected) layout checks too, but a
+ * layout is not re-rendered on client-side navigation, so a crafted request
+ * that claims the layout is already on screen gets only the page segment —
+ * without the layout's check. Each page therefore checks for itself, with the
+ * layout's own outcome: a non-admin account goes to its dashboard, nobody
+ * signed in goes to sign-in.
+ */
+export async function requireAdminPage(): Promise<AdminActor> {
+  const actor = await getAdminActor()
+  if (!actor) redirect((await hasAccountSession()) ? '/dashboard' : '/login?redirect=%2Fadmin')
   return actor
 }

@@ -176,7 +176,7 @@ export async function reviewServiceApplication(
 ): Promise<ApplyResult> {
   const actor = await getAdminActor()
   if (!actor) {
-    return { ok: false, message: 'Your admin session has expired. Sign in again and retry.' }
+    return { ok: false, message: 'Your Super Admin session has expired. Sign in again and retry.' }
   }
   if (status !== 'approved' && status !== 'rejected') {
     return { ok: false, message: 'Unknown review outcome.' }

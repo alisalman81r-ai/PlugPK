@@ -1,10 +1,11 @@
 // src/app/(main)/services/[category]/page.tsx
-import { Car, ChevronLeft, Home, LifeBuoy, Package, Shield, Wrench, type IconType } from '@/components/ui/icons'
+import { Car, Home, LifeBuoy, Package, Shield, Wrench, type IconType } from '@/components/ui/icons'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { ListYourServiceBand } from '@/components/services/ListYourServiceBand'
+import { DealerDirectory } from '@/components/services/DealerDirectory'
 import { ServiceCard } from '@/components/services/ServiceCard'
 import { ServiceCardsIntro } from '@/components/services/ServiceCardsIntro'
 import { CountUp } from '@/components/v2/Reveal'
@@ -53,19 +54,7 @@ export default async function ServiceCategoryPage({ params }: PageProps) {
   return (
     <>
       <PageHero
-        eyebrow={
-          <Link
-            href="/services"
-            className="group/back inline-flex min-h-[44px] items-center gap-1.5 text-volt transition-colors hover:text-white"
-          >
-            <ChevronLeft
-              size={14}
-              className="transition-transform duration-150 group-hover/back:-translate-x-0.5"
-              aria-hidden="true"
-            />
-            All services
-          </Link>
-        }
+        back={{ href: '/services', label: 'All services' }}
         title={
           <>
             EV <Hl dark>{meta.label.toLowerCase()}</Hl>
@@ -117,6 +106,10 @@ export default async function ServiceCategoryPage({ params }: PageProps) {
                 Browse all services
               </Btn>
             </div>
+          ) : category === 'dealership' ? (
+            // Grouped by brand with city and brand filters: a single grid of
+            // every dealer in the country had no way to find one.
+            <DealerDirectory dealers={services} />
           ) : (
             <ServiceCardsIntro className="grid items-stretch gap-4 sm:grid-cols-2 sm:gap-[22px] xl:grid-cols-3">
               {services.map((service) => (

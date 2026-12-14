@@ -1,0 +1,256 @@
+{
+  "audi-q6-e-tron": {
+    "corrections": {
+      "variant": {
+        "value": "Signature / Performance",
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Audi Pakistan sells the Q6 SUV e-tron as Signature and Performance; there is no quattro on its price list (effective 7 Jul 2026)."
+      },
+      "priceMin": {
+        "value": 27650000,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Signature, Rs 27,650,000 (Audi Pakistan list effective 7 Jul 2026; also PakWheels 9 Jul 2026)."
+      },
+      "priceMax": {
+        "value": 36200000,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Performance, Rs 36,200,000 (same list)."
+      },
+      "priceDisplay": {
+        "value": "PKR 2.765–3.62 Cr",
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Display for the two Pakistani trims."
+      },
+      "power": {
+        "value": 248,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Signature 185 kW (about 248 hp); Performance 225 kW (about 302 hp). Was the quattro's 382 hp."
+      },
+      "motorPowerKw": {
+        "value": 185,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Signature 185 kW; Performance 225 kW."
+      },
+      "batteryCapacity": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "94.9 kWh was the quattro's; no Pakistani source gives the battery of the Signature or Performance."
+      },
+      "range": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "621 km WLTP was the quattro's; not published for the Pakistani trims."
+      },
+      "rangeStandard": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "No range is stored, so no standard."
+      },
+      "acceleration": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure; not published for the Pakistani trims."
+      },
+      "topSpeed": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure; not published for the Pakistani trims."
+      },
+      "torque": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure; not published for the Pakistani trims."
+      },
+      "dcCharging": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure; not published for the Pakistani trims."
+      },
+      "dcChargingMinutes": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure."
+      },
+      "dcChargingFromPct": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure."
+      },
+      "realWorldRange": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "An estimate for the quattro."
+      },
+      "consumption": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure."
+      },
+      "kerbWeightKg": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "The quattro's figure."
+      },
+      "acChargingHours": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Derived from the quattro's battery."
+      },
+      "driveType": {
+        "value": null,
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Was the quattro's AWD; the drive of each Pakistani trim is not stated by Audi Pakistan."
+      },
+      "availability": {
+        "value": "Sold new by Audi Pakistan (Premier Systems) as the Q6 SUV e-tron Signature (185 kW, PKR 27,650,000) and Q6 SUV e-tron Performance (225 kW, PKR 36,200,000), ex-factory, on the price list effective 7 July 2026. The Signature launched on 3 January 2026 at PKR 27,800,000. The Q6 e-tron quattro is not sold by Audi Pakistan.",
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Replaces the quattro wording."
+      },
+      "notes": {
+        "value": "Audi Q6 SUV e-tron as sold in Pakistan, in two trims: Signature, 185 kW (about 248 hp), PKR 27,650,000; Performance, 225 kW (about 302 hp), PKR 36,200,000 — both ex-factory on Audi Pakistan's price list effective 7 July 2026 (the Signature launched on 3 January 2026 at PKR 27,800,000). Built on Audi's 800-volt PPE platform. Audi Pakistan has not published the battery, range, charging speed or performance of these two trims, so they are not listed here; the figures previously shown were for the Q6 e-tron quattro (100 kWh, 285 kW), which Audi Pakistan does not sell. Sources: pkrevenue.com and PakWheels (Audi Pakistan price list, July 2026), ProPakistani (launch, January 2026).",
+        "source": "https://pkrevenue.com/audi-pakistan-announces-updated-prices-for-vehicles-after-budget-2026-27/",
+        "note": "Rewritten for the Signature and Performance; the quattro text described a car Audi Pakistan does not sell."
+      }
+    }
+  },
+  "bmw-i7": {
+    "corrections": {
+      "variant": {
+        "value": "50 xDrive · Exclusive / Premium / M Sport",
+        "source": "https://propakistani.pk/2026/11/21/new-bmw-i7-launched-in-pakistan/",
+        "note": "Facelifted i7 50 xDrive launched by Dewan Motors on 21 Nov 2026 in three packages."
+      },
+      "priceMin": {
+        "value": 65224250,
+        "source": "https://propakistani.pk/2026/11/21/new-bmw-i7-launched-in-pakistan/",
+        "note": "Exclusive, tentative Rs 65,224,250 (EUR 213,850 at Rs 305/EUR)."
+      },
+      "priceMax": {
+        "value": 70760000,
+        "source": "https://propakistani.pk/2026/11/21/new-bmw-i7-launched-in-pakistan/",
+        "note": "M Sport, tentative Rs 70,760,000 (EUR 232,000 at Rs 305/EUR)."
+      },
+      "priceDisplay": {
+        "value": "PKR 6.52–7.08 Cr (tentative)",
+        "source": "https://propakistani.pk/2026/11/21/new-bmw-i7-launched-in-pakistan/",
+        "note": "Prices are set in euros and move with the exchange rate."
+      },
+      "availability": {
+        "value": "On sale through Dewan Motors (BMW Pakistan): the facelifted i7 50 xDrive, launched on 21 November 2026 in Exclusive (PKR 65,224,250), Premium (PKR 67,710,000) and M Sport (PKR 70,760,000) packages. Prices are tentative, set in euros at Rs 305/EUR and final at the exchange rate on payment; booking 10%, delivery 4–5 months after production.",
+        "source": "https://propakistani.pk/2026/11/21/new-bmw-i7-launched-in-pakistan/",
+        "note": "Replaces the 1 July list price (PKR 69,500,000) with the launch packages."
+      }
+    }
+  },
+  "alektra-solar-mini-x4": {
+    "corrections": {
+      "priceMin": {
+        "value": 1295000,
+        "source": "https://www.pakwheels.com/new-cars/pricelist/alektra",
+        "note": "Metro Solar 4-Door 7.2 kWh, Rs 1,295,000 (PakWheels price list)."
+      },
+      "priceMax": {
+        "value": 1395000,
+        "source": "https://www.pakwheels.com/new-cars/pricelist/alektra",
+        "note": "Metro Solar 4-Door 12.96 kWh, Rs 1,395,000 (PakWheels, updated 20 Jan 2026)."
+      },
+      "priceDisplay": {
+        "value": "PKR 12.95–13.95 Lakh",
+        "source": "https://www.pakwheels.com/new-cars/pricelist/alektra",
+        "note": "Solar 4-Door 7.2 / 10.8 / 12.96 kWh: Rs 1,295,000 / 1,345,000 / 1,395,000."
+      }
+    }
+  },
+  "dongfeng-box": {
+    "corrections": {
+      "priceMax": {
+        "value": 6800000,
+        "source": "https://www.pakwheels.com/new-cars/pricelist/dongfeng",
+        "note": "Flagship 430 is Rs 6,800,000 (Lux 430 Rs 6,400,000); no source gives 6,875,000."
+      },
+      "priceDisplay": {
+        "value": "PKR 55–68 Lakh",
+        "source": "https://www.pakwheels.com/new-cars/pricelist/dongfeng",
+        "note": "Top trim Rs 6,800,000."
+      }
+    }
+  },
+  "zeekr-x": {
+    "corrections": {
+      "batteryCapacity": {
+        "value": 66,
+        "source": "https://capitalsmartmotors.pk/vehicles/zeekr-x/",
+        "note": "Capital Smart Motors (distributor): both trims use a 66 kWh battery."
+      }
+    }
+  },
+  "chery-tiggo-8-phev": {
+    "corrections": {
+      "batteryCapacity": {
+        "value": 18.3,
+        "source": "https://www.cherypakistan.com/chery-tiggo-8/",
+        "note": "Chery Pakistan's spec table gives 18.3 kWh."
+      },
+      "rangeStandard": {
+        "value": "NEDC",
+        "source": "https://www.cherypakistan.com/chery-tiggo-8/",
+        "note": "Chery Pakistan: \"1200+ km Combined Range (NEDC)\"."
+      },
+      "electricRangeStandard": {
+        "value": "NEDC",
+        "source": "https://www.cherypakistan.com/chery-tiggo-8/",
+        "note": "Chery Pakistan: \"90 km Pure EV (NEDC)\"."
+      }
+    }
+  },
+  "haval-h6-phev": {
+    "fills": {
+      "range": {
+        "value": 1043,
+        "source": "https://propakistani.pk/2026/07/16/gwm-launches-haval-h6-phev-fwd-in-pakistan/",
+        "note": "Hi4 AWD: 1,043 km NEDC combined (ProPakistani spec table, 16 Jul 2026)."
+      },
+      "rangeStandard": {
+        "value": "NEDC",
+        "source": "https://propakistani.pk/2026/07/16/gwm-launches-haval-h6-phev-fwd-in-pakistan/",
+        "note": "NEDC combined range."
+      }
+    }
+  },
+  "mercedes-c-class-electric": {
+    "fills": {
+      "dcCharging": {
+        "value": 320,
+        "source": "https://www.nst.com.my/amp/news-cars-bikes-trucks/2026/11/1570894/mercedes-benz-c-class-goes-electric-priced-rm360888",
+        "note": "The electric C 300 4MATIC charges at up to 320 kW DC (800-volt), 11 kW AC."
+      }
+    }
+  },
+  "kia-ev9-gt-line": {
+    "corrections": {
+      "power": {
+        "value": 379,
+        "source": "https://www.pakwheels.com/blog/?p=204478",
+        "note": "Kia Pakistan's launch spec gives 282.6 kW, which is about 379 hp; 398 did not match the stored 282 kW."
+      }
+    }
+  },
+  "rolls-royce-spectre": {
+    "corrections": {
+      "power": {
+        "value": 593,
+        "source": "https://profit.pakistantoday.com.pk/2026/06/04/rolls-royce-launches-spectre-series-ii-with-up-to-18percent-more-range-faster-charging",
+        "note": "442 kW is about 593 hp; 601 is the figure in PS."
+      }
+    }
+  },
+  "nissan-sakura": {
+    "corrections": {
+      "rangeStandard": {
+        "value": "WLTC",
+        "source": "https://global.nissannews.com/en/releases/nissan-unveils-all-new-all-electric-minivehicle-in-japan",
+        "note": "Nissan states the 180 km on Japan's WLTC cycle, not WLTP."
+      }
+    }
+  }
+}

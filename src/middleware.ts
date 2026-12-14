@@ -1,8 +1,10 @@
 // src/middleware.ts
 import { NextResponse, type NextRequest } from 'next/server'
 
+import { APP_CLIENT, CLIENT_HEADER } from '@/lib/request-client'
+
 /**
- * The outer admin gate.
+ * The outer admin gate, and the mark on the mobile app's API requests (below).
  *
  * Middleware runs on the Edge runtime, which has no node:crypto, so this
  * cannot verify the session signature — that happens in the admin layout on
@@ -16,6 +18,15 @@ import { NextResponse, type NextRequest } from 'next/server'
  * indistinguishable from one where the routes were never compiled.
  */
 export function middleware(request: NextRequest) {
+  // The mobile app's API: say so on the request, so the activity the
+  // website's actions record from it is labelled "app" (site-events.ts).
+  // Always overwritten here, so the value never comes from the caller.
+  if (request.nextUrl.pathname.startsWith('/api/app/')) {
+    const headers = new Headers(request.headers)
+    headers.set(CLIENT_HEADER, APP_CLIENT)
+    return NextResponse.next({ request: { headers } })
+  }
+
   if (process.env.ENABLE_ADMIN !== 'true') {
     return NextResponse.rewrite(new URL('/404', request.url), { status: 404 })
   }
@@ -43,5 +54,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: ['/admin/:path*', '/api/app/:path*'],
 }

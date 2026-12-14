@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 import { AdmIcon } from './admin-icons'
 
-export type AdminStatus = 'available' | 'limited' | 'offline' | 'unknown'
+export type AdminStatus = 'available' | 'limited' | 'offline' | 'unknown' | 'coming-soon'
 
 /**
  * Whether a charger works, as the design's `.pill`: green Available with a
@@ -15,6 +15,7 @@ const STATUS: Record<AdminStatus, { label: string; tone: string; icon?: 'bolt' |
   limited: { label: 'Limited', tone: 'pill--warn' },
   offline: { label: 'Offline', tone: 'pill--bad' },
   unknown: { label: 'Unknown', tone: 'pill--unk', icon: 'q' },
+  'coming-soon': { label: 'Coming soon', tone: 'pill--warn' },
 }
 
 export interface AdminStatusBadgeProps {

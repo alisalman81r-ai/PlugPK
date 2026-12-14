@@ -122,7 +122,16 @@ export function AnimatedIcon({
   standalone = false,
   className,
 }: AnimatedIconProps) {
-  const reduced = useReducedMotion()
+  const prefersReduced = useReducedMotion()
+  /*
+    The server cannot know the visitor's motion preference, so it always renders
+    the motion span. Switching to the bare span on the browser's first render
+    made the two disagree (a hydration warning for every reduced-motion
+    visitor). The preference is applied once mounted instead.
+  */
+  const [mounted, setMounted] = React.useState(false)
+  React.useEffect(() => setMounted(true), [])
+  const reduced = mounted && prefersReduced
 
   // Rendered rather than returned early so the markup does not change shape
   // between the two branches — a bare span keeps the layout identical.

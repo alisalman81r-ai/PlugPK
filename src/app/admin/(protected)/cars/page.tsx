@@ -6,6 +6,7 @@ import { auditCatalogue } from '@/lib/car-admin'
 import { listCars } from '@/lib/db/car-queries'
 
 import { CarsView } from './cars-view'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 /**
  * The car catalogue, for an operator.
@@ -20,7 +21,7 @@ import { CarsView } from './cars-view'
  * with what is missing rather than with a count of what is there.
  */
 
-export const metadata = { title: { absolute: 'Cars · plugpk admin' } }
+export const metadata = { title: { absolute: 'Cars · plugpk Super Admin' } }
 
 /** An admin page reading live rows must never be served from a cache. */
 export const dynamic = 'force-dynamic'
@@ -30,6 +31,7 @@ export default async function AdminCarsPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const query = toQuery(params.q)
   const lens = pick<Lens>(params.lens, LENS_KEYS, 'all')

@@ -1,0 +1,465 @@
+{
+  "checkedOn": "2026-11-26",
+  "about": "Station sweep: every entry in chargepk.com (186), zvolta.com (152), paknev.com (121) and SaraiCharge (136) compared with data/stations.json; 109 sites were more than 300 m from any mapped station. Rules: two independent sources (directories sharing an identical pin count as one); a pin one named source published for the site, checked on OpenStreetMap; carriageway side on motorways; power the operator or paknev.com gives, or Not stated when sources disagree; photographs only where a directory published a real one, checked by eye. Additions and corrections are in data/stations.json and prisma/migrations/20261126120000_faisalabad_station_sweep and 20261126140000_station_sweep_pakistan.",
+  "decisions": {
+    "Islamabad Club": "Not added: listed as members only; the map shows public chargers.",
+    "Attock Petroleum, New Blue Area": "Added without its photo, which shows the unit still wrapped before opening.",
+    "Power Solar EV Charging, Sahiwal": "Not added: chargepk.com pin is 3 km from paknev.com/zvolta.com, unresolved."
+  },
+  "added": [
+    "rs-shell-al-hamra-town-lahore",
+    "rs-smart-solar-johar-town-lahore",
+    "rs-hubco-green-total-parco-river-crossing-wazirabad",
+    "rs-kaira-motors-haval-baic-gujrat",
+    "rs-plug-point-sial-service-area-south-m-2",
+    "rs-a-charge-bhera-service-area-south-m-2",
+    "rs-attock-petroleum-rashakai-service-area-south-m-1",
+    "rs-malik-petroleum-talagang-chakwal-road",
+    "rs-shangrila-hotel-resort-murree",
+    "rs-tesla-mumtaz-city",
+    "rs-attock-petroleum-new-blue-area-islamabad",
+    "rs-shell-recharge-creek-vista-dha-phase-8-karachi"
+  ],
+  "rejected": [
+    {
+      "name": "PSO Petrol Pump – Damthal",
+      "city": "Narowal",
+      "reason": "Only one source: chargepk.com, zvolta.com and SaraiCharge give the identical pin (32.2641111, 74.8911667) and SaraiCharge says it was imported from a public charger index. paknev.com's 'Pak Filling Station, Dhamthal' (A-Charge) is about 14 km away with a different operator and phone, so it does not confirm this site."
+    },
+    {
+      "name": "Diamond Citizen (Hascol)",
+      "city": "Gujranwala",
+      "reason": "Already not imported. zvolta.com and paknev.com give the identical pin (32.1355373, 74.1929711), so they count as one source; no new independent source, and the listing is a 3 kW AC point with only a filling-station name for address."
+    },
+    {
+      "name": "Karim Filling Station (Hascol)",
+      "city": "Sialkot",
+      "reason": "Already not imported. zvolta.com and paknev.com give the identical pin (32.47824, 74.399934), so they count as one source; no new independent source."
+    },
+    {
+      "name": "Al Rakeeb Mansion",
+      "city": "Lahore",
+      "reason": "Only chargepk.com (zvolta.com copies the identical pin); 7 kW AC at a private house plot in Punjab Cooperative Housing Society, not shown to be public."
+    },
+    {
+      "name": "AL-Ghani Petroleum 1 (North Bound)",
+      "city": "Kharian",
+      "reason": "Only chargepk.com (zvolta.com copies the identical pin); no independent source."
+    },
+    {
+      "name": "AL-Ghani Petroleum 2 (South Bound)",
+      "city": "Kharian",
+      "reason": "Only chargepk.com (zvolta.com copies the identical pin); no independent source."
+    },
+    {
+      "name": "Electric Bike Charging Point",
+      "city": "Lahore",
+      "reason": "Only chargepk.com (zvolta.com copies the identical pin); a 2 kW point for electric bikes with no car connector listed."
+    },
+    {
+      "name": "Petropak CNG - Kharian (GT Road)",
+      "city": "Kharian",
+      "reason": "zvolta.com and SaraiCharge give the identical pin (one source; SaraiCharge says imported from a public index), the pin is the Kharian town centre (SaraiCharge: 0.0 km from the centre), and SaraiCharge reports it flagged faulty by a driver."
+    },
+    {
+      "name": "Aramco - Expo Centre Johar Town",
+      "city": "Lahore",
+      "reason": "Duplicate of rs-aramco-expo-centre-johar-town-lahore. paknev.com's pin (31.471959, 74.278229) is about 2 km from the site that Open Charge Map, chargepk.com and SaraiCharge agree on; this was already noted in that station's description."
+    },
+    {
+      "name": "Go Green Sukheki (Towards Lahore)",
+      "city": "Hafizabad",
+      "reason": "Already not imported; paknev.com still marks it Coming Soon (360 kW, 6 CCS2) and it is the only source. No new evidence."
+    },
+    {
+      "name": "Mehar Rice Mill",
+      "city": "Gujranwala",
+      "reason": "Only paknev.com lists it (two 7 kW AC points at a rice mill, Qila Didar Singh); no second source."
+    },
+    {
+      "name": "Pak Filling Station, Dhamthal",
+      "city": "Narowal",
+      "reason": "Only paknev.com lists it, and its pin (32.347, 75.009) is rounded to 3 decimals, so no site position."
+    },
+    {
+      "name": "7kW Home Charger Tech Society",
+      "city": "Lahore",
+      "reason": "Only chargepk.com; a private home charger ('call before visiting')."
+    },
+    {
+      "name": "Awan House EV Charger",
+      "city": "Jhelum",
+      "reason": "Only chargepk.com; a private home charger in Jhelum ('call before visiting')."
+    },
+    {
+      "name": "Tayyab Home EV Charger",
+      "city": "Lahore",
+      "reason": "Only chargepk.com; a private home charger."
+    },
+    {
+      "name": "BYD Charger Gujranwala",
+      "city": "Gujranwala",
+      "reason": "Only chargepk.com; a private home charger."
+    },
+    {
+      "name": "Sialkot AC Home Charger",
+      "city": "Sialkot",
+      "reason": "Only chargepk.com; a private home charger."
+    },
+    {
+      "name": "National Filling Station AC Charger",
+      "city": "Lahore",
+      "reason": "Only chargepk.com (operator 'Personal'); no second source."
+    },
+    {
+      "name": "Ibtisam’s Home Charger",
+      "city": "Lahore",
+      "reason": "Only chargepk.com; a private home charger (3.3 kW)."
+    },
+    {
+      "name": "DHA Phase 4 Home Charger (Free of Cost)",
+      "city": "Lahore",
+      "reason": "Only chargepk.com; a private home charger."
+    },
+    {
+      "name": "Habib House EV Charger (Free of Cost)",
+      "city": "Lahore",
+      "reason": "Only chargepk.com; a private home charger."
+    },
+    {
+      "name": "Home Charger Shabaz Block",
+      "city": "Lahore",
+      "reason": "Only chargepk.com; a private home charger."
+    },
+    {
+      "name": "GAC Home Charger",
+      "city": "Lahore",
+      "reason": "Only chargepk.com; a private home charger in Bahria Town."
+    },
+    {
+      "name": "Canal view 7KWH AC",
+      "city": "Gujranwala",
+      "reason": "Only zvolta.com, and it contradicts itself (named 7 kW AC but listed as DC); no second source."
+    },
+    {
+      "name": "Uzair Aslam Wapda Town",
+      "city": "Gujranwala",
+      "reason": "Only zvolta.com; a private individual's charger, no second source."
+    },
+    {
+      "name": "Vital Petrol Pump",
+      "city": "Lahore",
+      "reason": "Already not imported; still only zvolta.com, no new evidence."
+    },
+    {
+      "name": "Baykee HQ",
+      "city": "Lahore",
+      "reason": "Only SaraiCharge (its own 7 kW network point, no address); no second source."
+    },
+    {
+      "name": "Charging Point",
+      "city": "Lahore",
+      "reason": "Only SaraiCharge (its own 7 kW network point, no name or address); no second source."
+    },
+    {
+      "name": "Zubaida Hospital",
+      "city": "Phool Nagar",
+      "reason": "Only SaraiCharge, and its pin is the Phool Nagar town centre (0.0 km from the centre); no second source."
+    },
+    {
+      "name": "Fossil Petrol Pump",
+      "city": "Sheikhupura",
+      "reason": "Only SaraiCharge (added by a driver, not yet confirmed); no second source."
+    },
+    {
+      "name": "Pine View Hotel & Restaurant",
+      "city": "Balakot",
+      "reason": "Only SaraiCharge lists it; chargepk.com and zvolta.com repeat the same pin (spread 0), so it is one source. No paknev.com, Open Charge Map or own-site listing found (checked 26 November 2026). OSM shows no hotel at the pin (it falls 30 m off the Babusar Highway)."
+    },
+    {
+      "name": "Pearl-Continental Hotel Bhurban",
+      "city": "Murree",
+      "reason": "Only SaraiCharge lists it; chargepk.com and zvolta.com repeat the same pin (spread 0), so it is one source. No paknev.com, Open Charge Map or own-site listing found (checked 26 November 2026). chargepk.com also marks it “Hotel Guests Only”, 3 kW socket."
+    },
+    {
+      "name": "Islamabad Club EV Station",
+      "city": "Islamabad",
+      "reason": "Existence is supported (SaraiCharge/chargepk.com/zvolta.com with one shared pin; Attock Petroleum’s 2024 annual report, as reported by Business Recorder on 26 Sep 2024, says APL commissioned an EV charger at Islamabad Club) and the pin is in the club’s car park (OSM, 14 m). Not added because chargepk.com lists it as “Members Only / Club Access” and the map lists public chargers; power also disagrees (SaraiCharge 50 kW, chargepk.com 150 kW). Could be added if a source shows public access."
+    },
+    {
+      "name": "Khattak Lodge Murree",
+      "city": "Murree",
+      "reason": "Only SaraiCharge lists it; chargepk.com and zvolta.com repeat the same pin (spread 0), so it is one source. No paknev.com, Open Charge Map or own-site listing found (checked 26 November 2026)."
+    },
+    {
+      "name": "PSO N-95 Alladhand, Dheri / PSO EV Charger - (Sawat M-16)",
+      "city": "Malakand",
+      "reason": "Two listings of what looks like one PSO charger at “N-95 Alladhand, Dheri”, but their pins are 4.3 km apart (SaraiCharge, copied by chargepk.com/zvolta.com: 34.64903,72.09069; paknev.com: 34.644677,72.043906), both on Mingora Road with no fuel station mapped near either on OSM, and Alladand/Dheri itself is about 6 km south-west. Power also disagrees (90 kW vs 30 kW ×2). No position can be trusted."
+    },
+    {
+      "name": "Zesora Nathia Gali",
+      "city": "Nathia Gali",
+      "reason": "Only paknev.com lists it (22 kW CCS2, Rs 200/kWh, 24/7); zvolta.com repeats the identical pin, so it is one source. No other listing or own site found."
+    },
+    {
+      "name": "GWM Haven - Abbottabad-Mansehra (GWM Owners Only)",
+      "city": "Mansehra",
+      "reason": "Only paknev.com lists it, and it says the charger is for GWM owners only, so it is not a public charger."
+    },
+    {
+      "name": "Bhurban AC Charger",
+      "city": "Murree",
+      "reason": "Only SaraiCharge and chargepk.com, with the identical pin (one source); chargepk.com gives the operator as “Personal” (a private charger behind Kundan Bazar)."
+    },
+    {
+      "name": "Omoda 11kW Charger - Mangla",
+      "city": "Mangla",
+      "reason": "Only SaraiCharge and chargepk.com, with the identical pin (one source); chargepk.com gives the operator as “Personal” (a private car owner’s charger in Mangla Cantt)."
+    },
+    {
+      "name": "Amin Hotel EV Charger",
+      "city": "Peshawar",
+      "reason": "Only chargepk.com, copied by zvolta.com (identical pin): one source; the pin’s latitude 34.0155 has only 4 decimals, so it is not a site position."
+    },
+    {
+      "name": "Landmark III EV Charging Station",
+      "city": "Islamabad",
+      "reason": "Only chargepk.com, copied by zvolta.com (identical pin): one source. No paknev.com, SaraiCharge or Open Charge Map entry."
+    },
+    {
+      "name": "ZAR Suites",
+      "city": "Murree",
+      "reason": "Only SaraiCharge (added by a driver; connector not stated). No second source."
+    },
+    {
+      "name": "Adventures Resort Naran",
+      "city": "Naran",
+      "reason": "Only SaraiCharge (added by a driver; connector not stated). No second source."
+    },
+    {
+      "name": "CITA Home Charger",
+      "city": "Islamabad",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "SN Home Charger",
+      "city": "Rawalpindi (Bahria Town)",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "Root Charging Point",
+      "city": "Rawalpindi (Bahria Town)",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "AC Home Charger",
+      "city": "Islamabad (Bahria Town)",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "D12 Home Charger",
+      "city": "Islamabad",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "F-8/3 Islamabad Home Charger",
+      "city": "Islamabad",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "G16 Home Charger",
+      "city": "Islamabad",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "Mian Home EV Charger",
+      "city": "Sargodha",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "Usmani House EV Charger",
+      "city": "Sargodha",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "Eagle City Home Charger",
+      "city": "Sargodha",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "Kohistan Enclave Home Charger",
+      "city": "Wah Cantt",
+      "reason": "Only chargepk.com lists it, as a private home AC charger (operator “Personal” or none, “Call before visiting”); no other source shows it open to the public (checked 26 November 2026)."
+    },
+    {
+      "name": "Shell Indus Filling Station",
+      "city": "Dadu",
+      "reason": "One source: SaraiCharge's entry was 'Added by a driver' and chargepk.com/zvolta.com repeat it word for word (same address 'Indus, Main Indus Highway, Highway', same 30 kW CCS2) with a pin 21 m off, so they are copies, not independent. Shell Pakistan's own station locator lists no Shell site within 24 km of this pin. OpenStreetMap shows only an unnamed fuel node 113–127 m away on the N-55, so the pin is not confirmed."
+    },
+    {
+      "name": "Power Solar EV Charging",
+      "city": "Sahiwal",
+      "reason": "Was not imported ('Area not stated and no source identifies the site'). New: paknev.com now has a verified card (AC Type 2, Rs 120/kWh, 24/7) with an address (Street 1, Madali Road / Mohammad Pur Road near Sohni Dharti) and pin 30.662192, 73.109127. But zvolta.com gives the identical pin, so it is still ONE source, and OpenStreetMap shows only an unnamed residential street there, nothing that confirms the site. Note: Brix (Faisalabad) was added on the same paknev + identical-zvolta pattern."
+    },
+    {
+      "name": "Centre Point Hotel – M-4 Gojra",
+      "city": "Gojra",
+      "reason": "chargepk.com and zvolta.com share one pin (31.1627036, 72.6429717, on Jhang–Gojra Road, Chak 304 JB) = one source; paknev.com's own pin is 4.6 km away (already rejected). OpenStreetMap maps no hotel or any amenity within 400 m of the chargepk pin, so the site cannot be confirmed. Previously not imported (EVraah only); the new listings do not settle the position."
+    },
+    {
+      "name": "Hascol Pump (BMW Destination)",
+      "city": "Karachi",
+      "reason": "Only chargepk.com and zvolta.com list it, with identical pins (one source); no independent source. The pin does sit on OpenStreetMap's 'Hascol 1 Petrol Station', Shahrah-e-Faisal (4 m), so a second source (e.g. BMW/Dewan Motors, whose site could not be reached) would make it addable."
+    },
+    {
+      "name": "DOHS Phase 1 EV Charger",
+      "city": "Karachi",
+      "reason": "chargepk.com/zvolta.com only (one source); a house in Malir Cantt marked 'Only for Malir Cantt Residents' – not public."
+    },
+    {
+      "name": "Shakir Petroleum Service EV Charger",
+      "city": "Depalpur",
+      "reason": "Only chargepk.com and zvolta.com list it, with identical pins (one source); no independent source."
+    },
+    {
+      "name": "Urban Energy",
+      "city": "Karachi",
+      "reason": "Only chargepk.com and zvolta.com list it, with identical pins (one source); no independent source."
+    },
+    {
+      "name": "Moon Charging Station",
+      "city": "Pakpattan",
+      "reason": "Only chargepk.com and zvolta.com list it, with identical pins (one source); no independent source."
+    },
+    {
+      "name": "Sun Power Solar EV Charger",
+      "city": "Sahiwal",
+      "reason": "Only chargepk.com and zvolta.com list it, with identical pins (one source); no independent source. Not the same as Power Solar EV Charging (4 km apart, different phone)."
+    },
+    {
+      "name": "Rashid Petroleum Services",
+      "city": "Khawaja Arif",
+      "reason": "Only chargepk.com and zvolta.com list it, with identical pins (one source); no independent source."
+    },
+    {
+      "name": "Hotel Center Point - Gojra (M-4)",
+      "city": "Gojra",
+      "reason": "Already rejected: paknev.com's pin (31.148, 72.689) is rounded and lands in Gojra town on the Toba Tek Singh road, not at the M-4."
+    },
+    {
+      "name": "Master E-Charge",
+      "city": "Karachi",
+      "reason": "paknev.com only, and it is marked 'Coming Soon' ('It isn't open yet'); no second source."
+    },
+    {
+      "name": "Red Clay EV Charging",
+      "city": "Multan",
+      "reason": "Already on the map (Total Redclay Filling Station) with our own pin; paknev.com's pin is wrong. Not re-added."
+    },
+    {
+      "name": "Bahawalnagar Private Raza Home AC Charger",
+      "city": "Bahawalnagar",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "MK Home Charger",
+      "city": "Karor Lal Esan",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "Din Mahar EV Charger",
+      "city": "Daharki",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "Bahria Paradise EV Charging",
+      "city": "Karachi",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "Tehzeeb EV Charging Point / Tehzeeb food court",
+      "city": "Toba Tek Singh",
+      "reason": "Two listings (chargepk.com 'Personal', Tehzeeb Marquee; SaraiCharge driver-added, Jhang road) but their pins are 221 m apart and OpenStreetMap supports neither: the SaraiCharge pin is on the T.T Singh–Jhang Road carriageway, the chargepk pin on Salim Habib Education Complex; the marquee/food court is not mapped. Figures also disagree (7 kW Rs 100 vs 22 kW Rs 120)."
+    },
+    {
+      "name": "KDA Scheme Home Charger",
+      "city": "Karachi",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "Defense VIP Block AC Charger",
+      "city": "Vehari",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "Sahiwal Tractor House AC Charger",
+      "city": "Sahiwal",
+      "reason": "chargepk.com only (Green Agri Mall, 7 kW Type 2); one source."
+    },
+    {
+      "name": "Bufferzone 15-A5 Home Charger",
+      "city": "Karachi",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "Multan Cantt Home Charger",
+      "city": "Multan",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "Hassan Shareef Home Charger",
+      "city": "Karor Lal Esan",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "The imperial by Grand EV Charger",
+      "city": "Multan",
+      "reason": "chargepk.com only, owner 'Personal', 'Call Before Visiting'; one source."
+    },
+    {
+      "name": "SDH405 Home Charger",
+      "city": "Karachi",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public. (2.8 kW)"
+    },
+    {
+      "name": "Suraj EV Charging Station",
+      "city": "Abdul Hakim",
+      "reason": "SaraiCharge (driver-added, 120 kW CCS2 ×2, Rs 90, phone 03423071763; photo shows a CITA EV unit at a row of shops still under construction) and chargepk.com list it, but their pins are 348 m apart along the Pull Bagar–Abdul Hakeem Road and OpenStreetMap maps nothing at either. The SaraiCharge pin is 137 m from our 'Abdul Hakim Toll Plaza Charger (M-4)' (PSO, different phone), so it may be a separate charger, but its position is not confirmed."
+    },
+    {
+      "name": "Saadi Town Home Charger",
+      "city": "Karachi",
+      "reason": "Private home charger listed only on chargepk.com ('Personal' / 'Call Before Visiting'); one source and not shown open to the public."
+    },
+    {
+      "name": "BMW Destination Charging Station - Dewan Headoffice",
+      "city": "Karachi",
+      "reason": "zvolta.com only, no power stated; likely for BMW customers; one source."
+    },
+    {
+      "name": "BMW Destination Charging Station - Karachi Gymkhana",
+      "city": "Karachi",
+      "reason": "zvolta.com only; a members' club, no power stated; one source."
+    },
+    {
+      "name": "PSO Hubco Green - Muslimabad",
+      "city": "Karachi",
+      "reason": "zvolta.com only (60 kW) with a rounded pin (24.8785, 67.063); one source, no site position."
+    },
+    {
+      "name": "Allah Nawaz",
+      "city": "Khanpur",
+      "reason": "zvolta.com only (7 kW AC); one source."
+    },
+    {
+      "name": "360 Auto Studio",
+      "city": "Karachi",
+      "reason": "Only SaraiCharge lists it (its own network: 'Operator Sarai', 22 kW Type 2, PKR 100, 9am–9pm, live over OCPP). Single source, and OpenStreetMap does not map the studio (nearest: Burger House, Stadium Lane 3, 50 m). Could be added if an operator's own listing alone is accepted."
+    },
+    {
+      "name": "Changan Auto Rahim Yar Khan",
+      "city": "Rahim Yar Khan",
+      "reason": "Duplicate of rs-changan-auto-rahim-yar-khan (same dealership, Shahbaz Pur Road, 30 kW CCS2, Rs 200). Its pin instead supports a correction of our pin – see corrections."
+    }
+  ]
+}

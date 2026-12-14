@@ -8,26 +8,23 @@
  * cannot be approved yet). Plain synchronous code with no imports from the
  * server, so a Client Component can use it too.
  *
- * What an owner proves depends on what they are listing:
+ * Every owner, whatever they list, gives their CNIC number (and the listing
+ * carries a phone number, required at sign-up). No scans, licence or address:
+ * the review team confirms the owner from the CNIC and a call. Licences and
+ * document uploads were asked for before; the types stay so applications
+ * made then still read correctly.
  *
- *   a home charger  →  the owner's CNIC, front and back
- *   anything else   →  a business licence or registration certificate
- *
- * and every application carries one listing-fee payment that an operator
+ * Every application also carries one listing-fee payment that an operator
  * confirms arrived before the listing can go live.
  */
 
 export type IdType = 'cnic' | 'licence'
 export type DocumentKind = 'cnic-front' | 'cnic-back' | 'licence' | 'payment-receipt'
-/** 'demo' is the test-only payment (code 0000), on only with DEMO_PAYMENT_ENABLED=true. */
-export type PaymentMethod = 'bank' | 'jazzcash' | 'easypaisa' | 'demo'
+export type PaymentMethod = 'bank' | 'jazzcash' | 'easypaisa'
 export type PaymentStatus = 'submitted' | 'verified' | 'rejected'
 
 export const DOCUMENT_KINDS: DocumentKind[] = ['cnic-front', 'cnic-back', 'licence', 'payment-receipt']
-export const PAYMENT_METHODS: PaymentMethod[] = ['bank', 'jazzcash', 'easypaisa', 'demo']
-
-/** The code a tester types to pass the demo payment. */
-export const DEMO_PAYMENT_CODE = '0000'
+export const PAYMENT_METHODS: PaymentMethod[] = ['bank', 'jazzcash', 'easypaisa']
 
 export const DOCUMENT_LABEL: Record<DocumentKind, string> = {
   'cnic-front': 'CNIC — front',
@@ -40,7 +37,6 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   bank: 'Bank transfer',
   jazzcash: 'JazzCash',
   easypaisa: 'Easypaisa',
-  demo: 'Test payment',
 }
 
 /** What a business can show as proof that it exists. */
@@ -57,14 +53,15 @@ export function licenceKindLabel(value: string | null | undefined): string {
   return LICENCE_KINDS.find((kind) => kind.value === value)?.label ?? 'Licence / registration'
 }
 
-/** A home charger is listed by a person; everything else by a business. */
-export function idTypeFor(businessType: string): IdType {
-  return businessType === 'home' ? 'cnic' : 'licence'
+/** Every listing is verified by the owner's CNIC, whatever its type. */
+export function idTypeFor(_businessType: string): IdType {
+  return 'cnic'
 }
 
+/** No scans are asked for any more: the CNIC number is the proof. */
 export const REQUIRED_DOCUMENTS: Record<IdType, DocumentKind[]> = {
-  cnic: ['cnic-front', 'cnic-back'],
-  licence: ['licence'],
+  cnic: [],
+  licence: [],
 }
 
 /** PDFs only where a certificate is likely to arrive as one. */
@@ -160,16 +157,19 @@ export interface ApplicationProgress {
   needsOwner: boolean
 }
 
-export function applicationProgress(app: ApplicationSnapshot, businessType: string): ApplicationProgress {
-  const idType = idTypeFor(businessType)
-  const identityComplete =
-    app.idType === idType &&
-    Boolean(app.idNumber) &&
-    Boolean(app.idAddress) &&
-    REQUIRED_DOCUMENTS[idType].every((kind) => app.documents.includes(kind))
+/**
+ * `feeRequired` is false while no payment account is configured
+ * (isListingFeeRequired on the server): the payment step is then not asked
+ * for, and counts as done so it holds nothing up.
+ */
+export function applicationProgress(app: ApplicationSnapshot, businessType: string, feeRequired = true): ApplicationProgress {
+  // The owner's CNIC number is the whole identity step now (no scans, no address).
+  const identityComplete = app.idType === idTypeFor(businessType) && Boolean(app.idNumber)
 
   const latest = app.payments[0]
-  const payment: StepState = !latest
+  const payment: StepState = !feeRequired
+    ? 'done'
+    : !latest
     ? 'missing'
     : latest.status === 'verified'
       ? 'done'
@@ -180,7 +180,7 @@ export function applicationProgress(app: ApplicationSnapshot, businessType: stri
   return {
     identity: identityComplete ? 'done' : 'missing',
     payment,
-    paymentNote: latest?.status === 'rejected' ? latest.reviewNote : null,
+    paymentNote: feeRequired && latest?.status === 'rejected' ? latest.reviewNote : null,
     needsOwner: !identityComplete || payment === 'missing' || payment === 'refused',
   }
 }
@@ -189,13 +189,9 @@ export function applicationProgress(app: ApplicationSnapshot, businessType: stri
  * Why an application cannot be approved yet, or null when it can. The status
  * button, the admin edit form and the review screen all ask this one function.
  */
-export function applicationProblem(app: ApplicationSnapshot, businessType: string): string | null {
-  const progress = applicationProgress(app, businessType)
-  if (progress.identity !== 'done') {
-    return idTypeFor(businessType) === 'cnic'
-      ? 'The owner has not supplied their CNIC number, the address on it, and both sides of the card yet.'
-      : 'The owner has not supplied a licence or registration number, its registered address and the certificate yet.'
-  }
+export function applicationProblem(app: ApplicationSnapshot, businessType: string, feeRequired = true): string | null {
+  const progress = applicationProgress(app, businessType, feeRequired)
+  if (progress.identity !== 'done') return 'The owner has not supplied their CNIC number yet.'
   if (progress.payment === 'missing') return 'No listing-fee payment has been submitted yet.'
   if (progress.payment === 'refused') return 'The last payment was not accepted. Waiting for the owner to pay again.'
   if (progress.payment === 'waiting') return 'Confirm the listing-fee payment arrived before approving.'

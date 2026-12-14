@@ -9,6 +9,7 @@
  * prettily — rather than vanishing from the log.
  */
 const ACTION_LABELS: Record<string, string> = {
+  'policy.booking': 'Changed booking policy',
   'station.create': 'Created station',
   'station.update': 'Edited station',
   'station.delete': 'Deleted station',
@@ -22,12 +23,14 @@ const ACTION_LABELS: Record<string, string> = {
   'post.review': 'Marked post reviewed',
   'post.delete': 'Deleted post',
   'comment.delete': 'Deleted comment',
+  'report.dismiss': 'Dismissed a community report',
   'review.delete': 'Deleted review',
   'car.create': 'Added car',
   'car.update': 'Edited car',
   'car.delete': 'Deleted car',
   'car.photo-set': 'Changed car photo',
   'car.photo-remove': 'Removed car photo',
+  'member.create': 'Created account',
   'member.delete': 'Deleted member',
   'member.anonymise': 'Anonymised member',
   'member.password-reset': 'Reset password',
@@ -67,6 +70,8 @@ export function targetHref(targetType: string, targetId: string | null): string 
       return '/admin/meetings'
     case 'app-release':
       return '/admin/app/releases'
+    case 'platform':
+      return '/admin/bookings'
     default:
       // Posts, comments and reviews are moderated from their lists and have
       // no page of their own.
@@ -91,6 +96,7 @@ export const AUDIT_TARGETS = [
   'meeting',
   'member',
   'app-release',
+  'platform',
 ] as const
 
 /** Absolute time in Pakistan, so the log reads the same from any server. */

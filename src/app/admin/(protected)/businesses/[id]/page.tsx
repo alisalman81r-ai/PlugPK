@@ -10,10 +10,12 @@ import { getAdminBusiness } from '@/lib/db/admin-queries'
 import { saveBusiness } from '@/lib/db/business-actions'
 import { getApplication } from '@/lib/db/listing-application-queries'
 import { formatRelativeTime } from '@/lib/utils'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EditBusinessPage({ params }: { params: { id: string } }) {
+  await requireAdminPage()
   const business = await getAdminBusiness(params.id)
   if (!business) notFound()
   const application = await getApplication(business.id)
@@ -54,7 +56,7 @@ export default async function EditBusinessPage({ params }: { params: { id: strin
           </FormCard>
         </div>
 
-        <BusinessForm business={business} action={update} />
+        <BusinessForm business={business} verifiedBy={business.verifiedBy} action={update} />
 
         <div className={FORM_COL}>
           <ActivityPanel targetType="business" targetId={business.id} />

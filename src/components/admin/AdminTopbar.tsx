@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { ThemedSelect } from '@/components/ui/ThemedSelect'
-import { cn } from '@/lib/utils'
+import { cn, shortName } from '@/lib/utils'
 
 import { AdmIcon } from './admin-icons'
 
@@ -64,7 +64,7 @@ function useCrumbs() {
         ? [root, { label: 'App updates', href: '/admin/app/releases' }]
         : [root, { label: 'App activity', href: '/admin/app' }]
     }
-    const root = { label: 'Admin', href: '/admin' }
+    const root = { label: 'Super Admin', href: '/admin' }
     if (parts.length === 0) return [root, { label: 'Dashboard', href: '/admin' }]
     return [
       root,
@@ -159,7 +159,7 @@ export function AdminTopbar({
   }
 
   const toggle = (next: Exclude<Panel, null>) => setPanel((value) => (value === next ? null : next))
-  const name = user?.name ?? 'Admin'
+  const name = user?.name ?? 'Super Admin'
   const initial = name.slice(0, 1).toUpperCase()
   const sectionLabel = DESTINATIONS.find((d) => d.href === section)?.label ?? 'Members'
 
@@ -294,7 +294,7 @@ export function AdminTopbar({
           <span className="av" aria-hidden="true">
             {initial}
           </span>
-          <span>{name.split(' ')[0]}</span>
+          <span>{shortName(name)}</span>
           <AdmIcon name="down" />
         </button>
         <div className="menu__list" role="menu">

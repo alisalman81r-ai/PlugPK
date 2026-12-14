@@ -4,10 +4,12 @@ import { ConnectorForm } from '@/components/admin/ConnectorForm'
 import { AddLink, EmptyCard } from '@/components/admin/network-kit'
 import { saveConnector } from '@/lib/db/actions'
 import { getStationOptions } from '@/lib/db/queries'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 export const dynamic = 'force-dynamic'
 
 export default async function NewConnectorPage() {
+  await requireAdminPage()
   const stations = await getStationOptions()
 
   async function create(stationId: string, form: FormData) {

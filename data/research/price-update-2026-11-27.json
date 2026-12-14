@@ -1,0 +1,107 @@
+{
+  "gwm-tank-500-phev": {
+    "corrections": {
+      "priceMin": {
+        "value": 18700000,
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Sazgar cut the Tank 500 PHEV from Rs 22,500,000 to Rs 18,700,000 ex-factory, passing on the proposed NEV sales-tax cut; also applies to existing undelivered bookings (ProPakistani and PakWheels blog, 27 Nov 2026; PakWheels price list updated 27-11-2026)."
+      },
+      "priceMax": {
+        "value": 18700000,
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Single variant; 22,500,000 -> 18,700,000 (27 Nov 2026)."
+      },
+      "priceDisplay": {
+        "value": "PKR 1.87 Cr",
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Was PKR 2.25 Cr."
+      },
+      "availability": {
+        "value": "Locally assembled (CKD) by Sazgar; bookings opened 26 Jan 2026 at PKR 22.5 million ex-factory, with delivery quoted at 3-4 months. Price cut to PKR 18.7 million on 27 Nov 2026 (also for existing bookings awaiting delivery), ahead of the proposed lower sales tax on plug-in hybrids, which still needs IMF approval.",
+        "source": "https://www.pakwheels.com/blog/haval-and-tank-500-phev-prices-cut-by-up-to-rs-38-lakh/",
+        "note": "Availability text quoted only the old 22.5M price."
+      }
+    }
+  },
+  "byd-sealion-6": {
+    "corrections": {
+      "availability": {
+        "value": "Not yet on sale (as of 27 November 2026). Shown at the Pakistan Auto Show (Lahore, 18–20 Sep 2026) as BYD Pakistan's first locally assembled (CKD) model; on 3 Nov 2026 BYD said local production is targeted for December 2026. BYD Pakistan has not announced the price, trims, final specifications or bookings, and byd-mega.com has no Sealion 6 page.",
+        "source": "https://propakistani.pk/2026/11/03/byd-reveals-local-production-date-for-pakistan/",
+        "note": "Production target narrowed from Q4 2026 to December 2026 (ProPakistani, 3 Nov 2026); still no price. Price left as indicative."
+      }
+    }
+  },
+  "haval-h6-phev": {
+    "corrections": {
+      "priceMin": {
+        "value": 10449000,
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "FWD cut by Rs 400,000: 10,849,000 → 10,449,000 ex-factory (Sazgar / GWM Pakistan, ProPakistani and PakWheels 27 Nov 2026; PakNEV price history 27 Nov 2026)."
+      },
+      "priceMax": {
+        "value": 11295000,
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Hi4 AWD cut by Rs 1,600,000: 12,895,000 → 11,295,000 ex-factory (same notice, 27 Nov 2026)."
+      },
+      "priceDisplay": {
+        "value": "PKR 1.04–1.13 Cr",
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Was \"PKR 1.08–1.29 Cr\"; FWD 10,449,000 / Hi4 AWD 11,295,000."
+      },
+      "availability": {
+        "value": "On sale in Pakistan from Sazgar (GWM Pakistan) in two variants: Hi4 AWD (bookings from 28 Jul 2025, PKR 11,295,000) and FWD (shown at dealers 16 Jul 2026, PKR 10,449,000), both ex-factory after Sazgar's price cut of 27 Nov 2026, which also applies to existing bookings.",
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Availability text quoted the old prices (12,895,000 and 10,849,000); updated to the 27 Nov 2026 prices."
+      },
+      "notes": {
+        "value": "Haval H6 plug-in hybrid from Sazgar Engineering (GWM Pakistan), 1.5-litre turbo petrol engine (1,499 cc) plus electric drive, 19.09 kWh LFP battery (PakNEV), in two variants. FWD: single motor with a DHT-1 transmission, front-wheel drive, 322 hp / 540 Nm (ProPakistani 16 Jul 2026 and PakNEV; ProPakistani 7 Sep 2026 and PakWheels say 321 hp), 106 km NEDC electric and 1,106 km NEDC combined range, 0-100 km/h 7.5 s (PakNEV), PKR 10,449,000 ex-factory from 27 Nov 2026 (announced at PKR 10,849,000 on 7 Sep 2026, booking Rs 2,000,000). Hi4 AWD: dual motor with a DHT-3 transmission, 360 hp / 760 Nm, 0-100 km/h 4.8 s (PakNEV), 100 km NEDC electric and 1,043 km NEDC combined, PKR 11,295,000 ex-factory from 27 Nov 2026 (launched Aug 2025 at PKR 12,895,000, booking Rs 2,400,000 at launch). Both: 34 kW DC (30-80% in under 28 min per ProPakistani; 10-80% in 28 min per PakWheels), 6.6 kW AC (about 3 h), 55 L tank, 200 km/h (PakWheels), 4,703 x 1,886 x 1,730 mm, wheelbase 2,738 mm, 175 mm clearance, 600 L boot, 1,980 kg (PakWheels lists the same kerb weight for both, unverified for the FWD). Same equipment on both apart from the drivetrain (ProPakistani): 14.6-inch screen, adaptive cruise, wireless Android Auto/Apple CarPlay, 19-inch alloys, heated/ventilated memory seats, automatic parking, 540-degree camera, powered tailgate, panoramic sunroof. Sazgar cut both prices on 27 Nov 2026, citing the NEV benefits announced with the Auto Policy 2026-31; the new prices also apply to existing bookings awaiting delivery (ProPakistani, PakWheels, 27 Nov 2026). ProPakistani's 2025 launch report gave the battery as '67 kWh', which no other source supports. Sources: https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/ (2026-11-27), https://www.pakwheels.com/blog/haval-and-tank-500-phev-prices-cut-by-up-to-rs-38-lakh/ (2026-11-27), https://propakistani.pk/2026/07/16/gwm-launches-haval-h6-phev-fwd-in-pakistan/ (2026-07-16), https://propakistani.pk/2026/09/07/haval-h6-phev-price-in-pakistan-announced/ (2026-09-07), https://www.pakwheels.com/new-cars/haval/h6/phev-fwd/ (checked 2026-11-26), https://www.pakwheels.com/blog/plug-in-hybrid-in-pakistan-2026-guide/ (2026-10-27), https://paknev.com/cars/haval-h6-phev (updated 2026-11-24), https://propakistani.pk/2025/08/19/haval-h6-phev-launched-in-pakistan-with-1000-km-range-and-360-hp/ (2025-08-19).",
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Price sentences updated to the 27 Nov 2026 cut; old prices kept as history; sources added."
+      }
+    }
+  },
+  "haval-h6-gt-phev": {
+    "corrections": {
+      "priceMin": {
+        "value": 11995000,
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Cut by Rs 954,000: 12,949,000 → 11,995,000 ex-factory (Sazgar / GWM Pakistan, ProPakistani and PakWheels 27 Nov 2026; PakWheels price list and PakNEV price history 27 Nov 2026)."
+      },
+      "priceMax": {
+        "value": 11995000,
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Single version; same as priceMin."
+      },
+      "priceDisplay": {
+        "value": "PKR 1.2 Cr",
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Was \"PKR 1.29 Cr\"; 11,995,000."
+      },
+      "availability": {
+        "value": "On sale in Pakistan from Sazgar (GWM Pakistan): price announced at PAPS in Sept 2026 (PKR 12,949,000) and cut to PKR 11,995,000 ex-factory on 27 Nov 2026; the new price also applies to existing bookings awaiting delivery.",
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Was \"booking and delivery details pending\"; Sazgar now lists it among the four PHEVs it sells, with bookings awaiting delivery (27 Nov 2026)."
+      },
+      "notes": {
+        "value": "Coupe-styled H6 GT with the Hi4 plug-in hybrid system (1.5 T 110 kW / 240 Nm engine plus front and rear motors, 4-speed DHT, AWD). Headline figures from the GWM NZ brochure: combined 321 kW (430 hp) / 642 Nm, 0-100 in 4.58 s, 35.43 kWh ternary battery, 6.6 kW AC, 48 kW DC, 3.3 kW V2L, 183 km EV range, 4727 x 1940 x 1729 mm, wheelbase 2738 mm, kerb 2,045 kg, boot 392-1,390 L, 55 L tank; ProPakistani quotes the same 430 hp / 642 Nm / 4.58 s / 35.43 kWh / 183 km for the Pakistani car. The brochure does not name the cycle for 183 km; PakNEV and CarExpert call it NEDC. CarExpert (Australia) quotes 762 Nm and 4.9 s instead; the brochure figures are used. Total range \"over 1,000 km\" (brochure). Not published: top speed (PakNEV lists 200 km/h), DC charge time, ground clearance. Different model from the standard H6 PHEV (19.09 kWh). Price: announced at PKR 12,949,000 at PAPS (Sept 2026), cut by Rs 954,000 to PKR 11,995,000 ex-factory on 27 Nov 2026; Sazgar says the new price also applies to existing bookings awaiting delivery. Price sources: https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/ (2026-11-27), https://www.pakwheels.com/blog/haval-and-tank-500-phev-prices-cut-by-up-to-rs-38-lakh/ (2026-11-27), https://propakistani.pk/2026/09/18/haval-h6-gt-price-in-pakistan-announced/ (2026-09).",
+        "source": "https://propakistani.pk/2026/11/27/tank-500-haval-h6-phev-prices-slashed/",
+        "note": "Price sentence updated to the 27 Nov 2026 cut."
+      }
+    }
+  },
+  "haval-jolion-hev": {
+    "corrections": {
+      "priceMin": {
+        "value": 9116216,
+        "source": "https://www.pakwheels.com/new-cars/pricelist/haval",
+        "note": "Stored 9,116,214 did not match its own note; PakWheels price list (updated 26 Oct 2026) and PakNEV (updated 24 Nov 2026) both give PKR 9,116,216 ex-factory."
+      },
+      "priceMax": {
+        "value": 9116216,
+        "source": "https://www.pakwheels.com/new-cars/pricelist/haval",
+        "note": "Single version; 9,116,214 → 9,116,216."
+      }
+    }
+  }
+}

@@ -1,1 +1,28 @@
-[]
+[
+  {
+    "id": "721a1374-c5b1-40ba-bacd-584668eca1a9",
+    "name": "Ahmad Nadeem",
+    "company": "MALL OF FAISALABAD CHARGER",
+    "email": "ahmadnadwwm1@gmail.com",
+    "phone": "03218536465",
+    "preferredDate": "2026-09-25",
+    "preferredTime": "20:00",
+    "note": "I WANT TO DISCUSS ABOUT THE PRICING PLANS",
+    "status": "handled",
+    "userId": null,
+    "createdAt": "2026-09-22T11:58:07.955Z"
+  },
+  {
+    "id": "a7cec5c4-81f4-4e48-b398-62c89b49d636",
+    "name": "AHMAD NADEEM",
+    "company": "MALL OF FAISALABAD CHARGER",
+    "email": "ahmadnadwwm1@gmail.com",
+    "phone": "03218536465",
+    "preferredDate": "2026-09-25",
+    "preferredTime": "21:00",
+    "note": "I WANT TO DISCUSS ABOUT THE PRICING DETAILS",
+    "status": "handled",
+    "userId": null,
+    "createdAt": "2026-09-22T12:08:05.168Z"
+  }
+]

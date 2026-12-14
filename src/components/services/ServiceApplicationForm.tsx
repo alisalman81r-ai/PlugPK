@@ -17,7 +17,7 @@ import { HoursFields } from '@/components/services/HoursFields'
 import { CATEGORY_ICON } from '@/components/services/ServiceCategoryTabs'
 import { Button } from '@/components/ui'
 import { btnClass } from '@/components/v2/ui'
-import { PAKISTAN_CITIES, SERVICE_CATEGORY_KEYS, SERVICE_CATEGORY_META } from '@/lib/constants'
+import { cityOptions, SERVICE_CATEGORY_KEYS, SERVICE_CATEGORY_META } from '@/lib/constants'
 import { applyToListService } from '@/lib/db/service-application-actions'
 import type { ServiceCategory } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -114,6 +114,7 @@ export function ServiceApplicationForm({ applicant }: { applicant: Applicant }) 
   const [category, setCategory] = React.useState<ServiceCategory | ''>('')
   const [position, setPosition] = React.useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null })
   const [street, setStreet] = React.useState('')
+  const cityRef = React.useRef<HTMLInputElement>(null)
   const [summary, setSummary] = React.useState<Summary | null>(null)
   const [pending, startTransition] = React.useTransition()
   const [done, setDone] = React.useState<string | null>(null)
@@ -259,8 +260,8 @@ export function ServiceApplicationForm({ applicant }: { applicant: Applicant }) 
 
         <p className="mx-auto mt-8 max-w-lg rounded-2xl bg-chalk px-4 py-3 text-center text-ui-sm text-muted">
           Nothing appears on the services page until it has been checked. Follow it in your service portal, or ask:{' '}
-          <a href="mailto:hello@plug.pk" className="font-semibold text-ink underline decoration-volt decoration-2 underline-offset-4 hover:decoration-ink">
-            hello@plug.pk
+          <a href="mailto:support@qubitdynamics.ai" className="font-semibold text-ink underline decoration-volt decoration-2 underline-offset-4 hover:decoration-ink">
+            support@qubitdynamics.ai
           </a>
         </p>
 
@@ -508,9 +509,9 @@ export function ServiceApplicationForm({ applicant }: { applicant: Applicant }) 
           <div className="mb-5 grid gap-5 sm:grid-cols-2">
             <div>
               <label htmlFor="svc-city" className="mb-2 block font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted">City *</label>
-              <input id="svc-city" name="city" maxLength={80} list="service-apply-cities" autoComplete="address-level2" onChange={clearIf('city')} placeholder="Start typing your city" className={cn(FIELD, border('city'))} />
+              <input ref={cityRef} id="svc-city" name="city" maxLength={80} list="service-apply-cities" autoComplete="address-level2" onChange={clearIf('city')} placeholder="Start typing your city" className={cn(FIELD, border('city'))} />
               <datalist id="service-apply-cities">
-                {PAKISTAN_CITIES.map((city) => (
+                {cityOptions(null, { nationwide: true }).map((city) => (
                   <option key={city} value={city} />
                 ))}
               </datalist>
@@ -541,6 +542,11 @@ export function ServiceApplicationForm({ applicant }: { applicant: Applicant }) 
               }}
               currentAddress={street}
               onAddressFound={({ address }) => setStreet(address)}
+              onCityFound={(found) => {
+                if (!cityRef.current) return
+                cityRef.current.value = found
+                clearIf('city')()
+              }}
             />
           </div>
 
@@ -643,7 +649,7 @@ export function ServiceApplicationForm({ applicant }: { applicant: Applicant }) 
             />
             <span>
               The details above are correct and I can speak for this business. I understand the listing is checked by
-              the plugpk team before it is published, and that listing costs PKR 4,999 a month once approved.
+              the plugpk team before it is published. Listing is free.
             </span>
           </label>
 

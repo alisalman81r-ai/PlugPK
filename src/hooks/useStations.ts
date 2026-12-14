@@ -3,8 +3,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import type { Coordinates, Station, StationFilters } from '@/lib/types'
+import { showsVerifiedBadge } from '@/lib/station-verification'
+import type { ChargingSpeed, ConnectorType, Coordinates, Station, StationFilters } from '@/lib/types'
 import { calculateDistance, getMaxPower } from '@/lib/utils'
+
+import { PRICE_OPTIONS } from '@/components/map/filter-options'
 
 const defaultFilters: StationFilters = {
   connectorTypes: [],
@@ -15,6 +18,11 @@ const defaultFilters: StationFilters = {
   amenities: [],
   network: null,
   maxDistanceKm: null,
+  city: null,
+  availableNow: false,
+  bookableOnly: false,
+  verifiedOnly: false,
+  maxPricePerKwh: null,
 }
 
 export type StationWithDistance = Station & { distanceKm?: number }
@@ -39,6 +47,20 @@ export interface UseStationsReturn {
    */
   locate: (onSettled?: () => void) => void
   stationsWithDistance: StationWithDistance[]
+  /**
+   * Every city with a station that passes the other filters and the search,
+   * most stations first. The city filter itself is left out of the count, so
+   * the number next to Karachi means "how many if you switched to Karachi".
+   */
+  cityCounts: { city: string; count: number }[]
+  /** Stations per plug under the other filters (the plug filter left out). */
+  plugCounts: Partial<Record<ConnectorType, number>>
+  /** Stations per speed under the other filters (the speed filter left out); `any` is their total. */
+  speedCounts: Partial<Record<ChargingSpeed | 'any', number>>
+  /** How many would show with Available now / Bookable online switched on, the rest as they are. */
+  nowCounts: { available: number; bookable: number; verified: number }
+  /** Stations per price ceiling under the other filters; the key is the ceiling, `any` is every station. */
+  priceCounts: Record<string, number>
 }
 
 /** Speed buckets mirror the thresholds documented on StationFilters. */
@@ -53,6 +75,47 @@ function matchesSpeed(maxPowerKw: number, speed: NonNullable<StationFilters['cha
     case 'ultra':
       return maxPowerKw >= 150
   }
+}
+
+const SPEEDS: readonly ChargingSpeed[] = ['slow', 'fast', 'rapid', 'ultra']
+
+/** A charger here is reported available now (a current report, not a stored default). */
+function isAvailableNow(station: Station): boolean {
+  return station.connectors.some((connector) => connector.live?.status === 'available')
+}
+
+/**
+ * Whether a station passes the filters and the search. `skip` leaves one
+ * filter out, for the counts that describe what changing it would show.
+ */
+function matches(station: Station, filters: StationFilters, query: string, skip?: keyof StationFilters): boolean {
+  if (skip !== 'connectorTypes' && filters.connectorTypes.length > 0) {
+    if (!station.connectors.some((connector) => filters.connectorTypes.includes(connector.type))) return false
+  }
+  if (skip !== 'chargingSpeed' && filters.chargingSpeed !== null) {
+    const maxPower = station.connectors.length > 0 ? getMaxPower(station) : 0
+    if (!matchesSpeed(maxPower, filters.chargingSpeed)) return false
+  }
+  if (skip !== 'minRating' && station.rating < filters.minRating) return false
+  if (skip !== 'amenities' && filters.amenities.length > 0) {
+    const hasAll = filters.amenities.every((type) =>
+      station.amenities.some((amenity) => amenity.type === type && amenity.available),
+    )
+    if (!hasAll) return false
+  }
+  if (skip !== 'network' && filters.network !== null && station.network !== filters.network) return false
+  if (skip !== 'city' && filters.city !== null && station.address.city !== filters.city) return false
+  if (skip !== 'availableNow' && filters.availableNow && !isAvailableNow(station)) return false
+  if (skip !== 'bookableOnly' && filters.bookableOnly && !station.bookable) return false
+  if (skip !== 'verifiedOnly' && filters.verifiedOnly && !showsVerifiedBadge(station)) return false
+  if (skip !== 'maxPricePerKwh' && filters.maxPricePerKwh !== null) {
+    if (!station.pricePerKwh || station.pricePerKwh > filters.maxPricePerKwh) return false
+  }
+  if (query.length > 0) {
+    const haystack = [station.name, station.address.city, station.address.area].join(' ').toLowerCase()
+    if (!haystack.includes(query)) return false
+  }
+  return true
 }
 
 export interface UseStationsOptions {
@@ -133,46 +196,86 @@ export function useStations(options: UseStationsOptions): UseStationsReturn {
     if (filters.amenities.length > 0) count += 1
     if (filters.network !== null) count += 1
     if (filters.maxDistanceKm !== null) count += 1
+    if (filters.city !== null) count += 1
+    if (filters.availableNow) count += 1
+    if (filters.bookableOnly) count += 1
+    if (filters.verifiedOnly) count += 1
+    if (filters.maxPricePerKwh !== null) count += 1
     return count
   }, [filters])
 
-  const filteredStations = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
+  const query = searchQuery.trim().toLowerCase()
 
-    return stations.filter((station) => {
-      if (filters.connectorTypes.length > 0) {
-        const hasConnector = station.connectors.some((connector) =>
-          filters.connectorTypes.includes(connector.type),
-        )
-        if (!hasConnector) return false
+  /** Everything but the city, so the city list can count what each choice would show. */
+  const matchedExceptCity = useMemo(
+    () => stations.filter((station) => matches(station, filters, query, 'city')),
+    [stations, filters, query],
+  )
+
+  const filteredStations = useMemo(
+    () =>
+      filters.city === null
+        ? matchedExceptCity
+        : matchedExceptCity.filter((station) => station.address.city === filters.city),
+    [matchedExceptCity, filters.city],
+  )
+
+  const cityCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const station of matchedExceptCity) {
+      counts.set(station.address.city, (counts.get(station.address.city) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .map(([city, count]) => ({ city, count }))
+      .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city))
+  }, [matchedExceptCity])
+
+  /* The same idea for plugs and speeds: each count leaves its own filter out,
+     so the figure on a choice is what choosing it would show. */
+  const plugCounts = useMemo(() => {
+    const out: Partial<Record<ConnectorType, number>> = {}
+    for (const station of stations) {
+      if (!matches(station, filters, query, 'connectorTypes')) continue
+      for (const type of new Set(station.connectors.map((connector) => connector.type))) out[type] = (out[type] ?? 0) + 1
+    }
+    return out
+  }, [stations, filters, query])
+
+  const speedCounts = useMemo(() => {
+    const out: Partial<Record<ChargingSpeed | 'any', number>> = {}
+    for (const station of stations) {
+      if (!matches(station, filters, query, 'chargingSpeed')) continue
+      out.any = (out.any ?? 0) + 1
+      const kw = station.connectors.length > 0 ? getMaxPower(station) : 0
+      for (const speed of SPEEDS) if (matchesSpeed(kw, speed)) out[speed] = (out[speed] ?? 0) + 1
+    }
+    return out
+  }, [stations, filters, query])
+
+  const nowCounts = useMemo(() => {
+    let available = 0
+    let bookable = 0
+    let verified = 0
+    for (const station of stations) {
+      if (isAvailableNow(station) && matches(station, filters, query, 'availableNow')) available += 1
+      if (station.bookable && matches(station, filters, query, 'bookableOnly')) bookable += 1
+      if (showsVerifiedBadge(station) && matches(station, filters, query, 'verifiedOnly')) verified += 1
+    }
+    return { available, bookable, verified }
+  }, [stations, filters, query])
+
+  const priceCounts = useMemo(() => {
+    const out: Record<string, number> = { any: 0 }
+    for (const station of stations) {
+      if (!matches(station, filters, query, 'maxPricePerKwh')) continue
+      out.any = (out.any ?? 0) + 1
+      for (const option of PRICE_OPTIONS) {
+        if (option.value === null) continue
+        if (station.pricePerKwh && station.pricePerKwh <= option.value) out[option.value] = (out[option.value] ?? 0) + 1
       }
-
-      if (filters.chargingSpeed !== null) {
-        const maxPower = station.connectors.length > 0 ? getMaxPower(station) : 0
-        if (!matchesSpeed(maxPower, filters.chargingSpeed)) return false
-      }
-
-      if (station.rating < filters.minRating) return false
-
-      if (filters.amenities.length > 0) {
-        const hasAll = filters.amenities.every((type) =>
-          station.amenities.some((amenity) => amenity.type === type && amenity.available),
-        )
-        if (!hasAll) return false
-      }
-
-      if (filters.network !== null && station.network !== filters.network) return false
-
-      if (query.length > 0) {
-        const haystack = [station.name, station.address.city, station.address.area]
-          .join(' ')
-          .toLowerCase()
-        if (!haystack.includes(query)) return false
-      }
-
-      return true
-    })
-  }, [stations, filters, searchQuery])
+    }
+    return out
+  }, [stations, filters, query])
 
   const stationsWithDistance = useMemo<StationWithDistance[]>(() => {
     if (!userLocation) return filteredStations
@@ -205,5 +308,10 @@ export function useStations(options: UseStationsOptions): UseStationsReturn {
     userLocation,
     locate,
     stationsWithDistance,
+    cityCounts,
+    plugCounts,
+    speedCounts,
+    nowCounts,
+    priceCounts,
   }
 }

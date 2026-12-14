@@ -10,10 +10,12 @@ import { ServiceReviewControl } from '@/components/admin/ServiceReviewControl'
 import { saveService } from '@/lib/db/actions'
 import { getServiceReviewState } from '@/lib/db/admin-queries'
 import { getServiceById } from '@/lib/db/queries'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EditServicePage({ params }: { params: { id: string } }) {
+  await requireAdminPage()
   const [service, review] = await Promise.all([getServiceById(params.id), getServiceReviewState(params.id)])
   if (!service) notFound()
 
@@ -77,7 +79,7 @@ export default async function EditServicePage({ params }: { params: { id: string
           </div>
         ) : null}
 
-        <ServiceForm service={service} status={review?.status} action={update} />
+        <ServiceForm service={service} status={review?.status} verifiedBy={review?.verifiedBy} action={update} />
 
         <div className={FORM_COL}>
           <ActivityPanel targetType="service" targetId={params.id} />

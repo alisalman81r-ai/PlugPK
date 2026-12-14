@@ -10,6 +10,8 @@ import type {
 } from '@prisma/client'
 
 import type { Vehicle } from '@/data/pakistanVehicles'
+import { isLiveStatus } from '@/lib/charger-status'
+import { parseServiceProfile } from '@/lib/service-profile'
 import type {
   VenueType,
   Amenity,
@@ -62,6 +64,7 @@ export function toConnector(row: ConnectorRow): Connector {
     availablePorts: row.availablePorts,
     status: row.status as ConnectorStatus,
     compatibleVehicles: parseJson<string[]>(row.compatibleVehicles, []),
+    ...(isLiveStatus(row.liveStatus) ? { report: { status: row.liveStatus, at: row.liveStatusAt?.toISOString() ?? null } } : {}),
   }
 }
 
@@ -111,6 +114,7 @@ export function toStation(row: StationWithRelations): Station {
     status: row.status as StationStatus,
     venueType: row.venueType as VenueType,
     isVerified: row.isVerified,
+    verifiedAt: row.verifiedAt?.toISOString(),
     network: row.network,
     phone: row.phone ?? undefined,
     website: row.website ?? undefined,
@@ -146,6 +150,7 @@ export function toService(row: ServiceRow): EVService {
     reviewCount: row.reviewCount,
     operatingHours: parseJson<OperatingHours>(row.operatingHours, {} as OperatingHours),
     isVerified: row.isVerified,
+    verifiedAt: row.verifiedAt?.toISOString(),
     createdAt: row.createdAt.toISOString(),
     contactName: row.contactName ?? undefined,
     contactRole: row.contactRole ?? undefined,
@@ -154,7 +159,19 @@ export function toService(row: ServiceRow): EVService {
     yearEstablished: row.yearEstablished ?? undefined,
     brands: row.brands ?? undefined,
     pricing: row.pricing ?? undefined,
+    profile: parseServiceProfile(row.profile),
   }
+}
+
+/**
+ * A service as a public page may send it to the browser. The profile's notes
+ * and sources are the research trail (which page said what, what was not
+ * used); they are for the admin, and public cards are client components, so
+ * they are left out here rather than merely not rendered.
+ */
+export function toPublicService(row: ServiceRow): EVService {
+  const service = toService(row)
+  return service.profile ? { ...service, profile: { ...service.profile, notes: null, sources: [] } } : service
 }
 
 export function toComment(row: CommentRow): Comment {

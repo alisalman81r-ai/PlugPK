@@ -3,10 +3,13 @@ import 'server-only'
 
 import type { Prisma } from '@prisma/client'
 
-import type { Connector, Station } from '@/lib/types'
+import { parseAmenities } from '@/lib/amenities'
+import { parseWeek } from '@/lib/weekly-hours'
+import type { Connector, Station, VenueType } from '@/lib/types'
 
+import { businessToStation } from './business-to-station'
 import { prisma } from './client'
-import type { BusinessCharger, BusinessRow, MemberRow } from './queries'
+import { getMappableBusinesses, type BusinessCharger, type BusinessRow, type MemberRow } from './queries'
 import { toConnector, toStation } from './serialize'
 
 /**
@@ -88,6 +91,8 @@ export async function listMembersPage(options: {
           OR: [
             { name: contains(options.q) },
             { email: contains(options.q) },
+            // Typed as 0300 1234567 or +92…; stored as +923001234567.
+            { phone: contains(options.q.replace(/[\s()-]/g, '').replace(/^0(?=3)/, '+92')) },
             { city: contains(options.q) },
             { vehicle: contains(options.q) },
           ],
@@ -216,28 +221,58 @@ export async function listStationsPage(options: {
       : {}),
   }
 
-  const [rows, total, all, byStatus, byVenue] = await Promise.all([
-    prisma.station.findMany({
-      where,
-      include: { connectors: true },
-      orderBy: { name: 'asc' },
-      ...pageWindow(options.page),
-    }),
-    prisma.station.count({ where }),
+  /*
+    Partner chargers are listed here too. They live in the Business table (the
+    owner manages them from the business portal), but they are on the public
+    map exactly like these, so an operator looking for "every charger on the
+    site" should find them in one list. Only the ones on the map: approved and
+    with a pin (getMappableBusinesses), shaped by businessToStation, which
+    sets businessId — the table uses that to tag the row and link its edit
+    button to the business page.
+
+    The two sources are merged, sorted and paged here rather than in the
+    database. The network is hundreds of rows, not millions.
+  */
+  const [rows, all, byStatus, byVenue, businesses] = await Promise.all([
+    prisma.station.findMany({ where, include: { connectors: true }, orderBy: { name: 'asc' } }),
     prisma.station.count(),
     prisma.station.groupBy({ by: ['status'], _count: { _all: true } }),
     prisma.station.groupBy({ by: ['venueType'], _count: { _all: true } }),
+    getMappableBusinesses(),
   ])
 
+  const partners = businesses.map((business) => ({ ...businessToStation(business), venueType: business.businessType as VenueType }))
+  const needle = options.q.trim().toLowerCase()
+  const partnerMatches = partners.filter((station) => {
+    if (options.status !== 'all' && station.status !== options.status) return false
+    if (options.venue !== 'all' && station.venueType !== options.venue) return false
+    if (!needle) return true
+    return [station.name, station.address.city, station.address.street, station.network, ...station.connectors.map((c) => c.type)].some(
+      (field) => field.toLowerCase().includes(needle),
+    )
+  })
+
+  const merged = [...rows.map(toStation), ...partnerMatches].sort((a, b) => a.name.localeCompare(b.name))
+  const { skip, take } = pageWindow(options.page)
+
+  const tally = (base: Record<string, number>, key: (station: Station) => string | undefined) => {
+    const out = { ...base }
+    for (const station of partners) {
+      const k = key(station) ?? 'other'
+      out[k] = (out[k] ?? 0) + 1
+    }
+    return out
+  }
+
   return {
-    rows: rows.map(toStation),
-    total,
+    rows: merged.slice(skip, skip + take),
+    total: merged.length,
     page: options.page,
     pageSize: ADMIN_PAGE_SIZE,
     counts: {
-      all,
-      status: Object.fromEntries(byStatus.map((row) => [row.status, row._count._all])),
-      venue: Object.fromEntries(byVenue.map((row) => [row.venueType, row._count._all])),
+      all: all + partners.length,
+      status: tally(Object.fromEntries(byStatus.map((row) => [row.status, row._count._all])), (station) => station.status),
+      venue: tally(Object.fromEntries(byVenue.map((row) => [row.venueType, row._count._all])), (station) => station.venueType),
     },
   }
 }
@@ -309,6 +344,8 @@ export interface AdminBusinessRow extends BusinessRow {
   /** Why it was rejected, when it was. Shown back to the operator. */
   reviewNote: string | null
   reviewedAt: string | null
+  /** Who last verified it, for the admin's Verified control. */
+  verifiedBy: string | null
 }
 
 function parseChargers(raw: string): BusinessCharger[] {
@@ -328,9 +365,11 @@ function toAdminBusiness(row: BusinessRecord): AdminBusinessRow {
   return {
     ...row,
     chargers: parseChargers(row.chargers),
+    amenities: parseAmenities(row.amenities), weeklyHours: parseWeek(row.weeklyHours),
     // A Prisma Date cannot cross into a Server Component payload unserialised.
     createdAt: row.createdAt.toISOString(),
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
+    verifiedAt: row.verifiedAt?.toISOString() ?? null,
   }
 }
 
@@ -564,6 +603,103 @@ export async function listCommunityPage(options: {
   }
 }
 
+// ─── Community reports ──────────────────────────────
+
+/**
+ * One reported post or reply in Admin › Community › Reports: every open
+ * report on it together, so an admin acts once per item, not once per report.
+ */
+export interface CommunityReportGroup {
+  targetType: 'post' | 'comment'
+  targetId: string
+  /** The post's own title and link (for a reply, the post it is on). */
+  postTitle: string | null
+  postSlug: string | null
+  /** False once the post or reply has gone, e.g. its author deleted it. */
+  exists: boolean
+  content: string
+  authorId: string | null
+  authorName: string | null
+  /** How many members reported it, and why. */
+  count: number
+  reasons: { reason: string; count: number }[]
+  reporters: string[]
+  /** The oldest open report: the one the response time is counted from. */
+  firstReportedAt: string
+}
+
+/** Open reports on community content, oldest first. */
+export async function listCommunityReports(): Promise<CommunityReportGroup[]> {
+  const reports = await prisma.communityReport.findMany({
+    where: { status: 'new' },
+    orderBy: { createdAt: 'asc' },
+    take: 500,
+    select: {
+      targetType: true,
+      targetId: true,
+      postId: true,
+      reason: true,
+      createdAt: true,
+      reporter: { select: { name: true } },
+    },
+  })
+  if (reports.length === 0) return []
+
+  const postIds = [...new Set(reports.map((report) => report.postId))]
+  const commentIds = [...new Set(reports.filter((r) => r.targetType === 'comment').map((r) => r.targetId))]
+  const [posts, comments] = await Promise.all([
+    prisma.communityPost.findMany({
+      where: { id: { in: postIds } },
+      select: { id: true, slug: true, title: true, content: true, userId: true, userName: true },
+    }),
+    commentIds.length
+      ? prisma.comment.findMany({
+          where: { id: { in: commentIds } },
+          select: { id: true, content: true, userId: true, userName: true },
+        })
+      : Promise.resolve([]),
+  ])
+  const postById = new Map(posts.map((post) => [post.id, post]))
+  const commentById = new Map(comments.map((comment) => [comment.id, comment]))
+
+  const groups = new Map<string, CommunityReportGroup>()
+  for (const report of reports) {
+    const key = `${report.targetType}:${report.targetId}`
+    let group = groups.get(key)
+    if (!group) {
+      const post = postById.get(report.postId)
+      const target = report.targetType === 'comment' ? commentById.get(report.targetId) : post
+      group = {
+        targetType: report.targetType === 'comment' ? 'comment' : 'post',
+        targetId: report.targetId,
+        postTitle: post?.title ?? null,
+        postSlug: post?.slug ?? null,
+        exists: Boolean(target),
+        content: target ? target.content : '',
+        authorId: target?.userId ?? null,
+        authorName: target?.userName ?? null,
+        count: 0,
+        reasons: [],
+        reporters: [],
+        firstReportedAt: report.createdAt.toISOString(),
+      }
+      groups.set(key, group)
+    }
+    group.count += 1
+    const reason = group.reasons.find((item) => item.reason === report.reason)
+    if (reason) reason.count += 1
+    else group.reasons.push({ reason: report.reason, count: 1 })
+    if (group.reporters.length < 5) group.reporters.push(report.reporter.name)
+  }
+  return [...groups.values()]
+}
+
+/** Reported items with an open report, for the Reports chip (as the badge counts them). */
+export async function countOpenCommunityReports(): Promise<number> {
+  const items = await prisma.communityReport.groupBy({ by: ['targetType', 'targetId'], where: { status: 'new' } })
+  return items.length
+}
+
 /** The dashboard's five newest posts — five rows, not the whole table. */
 export async function getLatestPosts(take = 5) {
   return prisma.communityPost.findMany({
@@ -583,6 +719,8 @@ export interface AdminServiceListRow {
   city: string
   status: string
   isVerified: boolean
+  /** When the team last checked it (ISO), for "re-check due". */
+  verifiedAt: string | null
   submittedAt: string | null
   phone: string
   email: string | null
@@ -601,6 +739,7 @@ const SERVICE_SELECT = {
   city: true,
   status: true,
   isVerified: true,
+  verifiedAt: true,
   submittedAt: true,
   phone: true,
   email: true,
@@ -613,7 +752,7 @@ const SERVICE_SELECT = {
 type ServiceRecord = Prisma.EVServiceGetPayload<{ select: typeof SERVICE_SELECT }>
 
 function toServiceRow(row: ServiceRecord): AdminServiceListRow {
-  return { ...row, submittedAt: row.submittedAt?.toISOString() ?? null }
+  return { ...row, submittedAt: row.submittedAt?.toISOString() ?? null, verifiedAt: row.verifiedAt?.toISOString() ?? null }
 }
 
 /** Status, review note and who applied, for the edit page — none of which EVService carries. */
@@ -621,11 +760,13 @@ export async function getServiceReviewState(id: string): Promise<{
   status: string
   reviewNote: string | null
   submittedAt: string | null
+  /** Who last verified it, for the Verified control. */
+  verifiedBy: string | null
   user: AdminSender | null
 } | null> {
   const row = await prisma.eVService.findUnique({
     where: { id },
-    select: { status: true, reviewNote: true, submittedAt: true, user: SENDER_SELECT },
+    select: { status: true, reviewNote: true, submittedAt: true, verifiedBy: true, user: SENDER_SELECT },
   })
   return row ? { ...row, submittedAt: row.submittedAt?.toISOString() ?? null } : null
 }

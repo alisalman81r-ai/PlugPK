@@ -2,14 +2,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { ThemedSelect } from '@/components/ui/ThemedSelect'
-import { PAKISTAN_CITIES } from '@/lib/constants'
+import { cityOptions } from '@/lib/constants'
 import { changeMyPassword, signOutEverywhere, updateMyProfile } from '@/lib/db/session-actions'
 import { removeMyAvatar, uploadMyAvatar } from '@/lib/db/upload-actions'
 import { ACCEPTED_FORMATS, IMAGE_ACCEPT } from '@/lib/upload-urls'
+import { formatPhone, PHONE_EXAMPLE } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 
 import { ICheck, IDevices, IEye, IEyeOff, IImg, ILock, IOut, ISpin, ITrash } from './acct-icons'
@@ -32,6 +33,8 @@ import {
   SavedNote,
 } from './dash-ui'
 import { DashAvatar } from './DashboardSidebar'
+import { BlockedMembersPanel } from './BlockedMembersPanel'
+import { DeleteAccountPanel } from './DeleteAccountPanel'
 
 /**
  * Editing the signed-in account (account-settings.html of the design):
@@ -48,6 +51,14 @@ export interface AccountSettingsProps {
   user: {
     name: string
     email: string
+    /** E.164, confirmed on WhatsApp; a second way to sign in with the same password. */
+    phone: string | null
+    /** A number added but not yet confirmed with its WhatsApp code. */
+    pendingPhone: string | null
+    /** Whether numbers can be added on this deployment (WhatsApp set up). */
+    phoneEnabled: boolean
+    /** False for an account made with Google or Apple that has not chosen one. */
+    hasPassword: boolean
     city: string | null
     vehicle: string | null
     avatar: string | null
@@ -60,6 +71,12 @@ export interface AccountSettingsProps {
   mustChangePassword?: boolean
   /** The driver's car row, which links to the garage. Off in the admin portal. */
   showVehicle?: boolean
+  /** The Sign-in methods panel (SignInMethods), placed after Profile. */
+  signInMethods?: React.ReactNode
+  /** Offer "Delete my account" at the end. On for members; off in the admin portal. */
+  allowDelete?: boolean
+  /** The community's blocked members, with Unblock. On for members; off in the admin portal. */
+  showBlocked?: boolean
 }
 
 /** page-account.js: one point each for length ≥ 8, ≥ 12, mixed case, and a digit with a symbol. */
@@ -138,7 +155,7 @@ function PasswordField({
   )
 }
 
-export function AccountSettings({ user, mustChangePassword = false, showVehicle = true }: AccountSettingsProps) {
+export function AccountSettings({ user, mustChangePassword = false, showVehicle = true, signInMethods, allowDelete = false, showBlocked = false }: AccountSettingsProps) {
   const router = useRouter()
   const [mustChange, setMustChange] = React.useState(mustChangePassword)
   const passwordSection = React.useRef<HTMLFormElement>(null)
@@ -189,6 +206,9 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
   const [nameError, setNameError] = React.useState('')
   const nameField = React.useRef<HTMLInputElement>(null)
   const [city, setCity] = React.useState(user.city ?? '')
+  const pathname = usePathname()
+  const [phone, setPhone] = React.useState(formatPhone(user.pendingPhone ?? user.phone))
+  const verifyPhoneHref = `/verify-phone?next=${encodeURIComponent(pathname || '/dashboard/settings')}`
   const [savingProfile, setSavingProfile] = React.useState(false)
   const [profileSaved, setProfileSaved] = React.useState(false)
   const [profileError, setProfileError] = React.useState<string | null>(null)
@@ -207,7 +227,19 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
     const form = new FormData()
     form.set('name', name)
     form.set('city', city)
-    const result = await updateMyProfile(form).catch(() => ({ ok: false, message: 'We could not reach the server. Try again.' }))
+    // Sent only while the field is shown, so a deployment without WhatsApp
+    // never touches a number saved earlier.
+    if (user.phoneEnabled) form.set('phone', phone)
+    form.set('returnTo', pathname || '/dashboard/settings')
+    const result: { ok: boolean; message?: string; redirectTo?: string } = await updateMyProfile(form).catch(() => ({
+      ok: false,
+      message: 'We could not reach the server. Try again.',
+    }))
+    if (result.ok && result.redirectTo) {
+      // A new number: confirm it on WhatsApp next.
+      router.push(result.redirectTo)
+      return
+    }
     setSavingProfile(false)
     if (!result.ok) {
       setProfileError(result.message ?? 'Could not save your profile.')
@@ -226,7 +258,9 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
   const [savingPassword, setSavingPassword] = React.useState(false)
   const [passwordSaved, setPasswordSaved] = React.useState(false)
   const [passwordError, setPasswordError] = React.useState<string | null>(null)
-  const canChange = Boolean(currentPassword) && newPassword.length >= 8
+  // An account made with Google or Apple sets its first password without a current one.
+  const settingFirst = !user.hasPassword
+  const canChange = (settingFirst || Boolean(currentPassword)) && newPassword.length >= 8
 
   const handlePassword = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -255,6 +289,9 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
       setMustChange(false)
       // Drops ?changePassword=1 so a reload does not bring the banner back.
       router.replace(window.location.pathname)
+      router.refresh()
+    } else if (settingFirst) {
+      // The panel turns into "Password" with a current-password field.
       router.refresh()
     }
   }
@@ -380,7 +417,7 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
               onChange={setCity}
               className="h-[54px] rounded-[14px] px-4 text-base font-normal"
               wrapperClassName="w-full"
-              options={[{ value: '', label: 'Not set' }, ...PAKISTAN_CITIES.map((option) => ({ value: option, label: option }))]}
+              options={[{ value: '', label: 'Not set' }, ...cityOptions(user.city).map((option) => ({ value: option, label: option }))]}
             />
           </div>
 
@@ -394,6 +431,46 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
                   {user.vehicle ? 'Change' : 'Add'}
                 </Link>
               </div>
+            </div>
+          ) : null}
+
+          {user.phoneEnabled ? (
+            <div className="col-span-full grid content-start gap-2">
+              <label htmlFor="acct-phone" className={ALABEL}>
+                Phone number
+              </label>
+              <input
+                id="acct-phone"
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                autoComplete="tel"
+                placeholder={PHONE_EXAMPLE}
+                onChange={(event) => setPhone(event.target.value)}
+                className={AIN}
+              />
+              {user.pendingPhone ? (
+                <p className={FHINT}>
+                  <span className="font-semibold text-ink">{formatPhone(user.pendingPhone)} is not confirmed yet.</span>{' '}
+                  {user.phone ? `Until it is, you sign in with ${formatPhone(user.phone)}. ` : ''}
+                  <Link href={verifyPhoneHref} className={ALINK}>
+                    Confirm it on WhatsApp
+                  </Link>
+                </p>
+              ) : user.phone ? (
+                <p className={cn(FHINT, 'flex items-center gap-1.5')}>
+                  <ICheck size={14} className="shrink-0" />
+                  Confirmed. You can sign in with this number or your email, using the same password.
+                </p>
+              ) : (
+                <p className={FHINT}>We send a code on WhatsApp to confirm it. Then you can sign in with it, using the same password.</p>
+              )}
+            </div>
+          ) : user.phone ? (
+            <div className="col-span-full grid content-start gap-2">
+              <span className={ALABEL}>Phone number</span>
+              <div className="flex h-[54px] items-center rounded-[14px] bg-chalk px-4 text-ink">{formatPhone(user.phone)}</div>
+              <p className={FHINT}>You can sign in with this number or your email, using the same password.</p>
             </div>
           ) : null}
 
@@ -419,6 +496,8 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
         </div>
       </form>
 
+      {signInMethods}
+
       {/* ── Password ────────────────────────────────────────────── */}
       <form
         ref={passwordSection}
@@ -427,24 +506,28 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
         onSubmit={handlePassword}
         className={cn(PANEL, ACCT_DELAY.password, 'scroll-mt-28', mustChange && 'border-[#FFB020] ring-4 ring-[#FFB020]/25')}
       >
-        <h2 className={PANEL_H2}>Password</h2>
+        <h2 className={PANEL_H2}>{settingFirst ? 'Set a password' : 'Password'}</h2>
         <p className={PANEL_SUB}>
-          Your current password is required, so a browser left unlocked cannot be used to lock you out of your own account.
+          {settingFirst
+            ? 'You signed up with Google or Apple. Choose a password to also sign in with your email.'
+            : 'Your current password is required, so a browser left unlocked cannot be used to lock you out of your own account.'}
         </p>
 
         <div className="mt-[22px] grid grid-cols-2 gap-x-5 gap-y-[18px] max-[640px]:grid-cols-1">
-          <div className="grid content-start gap-2">
-            <label htmlFor="acct-current" className={ALABEL}>
-              Current password
-            </label>
-            <PasswordField
-              id="acct-current"
-              inputRef={currentPasswordField}
-              value={currentPassword}
-              onChange={setCurrentPassword}
-              autoComplete="current-password"
-            />
-          </div>
+          {settingFirst ? null : (
+            <div className="grid content-start gap-2">
+              <label htmlFor="acct-current" className={ALABEL}>
+                Current password
+              </label>
+              <PasswordField
+                id="acct-current"
+                inputRef={currentPasswordField}
+                value={currentPassword}
+                onChange={setCurrentPassword}
+                autoComplete="current-password"
+              />
+            </div>
+          )}
           <div className="grid content-start gap-2">
             <label htmlFor="acct-new" className={ALABEL}>
               New password
@@ -465,7 +548,7 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="submit" disabled={!canChange || savingPassword} className={abtn('ink', 'md', 'max-[640px]:w-full')}>
             {savingPassword ? <ISpin /> : null}
-            <span>{savingPassword ? 'Changing…' : 'Change password'}</span>
+            <span>{savingPassword ? 'Saving…' : settingFirst ? 'Set password' : 'Change password'}</span>
           </button>
         </div>
 
@@ -473,7 +556,7 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
           <p role="status" className="mt-4 flex items-start gap-2 text-sm text-[#12804a]">
             <ICheck size={16} className="mt-0.5 shrink-0" />
             <span>
-              <span className="font-semibold">Password changed.</span> Any other phone or computer that was signed in to this account has been signed
+              <span className="font-semibold">Password saved.</span> Any other phone or computer that was signed in to this account has been signed
               out. This one stays signed in.
             </span>
           </p>
@@ -519,6 +602,10 @@ export function AccountSettings({ user, mustChangePassword = false, showVehicle 
           </button>
         </div>
       </dialog>
+
+      {showBlocked ? <BlockedMembersPanel /> : null}
+
+      {allowDelete ? <DeleteAccountPanel hasPassword={user.hasPassword} /> : null}
     </div>
   )
 }

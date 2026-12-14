@@ -10,8 +10,10 @@ import { NotReviewedBadge, ReviewQueueItem } from '@/components/admin/ReviewQueu
 import type { ListParams } from '@/components/admin/list-params'
 import { EmptyCard, Ico, Page, PageHead, k, plural, rise, s } from '@/components/admin/people/kit'
 import { deleteComment, deletePost } from '@/lib/db/actions'
-import type { CommunityListing } from '@/lib/db/admin-queries'
+import type { CommunityListing, CommunityReportGroup } from '@/lib/db/admin-queries'
 import { formatRelativeTime } from '@/lib/utils'
+
+import { ReportsList } from './reports-view'
 
 const PATH = '/admin/community'
 
@@ -25,11 +27,17 @@ export function CommunityView({
   params,
   filter,
   page,
+  reportCount,
+  reports,
 }: {
   listing: CommunityListing
   params: ListParams
-  filter: 'all' | 'unreviewed'
+  filter: 'all' | 'unreviewed' | 'reports'
   page: number
+  /** Reported items with an open report. */
+  reportCount: number
+  /** Set on the Reports tab. */
+  reports: CommunityReportGroup[] | null
 }) {
   const { rows, counts } = listing
   const tools = rise(1)
@@ -38,6 +46,7 @@ export function CommunityView({
     plural(counts.all, 'post'),
     counts.unreviewed > 0 ? `${counts.unreviewed} not yet reviewed` : 'all reviewed',
     `${counts.postedToday} posted today`,
+    reportCount > 0 ? `${plural(reportCount, 'reported item')} to act on` : 'no open reports',
   ].join(' · ')
 
   return (
@@ -67,12 +76,15 @@ export function CommunityView({
             options={[
               { value: 'all', label: 'All posts', count: counts.all },
               { value: 'unreviewed', label: 'Not yet reviewed', count: counts.unreviewed },
+              { value: 'reports', label: 'Reports', count: reportCount },
             ]}
           />
         </div>
       </div>
 
-      {rows.length === 0 ? (
+      {reports ? (
+        <ReportsList reports={reports} />
+      ) : rows.length === 0 ? (
         <EmptyCard
           icon={counts.all === 0 ? 'chat' : 'search'}
           title={counts.all === 0 ? 'No posts yet.' : filter === 'unreviewed' ? 'Every post has been reviewed.' : 'No post matches.'}
@@ -161,6 +173,7 @@ export function CommunityView({
         </div>
       )}
 
+      {reports ? null : (
       <AdminPagination
         path={PATH}
         params={params}
@@ -169,6 +182,7 @@ export function CommunityView({
         total={listing.total}
         noun={['post', 'posts']}
       />
+      )}
     </Page>
   )
 }

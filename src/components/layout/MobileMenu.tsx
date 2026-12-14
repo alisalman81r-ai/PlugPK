@@ -138,7 +138,7 @@ export function MobileMenu({ isOpen, onClose, user = null }: MobileMenuProps) {
                 tabIndex={tab}
                 className="flex h-12 w-full items-center justify-center rounded-full bg-volt text-base font-semibold text-ink transition-colors hover:bg-white"
               >
-                {user.isAdmin ? 'Admin dashboard' : 'Dashboard'}
+                {user.isAdmin ? 'Super Admin dashboard' : 'Dashboard'}
               </Link>
 
               <button

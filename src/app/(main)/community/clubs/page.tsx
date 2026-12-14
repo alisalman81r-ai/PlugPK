@@ -1,7 +1,6 @@
 // src/app/(main)/community/clubs/page.tsx
-import { ArrowLeft, User, Users, type IconType } from '@/components/ui/icons'
+import { User, Users, type IconType } from '@/components/ui/icons'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 
 import { ClubsDirectory } from '@/components/community/ClubsDirectory'
 import { Btn, BtnArrow, HeroStats, Hl, PageHero } from '@/components/v2/ui'
@@ -43,15 +42,7 @@ export default async function CommunityClubsPage() {
     <div className="bg-chalk pb-[clamp(56px,6vw,96px)]">
       {/* The same ink hero as /community, with the directory lifted into it. */}
       <PageHero
-        eyebrow={
-          <Link
-            href="/community"
-            className="group/back -my-3 inline-flex min-h-11 items-center gap-2 rounded-full transition-colors hover:text-white"
-          >
-            <ArrowLeft size={14} aria-hidden="true" className="transition-transform duration-300 group-hover/back:-translate-x-0.5" />
-            Community
-          </Link>
-        }
+        back={{ href: '/community', label: 'Community' }}
         title={
           <>
             EV clubs <Hl dark>across Pakistan</Hl>

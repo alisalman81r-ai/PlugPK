@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "rolls-royce-spectre",
+    "brand": "Rolls-Royce",
+    "model": "Spectre",
+    "powertrain": "BEV",
+    "availability": "official",
+    "bodyType": "Ultra-luxury electric coupé (2-door, 4 seats)",
+    "modelYear": 2027,
+    "rangeKm": 628,
+    "batteryCapacityKwh": 112.4,
+    "connectors": "CCS2,Type2",
+    "dcChargingKw": 195,
+    "acChargingKw": 22,
+    "pricePkr": 300000000,
+    "imageUrl": "/images/cars/rolls-royce-spectre.webp",
+    "createdAt": "2026-11-04T10:04:01.818Z"
+  }
+]

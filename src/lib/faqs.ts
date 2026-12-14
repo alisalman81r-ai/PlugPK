@@ -17,7 +17,7 @@ import type { FaqItem } from '@/components/shared/FaqSection'
  *   - Community answers describe what is saved: posts, comments and likes are
  *     written to the database for signed-in members, and nothing else is.
  *   - One price and one turnaround, stated the same way as Partner Up's plans:
- *     PKR 4,999 a month arranged directly, and "checked before it goes live"
+ *     free to list (Standard, PartnerPricing.tsx), and "checked before it goes live"
  *     with no promised number of hours, because nothing measures one.
  *
  * If a feature changes, its answer changes with it.
@@ -32,7 +32,7 @@ export const MAP_FAQS: FaqItem[] = [
   {
     question: 'Does the map show whether a charger is free right now?',
     answer:
-      'No, and it does not pretend to. What you see is how many ports are installed, not how many are in use — plugpk has no live connection to the hardware. Call ahead using the number on a listing if arriving to a free bay matters for your trip.',
+      'Only as far as the people running it tell us — plugpk has no connection to the charging hardware. Hosts and the plugpk team mark each charger Available, Occupied, Reserved, Offline or Out of service, and a charger shows Reserved by itself while a confirmed booking is running on it. Every status shows when it was set, and one that is a few hours old reads “Not reported” again rather than guessing. Use the Available now filter to see chargers reported free, and call ahead if a free bay matters for your trip.',
   },
   {
     question: 'Can I filter for the connector my car uses?',
@@ -60,7 +60,7 @@ export const ROUTES_FAQS: FaqItem[] = [
   {
     question: 'Which chargers does it plan with?',
     answer:
-      'The ones on the map: the stations plugpk lists and partner businesses that have been checked and approved. It does not know whether a charger is in use or working right now — there is no live connection to the hardware — so call ahead using the number on a listing before you rely on a stop.',
+      'The ones on the map: the stations plugpk lists and partner businesses that have been checked and approved. It skips a listing whose chargers have all been reported offline or out of service, but it cannot know whether a charger will be free when you arrive — there is no live connection to the hardware — so call ahead using the number on a listing before you rely on a stop.',
   },
   {
     question: 'Why does it assume I will not charge to full?',
@@ -124,7 +124,7 @@ export const PARTNER_FAQS: FaqItem[] = [
   {
     question: 'What does it cost to list my charger?',
     answer:
-      'A listing is PKR 4,999 a month. There is no card payment on the site: applying is free, every listing is checked by a person before it goes live, and the paid terms are agreed with you directly. Chains and multi-site operators can ask about an Enterprise arrangement.',
+      'Listing your charger is free. There is no card payment on the site: you apply, a person checks the listing before it goes live, and you set your own charging rates. Chains and multi-site operators can ask about an Enterprise arrangement.',
   },
   {
     question: 'Do you take a cut of what drivers pay me?',

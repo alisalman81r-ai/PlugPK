@@ -6,10 +6,12 @@ import { ConnectorForm } from '@/components/admin/ConnectorForm'
 import { StatusPill } from '@/components/admin/network-kit'
 import { saveConnector } from '@/lib/db/actions'
 import { getConnectorById, getStationOptions } from '@/lib/db/queries'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EditConnectorPage({ params }: { params: { id: string } }) {
+  await requireAdminPage()
   const [detail, stations] = await Promise.all([
     getConnectorById(params.id),
     getStationOptions(),

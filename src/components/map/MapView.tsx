@@ -7,6 +7,7 @@ import type { Coordinates, Station } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import { MapLoadingMark } from './MapLoadingMark'
+import { preloadMapStyle } from './map-style'
 
 export interface MapViewProps {
   stations: Station[]
@@ -16,6 +17,10 @@ export interface MapViewProps {
   userLocation: Coordinates | null
   /** Open on the stations shown (the page arrived filtered); MapLibre only. */
   fitOnLoad?: boolean
+  /** Pixels on the left covered by the station list; MapLibre only. */
+  padLeft?: number
+  /** A station to lift on the map (its list row is hovered); MapLibre only. */
+  highlightId?: string | null
   className?: string
 }
 
@@ -27,6 +32,10 @@ const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
  * set NEXT_PUBLIC_MAP_ENGINE=google (with the key) to switch back.
  */
 const USE_GOOGLE = process.env.NEXT_PUBLIC_MAP_ENGINE === 'google' && Boolean(API_KEY)
+
+// MapLibre's style starts downloading as this page's code runs, alongside the
+// engine's chunk rather than after it (see map-style.ts). A no-op on the server.
+if (!USE_GOOGLE) preloadMapStyle()
 
 /** While the engine's chunk lands: the design's one loading state, not a spinner. */
 function EngineLoading() {
@@ -67,6 +76,8 @@ export function MapView({
   onMapClick,
   userLocation,
   fitOnLoad = false,
+  padLeft = 0,
+  highlightId = null,
   className,
 }: MapViewProps) {
   const shared = { stations, selectedStation, onStationSelect, onMapClick, userLocation }
@@ -76,7 +87,7 @@ export function MapView({
       {USE_GOOGLE && API_KEY ? (
         <GoogleEngine {...shared} apiKey={API_KEY} />
       ) : (
-        <LibreEngine {...shared} fitOnLoad={fitOnLoad} />
+        <LibreEngine {...shared} fitOnLoad={fitOnLoad} padLeft={padLeft} highlightId={highlightId} />
       )}
     </div>
   )

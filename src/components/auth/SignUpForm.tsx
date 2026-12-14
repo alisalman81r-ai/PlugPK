@@ -1,12 +1,13 @@
 // src/components/auth/SignUpForm.tsx
 'use client'
 
-import { AlertCircle, Eye, EyeOff, Lock, Mail, User } from '@/components/ui/icons'
+import { AlertCircle, Eye, EyeOff, Lock, Mail, Phone, User } from '@/components/ui/icons'
 import Link from 'next/link'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 import { registerUser } from '@/lib/db/auth-actions'
+import { normalizePhone, PHONE_EXAMPLE } from '@/lib/phone'
 
 import { authHref } from './auth-links'
 import { ALINK, ActionButton, ArrowEnd, LABEL, Notice } from './form-ui'
@@ -19,6 +20,11 @@ export interface SignUpFormProps {
    * visitor who came here to list a business is sent back to that form.
    */
   redirectTo?: string
+  /**
+   * Whether to ask for a phone number: only while WhatsApp is set up, since
+   * the number is confirmed with a code sent there right after the email.
+   */
+  phoneEnabled?: boolean
 }
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -138,15 +144,17 @@ export const Checkbox = React.forwardRef<
 interface Errors {
   fullName?: string
   email?: string
+  phone?: string
   password?: string
   terms?: string
   general?: string
 }
 
-export function SignUpForm({ onSuccess, redirectTo }: SignUpFormProps) {
+export function SignUpForm({ onSuccess, redirectTo, phoneEnabled = false }: SignUpFormProps) {
   const [sentTo, setSentTo] = React.useState<{ email: string; sent: boolean; notice?: string } | null>(null)
   const [fullName, setFullName] = React.useState('')
   const [email, setEmail] = React.useState('')
+  const [phone, setPhone] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -156,12 +164,14 @@ export function SignUpForm({ onSuccess, redirectTo }: SignUpFormProps) {
   const fields = {
     fullName: React.useRef<HTMLInputElement>(null),
     email: React.useRef<HTMLInputElement>(null),
+    phone: React.useRef<HTMLInputElement>(null),
     password: React.useRef<HTMLInputElement>(null),
     terms: React.useRef<HTMLButtonElement>(null),
   }
   const [touched, setTouched] = React.useState({
     fullName: false,
     email: false,
+    phone: false,
     password: false,
   })
 
@@ -176,12 +186,17 @@ export function SignUpForm({ onSuccess, redirectTo }: SignUpFormProps) {
     if (email.trim().length === 0) next.email = 'Enter your email address.'
     else if (!EMAIL_PATTERN.test(email.trim())) next.email = 'Enter a valid email address.'
 
+    if (phoneEnabled) {
+      const checkedPhone = normalizePhone(phone)
+      if (!checkedPhone.ok) next.phone = checkedPhone.message
+    }
+
     if (password.length === 0) next.password = 'Create a password.'
     else if (!PASSWORD_PATTERN.test(password))
       next.password = 'Use at least 8 characters with a letter and a number.'
 
     return next
-  }, [fullName, email, password])
+  }, [fullName, email, phone, password, phoneEnabled])
 
   const handleBlur = (field: keyof typeof touched) => {
     setTouched((current) => ({ ...current, [field]: true }))
@@ -200,10 +215,10 @@ export function SignUpForm({ onSuccess, redirectTo }: SignUpFormProps) {
     */
     if (!agreed) found.terms = 'Tick the box to agree to the Terms and Privacy Policy.'
     setErrors(found)
-    setTouched({ fullName: true, email: true, password: true })
+    setTouched({ fullName: true, email: true, phone: true, password: true })
     if (Object.keys(found).length > 0) {
       // page-auth.js: a refused submit puts the cursor in the first bad field.
-      const first = (['fullName', 'email', 'password', 'terms'] as const).find((key) => found[key])
+      const first = (['fullName', 'email', 'phone', 'password', 'terms'] as const).find((key) => found[key])
       if (first) fields[first].current?.focus()
       return
     }
@@ -216,6 +231,7 @@ export function SignUpForm({ onSuccess, redirectTo }: SignUpFormProps) {
     const payload = new FormData()
     payload.set('name', fullName)
     payload.set('email', email)
+    if (phoneEnabled) payload.set('phone', phone)
     payload.set('password', password)
     // Where the emailed link lands once the address is confirmed.
     if (redirectTo) payload.set('redirect', redirectTo)
@@ -301,6 +317,35 @@ export function SignUpForm({ onSuccess, redirectTo }: SignUpFormProps) {
         {touched.email ? <FieldError message={errors.email} /> : null}
       </div>
 
+      {phoneEnabled ? (
+        <div className="mb-[18px]">
+          <label htmlFor="phone" className={LABEL}>
+            Phone number
+          </label>
+          <div className="relative">
+            <Phone size={18} className={FIELD_ICON} aria-hidden="true" />
+            <input
+              ref={fields.phone}
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              onBlur={() => handleBlur('phone')}
+              placeholder={PHONE_EXAMPLE}
+              autoComplete="tel"
+              aria-invalid={touched.phone && errors.phone ? true : undefined}
+              className={cn(FIELD_CLASS, touched.phone && errors.phone ? FIELD_ERROR : FIELD_OK)}
+            />
+          </div>
+          {touched.phone ? (
+            <FieldError message={errors.phone} />
+          ) : (
+            <p className="mt-2 text-[13px] text-muted">We&apos;ll send a code on WhatsApp to confirm it. Then you can sign in with it too.</p>
+          )}
+        </div>
+      ) : null}
+
       <div>
         <label htmlFor="password" className={LABEL}>
           Password
@@ -348,7 +393,7 @@ export function SignUpForm({ onSuccess, redirectTo }: SignUpFormProps) {
           <label htmlFor="terms" className="cursor-pointer text-sm leading-normal text-muted">
             I agree to the{' '}
             <Link href="/terms" className={ALINK}>
-              Terms of Service
+              Terms and Conditions
             </Link>{' '}
             and{' '}
             <Link href="/privacy" className={ALINK}>

@@ -10,6 +10,7 @@ import { getApplications } from '@/lib/db/listing-application-queries'
 import { getBusinessPhotoReports } from '@/lib/db/queries'
 
 import { BusinessCard } from './BusinessCard'
+import { requireAdminPage } from '@/lib/db/admin-access'
 
 
 export const dynamic = 'force-dynamic'
@@ -21,6 +22,7 @@ export default async function AdminBusinessesPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  await requireAdminPage()
   const params = flattenParams(searchParams)
   const q = toQuery(params.q)
   const status = pick(params.status, ['all', 'pending', 'approved', 'rejected'] as const, 'all')

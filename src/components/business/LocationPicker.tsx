@@ -28,6 +28,14 @@ export interface LocationPickerProps {
   onAddressFound?: (next: { address: string; city: string | null }) => void
   /** The address currently in the form, so Undo can put it back. */
   currentAddress?: string
+  /**
+   * Called with the city the pin falls in, whenever one on our list matches.
+   *
+   * Separate from onAddressFound so forms that keep their own address (the
+   * admin form) still get the city moved — a Faisalabad pin under "Chakwal"
+   * would list the station in the wrong city.
+   */
+  onCityFound?: (city: string) => void
 }
 
 /** Roughly the bounding box of Pakistan, used only to catch obvious mistakes. */
@@ -53,6 +61,7 @@ export function LocationPicker({
   idPrefix = 'loc',
   onAddressFound,
   currentAddress = '',
+  onCityFound,
 }: LocationPickerProps) {
   const [isLocating, setIsLocating] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -72,13 +81,16 @@ export function LocationPicker({
    * part: keep it, or undo and type your own.
    */
   const fillAddressFrom = async (position: { lat: number; lng: number }) => {
-    if (!onAddressFound) return
+    if (!onAddressFound && !onCityFound) return
 
     setIsLookingUp(true)
     setLookupNote(null)
 
     const result = await reverseGeocode(position.lat, position.lng)
     setIsLookingUp(false)
+
+    if (result.ok && result.city) onCityFound?.(result.city)
+    if (!onAddressFound) return
 
     if (!result.ok || !result.address) {
       // Not an error worth blocking on — the pin is set, which is the part that
@@ -224,7 +236,7 @@ export function LocationPicker({
       {isLookingUp ? (
         <p className="m-0 inline-flex items-center gap-1.5 text-[13px] text-muted">
           <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" />
-          Looking up your address…
+          {onAddressFound ? 'Looking up your address…' : 'Looking up your city…'}
         </p>
       ) : null}
 

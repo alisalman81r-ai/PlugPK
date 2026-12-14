@@ -115,6 +115,24 @@ export function formatSpan(
 }
 
 /**
+ * Whether a 0–100 km/h figure means anything for this car.
+ *
+ * The Alektra quadricycles top out at 45–50 km/h, so a "0–100 km/h" slot on
+ * them is a slot that can never be filled — and a blank one reads as "not
+ * published" rather than "not possible". Only a published top speed below 100
+ * rules it out; an unknown top speed does not.
+ */
+export function reachesHundred(car: Pick<Car, 'topSpeed'>): boolean {
+  return car.topSpeed === null || car.topSpeed === undefined || car.topSpeed >= 100
+}
+
+/** The 0–100 km/h figure as printed, or null where there is none or it cannot apply. */
+export function zeroToHundred(car: Pick<Car, 'acceleration' | 'accelerationUnit' | 'topSpeed'>): string | null {
+  if (!car.acceleration || !reachesHundred(car)) return null
+  return `${car.acceleration} ${car.accelerationUnit}`
+}
+
+/**
  * What a card shows.
  *
  * Prefers the published wording over anything derived, so "PKR 1.33–1.70 Cr"
@@ -170,7 +188,39 @@ export function formatCarPrice(car: Car): string {
  * every row, and reassembling it here would quietly rename cars.
  */
 export function carDisplayName(car: Car): string {
-  return car.variant ? `${car.fullName} ${car.variant}` : car.fullName
+  const variant = variantAfter(car.fullName, car.variant)
+  return variant ? `${car.fullName} ${variant}` : car.fullName
+}
+
+/** The variant, unless `name` already ends with it. */
+function variantAfter(name: string, variant: string | null | undefined): string | null {
+  const v = variant?.trim()
+  if (!v) return null
+  const n = name.trim().toLowerCase()
+  return n === v.toLowerCase() || n.endsWith(` ${v.toLowerCase()}`) ? null : v
+}
+
+/**
+ * The brand to print before the model, or "" when the model already starts
+ * with it: MG's "MG4" and "MG5 EV" printed as "MG MG4" beside the brand.
+ */
+export function brandBeforeModel(car: Pick<Car, 'brand' | 'model'>): string {
+  const brand = car.brand.replace(/\s*\(.*\)$/, '').trim()
+  return car.model.trim().toLowerCase().startsWith(brand.toLowerCase()) ? '' : car.brand
+}
+
+/**
+ * The variant to show beside the MODEL, unless the model already ends with it.
+ *
+ * Some rows carry the trim in the name as well: model "HS Hybrid+" with
+ * variant "Hybrid+", full name "MG4 EV Urban" with variant "Urban". Appending
+ * the variant printed "MG HS Hybrid+ Hybrid+" and "MG4 EV Urban Urban". The
+ * surfaces that show the model and then its trim (the hero, the comparison
+ * column, a card's eyebrow) read it through here; carDisplayName does the same
+ * against the full name. The spec sheet's "Variant" row shows the field as stored.
+ */
+export function distinctVariant(car: Pick<Car, 'variant' | 'model'>): string | null {
+  return variantAfter(car.model, car.variant)
 }
 
 /**
@@ -181,7 +231,8 @@ export function carDisplayName(car: Car): string {
  * brand crumb. Prepending the brand again in those places would print it twice.
  */
 export function carModelName(car: Car): string {
-  return car.variant ? `${car.model} ${car.variant}` : car.model
+  const variant = distinctVariant(car)
+  return variant ? `${car.model} ${variant}` : car.model
 }
 
 // ─── Search ─────────────────────────────────────────────────
@@ -606,7 +657,7 @@ export function fullSpecs(car: Car): Array<{ label: string; value: string }> {
   push('Electric range', span(car.electricRange, car.electricRangeMax, car.rangeUnit))
   push('Power', car.power ? `${car.power} ${car.powerUnit}` : null)
   push('Torque', car.torque ? `${car.torque} Nm` : null)
-  push('0–100 km/h', car.acceleration ? `${car.acceleration} ${car.accelerationUnit}` : null)
+  push('0–100 km/h', zeroToHundred(car))
   push('Top speed', car.topSpeed ? `${car.topSpeed} km/h` : null)
   push('DC charging', car.dcCharging ? `${car.dcCharging} ${car.dcChargingUnit}` : null)
   push('AC charging', car.acCharging ? `${car.acCharging} ${car.acChargingUnit}` : null)
@@ -761,7 +812,7 @@ export function specGroups(car: Car): SpecGroup[] {
         ['Motor power', q(car.motorPowerKw, 'kW')],
         ['Horsepower', car.power ? `${car.power} ${car.powerUnit}` : null],
         ['Torque', q(car.torque, 'Nm')],
-        ['0–100 km/h', car.acceleration ? `${car.acceleration} ${car.accelerationUnit}` : null],
+        ['0–100 km/h', zeroToHundred(car)],
         ['Top speed', q(car.topSpeed, 'km/h')],
         ['Drive type', text(car.driveType)],
       ],
@@ -784,6 +835,7 @@ export function specGroups(car: Car): SpecGroup[] {
           'Energy consumption',
           span(car.consumption, car.consumptionMax, 'kWh/100 km (est.)'),
         ],
+        ['Fuel consumption', span(car.fuelConsumption, car.fuelConsumptionMax, 'L/100 km')],
       ],
     },
     {
@@ -853,6 +905,46 @@ export function getSimilarCars(car: Car, pool: Car[] = cars, limit = 3): Car[] {
     .sort((a, b) => distance(a) - distance(b))
 
   return [...sameCategory, ...rest].slice(0, limit)
+}
+
+/**
+ * Ready-made head-to-heads in a car's price range, for "Comparisons in this
+ * price range" under the similar cars.
+ *
+ * Peers are the cars priced within a quarter of this one, closest first, and
+ * those not already shown as similar come first so the section adds cars
+ * rather than repeating them. The first pair is this car against its closest
+ * peer; the rest pair the peers with each other, keeping like with like where
+ * the category allows.
+ */
+export function getPriceRangeComparisons(
+  car: Car,
+  pool: Car[] = cars,
+  alreadyShown: Car[] = [],
+  count = 3,
+): [Car, Car][] {
+  const distance = (other: Car) => Math.abs(other.price.min - car.price.min)
+  const inBand = (other: Car) =>
+    car.price.min > 0 && Math.abs(other.price.min - car.price.min) <= car.price.min * 0.25
+  const shown = new Set(alreadyShown.map((entry) => entry.id))
+  const peers = pool
+    .filter((entry) => entry.id !== car.id && inBand(entry))
+    .sort((a, b) => Number(shown.has(a.id)) - Number(shown.has(b.id)) || distance(a) - distance(b))
+
+  if (peers.length === 0) return []
+  // This car's own pair: the first peer of its kind (an EV against an EV), or
+  // simply the closest when none is in range.
+  const own = Math.max(0, peers.findIndex((entry) => entry.category === car.category))
+  const pairs: [Car, Car][] = [[car, peers[own]!]]
+  const rest = peers.filter((_, index) => index !== own)
+  while (pairs.length < count && rest.length >= 2) {
+    const first = rest.shift()!
+    // Its partner: the next peer of the same category, else simply the next.
+    const index = Math.max(0, rest.findIndex((entry) => entry.category === first.category))
+    const [second] = rest.splice(index, 1)
+    pairs.push([first, second!])
+  }
+  return pairs
 }
 
 // ─── URL state ──────────────────────────────────────────────

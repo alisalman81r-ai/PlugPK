@@ -169,7 +169,8 @@ function assemble(
     total: sections[0]!.total + sections[1]!.total,
     totalNote: 'Excl. freight and insurance',
     caveat: `${caveat} Approximate: the invoice can differ by excise office and dealer, and the ex-factory price already includes GST and duties.`,
-    sources: [SRC.itoRateCard, ...sources],
+    // Names only: the links above are for whoever updates the rates.
+    sources: [SRC.itoRateCard, ...sources].map(({ label }) => ({ label })),
   }
 }
 

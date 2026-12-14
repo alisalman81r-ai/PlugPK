@@ -25,7 +25,7 @@ export default function AdminNotFound() {
       <div className="max-w-md text-center">
         <FileQuestion size={36} aria-hidden="true" className="mx-auto text-slate-400" />
 
-        <h1 className="mt-5 text-xl font-bold text-slate-900">Nothing at this address</h1>
+        <h1 className="mt-5 font-display text-[28px] leading-[1.1] text-ink">Nothing at this address</h1>
         <p className="mt-2 text-ui-sm leading-relaxed text-slate-500">
           The record was not found, or the URL does not match a section of the portal. If you
           followed a link from a list, the record may have been deleted since the page loaded.
