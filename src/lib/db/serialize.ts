@@ -10,6 +10,7 @@ import type {
 } from '@prisma/client'
 
 import type { Vehicle } from '@/data/pakistanVehicles'
+import { stationPhotos } from '@/data/stationPhotos'
 import { isLiveStatus } from '@/lib/charger-status'
 import { parseServiceProfile } from '@/lib/service-profile'
 import type {
@@ -90,6 +91,10 @@ export type StationWithRelations = StationRow & {
 }
 
 export function toStation(row: StationWithRelations): Station {
+  // A station with no photos of its own falls back to its default photos in
+  // src/data/stationPhotos.ts, so they show without a database import.
+  const ownPhotos = parseJson<string[]>(row.photos, [])
+  const photos = ownPhotos.length > 0 ? ownPhotos : (stationPhotos[row.slug] ?? [])
   return {
     id: row.id,
     slug: row.slug,
@@ -107,8 +112,8 @@ export function toStation(row: StationWithRelations): Station {
     connectors: row.connectors.map(toConnector),
     amenities: parseJson<Amenity[]>(row.amenities, []),
     operatingHours: parseJson<OperatingHours>(row.operatingHours, {} as OperatingHours),
-    photos: parseJson<string[]>(row.photos, []),
-    coverPhoto: row.coverPhoto ?? undefined,
+    photos,
+    coverPhoto: row.coverPhoto ?? photos[0],
     rating: row.rating,
     reviewCount: row.reviewCount,
     status: row.status as StationStatus,
