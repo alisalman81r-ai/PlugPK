@@ -131,6 +131,35 @@ export interface CarWritableFields {
   engineCapacity: number | null
   connectors: string
   notes: string | null
+  // The rest of the spec sheet the public page prints. Every one nullable:
+  // blank in the form writes null, the same rule as the figures above.
+  variant: string | null
+  modelYear: number | null
+  bodyType: string | null
+  driveType: string | null
+  motorPowerKw: number | null
+  rangeStandard: string | null
+  realWorldRange: number | null
+  realWorldRangeMax: number | null
+  consumption: number | null
+  consumptionMax: number | null
+  fuelConsumption: number | null
+  fuelConsumptionMax: number | null
+  acChargingHours: number | null
+  dcChargingMinutes: number | null
+  dcChargingFromPct: number | null
+  batteryTech: string | null
+  lengthMm: number | null
+  widthMm: number | null
+  heightMm: number | null
+  wheelbaseMm: number | null
+  groundClearanceMm: number | null
+  groundClearanceMaxMm: number | null
+  bootCapacityL: number | null
+  kerbWeightKg: number | null
+  availability: string | null
+  distributor: string | null
+  warranty: string | null
 }
 
 interface ParsedCar {
@@ -213,10 +242,51 @@ function parse(form: FormData): ParsedCar {
     dcCharging: numberOrNull(form, 'dcCharging'),
     acCharging: numberOrNull(form, 'acCharging'),
     engineCapacity: intOrNull(form, 'engineCapacity'),
+    modelYear: intOrNull(form, 'modelYear'),
+    motorPowerKw: intOrNull(form, 'motorPowerKw'),
+    realWorldRange: intOrNull(form, 'realWorldRange'),
+    realWorldRangeMax: intOrNull(form, 'realWorldRangeMax'),
+    consumption: numberOrNull(form, 'consumption'),
+    consumptionMax: numberOrNull(form, 'consumptionMax'),
+    fuelConsumption: numberOrNull(form, 'fuelConsumption'),
+    fuelConsumptionMax: numberOrNull(form, 'fuelConsumptionMax'),
+    acChargingHours: numberOrNull(form, 'acChargingHours'),
+    dcChargingMinutes: intOrNull(form, 'dcChargingMinutes'),
+    dcChargingFromPct: intOrNull(form, 'dcChargingFromPct'),
+    lengthMm: intOrNull(form, 'lengthMm'),
+    widthMm: intOrNull(form, 'widthMm'),
+    heightMm: intOrNull(form, 'heightMm'),
+    wheelbaseMm: intOrNull(form, 'wheelbaseMm'),
+    groundClearanceMm: intOrNull(form, 'groundClearanceMm'),
+    groundClearanceMaxMm: intOrNull(form, 'groundClearanceMaxMm'),
+    bootCapacityL: intOrNull(form, 'bootCapacityL'),
+    kerbWeightKg: intOrNull(form, 'kerbWeightKg'),
   }
 
   for (const [key, value] of Object.entries(numeric)) {
     if (value === undefined) errors[key] = 'Enter a number, or leave blank for “not published”.'
+  }
+
+  if (typeof numeric.modelYear === 'number' && (numeric.modelYear < 1990 || numeric.modelYear > 2100)) {
+    errors.modelYear = 'Enter a year such as 2025.'
+  }
+  if (typeof numeric.dcChargingFromPct === 'number' && numeric.dcChargingFromPct > 99) {
+    errors.dcChargingFromPct = 'A starting charge, from 0 to 99 per cent.'
+  }
+  // The same span rule as range: an upper figure below the lower one would
+  // print as "21–19 kWh/100km".
+  const spans: [keyof typeof numeric, keyof typeof numeric][] = [
+    ['realWorldRange', 'realWorldRangeMax'],
+    ['consumption', 'consumptionMax'],
+    ['fuelConsumption', 'fuelConsumptionMax'],
+    ['groundClearanceMm', 'groundClearanceMaxMm'],
+  ]
+  for (const [low, high] of spans) {
+    const a = numeric[low]
+    const b = numeric[high]
+    if (typeof a === 'number' && typeof b === 'number' && b < a) {
+      errors[high] = 'The upper figure cannot be below the lower one.'
+    }
   }
 
   const connectors = CONNECTORS.filter((entry) => form.getAll('connectors').includes(entry))
@@ -233,6 +303,15 @@ function parse(form: FormData): ParsedCar {
     if (numeric.acCharging !== null && numeric.acCharging !== undefined) {
       errors.acCharging = 'A full hybrid cannot be charged. Leave this blank.'
     }
+    if (numeric.acChargingHours !== null && numeric.acChargingHours !== undefined) {
+      errors.acChargingHours = 'A full hybrid cannot be charged. Leave this blank.'
+    }
+    if (numeric.dcChargingMinutes !== null && numeric.dcChargingMinutes !== undefined) {
+      errors.dcChargingMinutes = 'A full hybrid cannot be charged. Leave this blank.'
+    }
+    if (numeric.dcChargingFromPct !== null && numeric.dcChargingFromPct !== undefined) {
+      errors.dcChargingFromPct = 'A full hybrid cannot be charged. Leave this blank.'
+    }
   }
 
   const notes = text(form, 'notes')
@@ -244,6 +323,7 @@ function parse(form: FormData): ParsedCar {
     the row be typed rather than a bag of unknowns.
   */
   const orNull = (value: number | null | undefined): number | null => value ?? null
+  const textOrNull = (key: string): string | null => text(form, key) || null
 
   return {
     errors,
@@ -270,6 +350,33 @@ function parse(form: FormData): ParsedCar {
       engineCapacity: orNull(numeric.engineCapacity),
       connectors: connectors.join(','),
       notes: notes === '' ? null : notes,
+      variant: textOrNull('variant'),
+      modelYear: orNull(numeric.modelYear),
+      bodyType: textOrNull('bodyType'),
+      driveType: textOrNull('driveType'),
+      motorPowerKw: orNull(numeric.motorPowerKw),
+      rangeStandard: textOrNull('rangeStandard'),
+      realWorldRange: orNull(numeric.realWorldRange),
+      realWorldRangeMax: orNull(numeric.realWorldRangeMax),
+      consumption: orNull(numeric.consumption),
+      consumptionMax: orNull(numeric.consumptionMax),
+      fuelConsumption: orNull(numeric.fuelConsumption),
+      fuelConsumptionMax: orNull(numeric.fuelConsumptionMax),
+      acChargingHours: orNull(numeric.acChargingHours),
+      dcChargingMinutes: orNull(numeric.dcChargingMinutes),
+      dcChargingFromPct: orNull(numeric.dcChargingFromPct),
+      batteryTech: textOrNull('batteryTech'),
+      lengthMm: orNull(numeric.lengthMm),
+      widthMm: orNull(numeric.widthMm),
+      heightMm: orNull(numeric.heightMm),
+      wheelbaseMm: orNull(numeric.wheelbaseMm),
+      groundClearanceMm: orNull(numeric.groundClearanceMm),
+      groundClearanceMaxMm: orNull(numeric.groundClearanceMaxMm),
+      bootCapacityL: orNull(numeric.bootCapacityL),
+      kerbWeightKg: orNull(numeric.kerbWeightKg),
+      availability: textOrNull('availability'),
+      distributor: textOrNull('distributor'),
+      warranty: textOrNull('warranty'),
     },
   }
 }

@@ -5,12 +5,13 @@ import { Loader2 } from '@/components/ui/icons'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
-import { cityOptions } from '@/lib/constants'
-import type { Station, StationStatus, VenueType } from '@/lib/types'
+import { AMENITY_LABEL, AMENITY_TYPES } from '@/lib/amenities'
+import { CONNECTOR_TYPES, cityOptions } from '@/lib/constants'
+import type { DayHours, OperatingHours, Station, StationStatus, VenueType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import { useAdminToast } from './AdminToast'
-import { FGRID, FieldSelect, Fld, FORM_ACTS, FORM_COL, FormCard, FormError, IN, Ico, TEXTAREA, btnClass } from './network-kit'
+import { FGRID, FieldSelect, Fld, FORM_ACTS, FORM_COL, FormCard, FormError, IN, Ico, PANEL, TEXTAREA, btnClass } from './network-kit'
 import { runAction } from './run-action'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import { VerifiedControl } from './VerifiedControl'
@@ -20,7 +21,7 @@ export interface StationFormProps {
   station?: Station
   /** Who last checked it, for the Verified control; not on the public Station. */
   verifiedBy?: string | null
-  action: (form: FormData) => Promise<{ ok: boolean; message?: string }>
+  action: (form: FormData) => Promise<{ ok: boolean; message?: string; id?: string }>
 }
 
 const STATUSES: { value: StationStatus; label: string }[] = [
@@ -51,6 +52,24 @@ const VENUES: { value: VenueType; label: string }[] = [
   { value: 'other', label: 'Other / not set' },
 ]
 
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const
+type Day = (typeof DAYS)[number]
+type HoursMode = 'unknown' | '24h' | 'custom'
+
+/** The stored hours as the form's starting state. `{}` means not known. */
+function initialHours(hours: OperatingHours | undefined): { mode: HoursMode; days: Record<Day, DayHours> } {
+  const fallback: DayHours = { open: '09:00', close: '21:00', isClosed: false }
+  const has = Boolean(hours && DAYS.some((day) => hours[day]))
+  const days = Object.fromEntries(
+    DAYS.map((day) => {
+      const stored = has ? hours![day] : undefined
+      return [day, stored ? { open: stored.isClosed ? fallback.open : stored.open, close: stored.isClosed ? fallback.close : stored.close, isClosed: stored.isClosed } : fallback]
+    }),
+  ) as Record<Day, DayHours>
+  if (!has) return { mode: 'unknown', days }
+  return { mode: hours!.is24Hours ? '24h' : 'custom', days }
+}
+
 export function StationForm({ station, verifiedBy, action }: StationFormProps) {
   const router = useRouter()
   const toast = useAdminToast()
@@ -58,6 +77,20 @@ export function StationForm({ station, verifiedBy, action }: StationFormProps) {
   const [error, setError] = React.useState<string | null>(null)
   const formRef = React.useRef<HTMLFormElement>(null)
   const { markClean, confirmLeave } = useUnsavedChanges(formRef)
+
+  // Chargers for a new station, saved with it. An existing station's chargers
+  // are listed and edited in the Chargers section of its page.
+  type NewCharger = { type: string; kw: string; ports: string }
+  const blankCharger = (): NewCharger => ({ type: CONNECTOR_TYPES[0] ?? '', kw: '', ports: '1' })
+  const [chargers, setChargers] = React.useState<NewCharger[]>(() => [blankCharger()])
+  const updateCharger = (index: number, patch: Partial<NewCharger>) =>
+    setChargers((list) => list.map((charger, i) => (i === index ? { ...charger, ...patch } : charger)))
+
+  const [hours] = React.useState(() => initialHours(station?.operatingHours))
+  const [hoursMode, setHoursMode] = React.useState<HoursMode>(hours.mode)
+  const [days, setDays] = React.useState(hours.days)
+  const updateDay = (day: Day, patch: Partial<DayHours>) => setDays((week) => ({ ...week, [day]: { ...week[day], ...patch } }))
+  const ticked = new Set((station?.amenities ?? []).filter((amenity) => amenity.available).map((amenity) => amenity.type))
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -69,7 +102,9 @@ export function StationForm({ station, verifiedBy, action }: StationFormProps) {
       if (result.ok) {
         markClean()
         toast.success(result.message ?? 'Saved.')
-        router.push('/admin/stations')
+        // A new station has no chargers yet: open it at the Chargers section
+        // so they can be added straight away.
+        router.push('id' in result && result.id ? `/admin/stations/${result.id}#station-chargers` : '/admin/stations')
         // Refresh so the list reflects the write immediately rather than
         // showing the router's cached copy of the previous page.
         router.refresh()
@@ -219,6 +254,170 @@ export function StationForm({ station, verifiedBy, action }: StationFormProps) {
 
         </div>
       </FormCard>
+
+      <FormCard title="Opening hours" sub="Shown on the station page and used for the open / closed badge on the map." i={3}>
+        <div className="mt-[22px] flex flex-wrap gap-2" role="radiogroup" aria-label="Opening hours">
+          {(
+            [
+              ['unknown', 'Not known'],
+              ['24h', 'Open 24 hours'],
+              ['custom', 'Set times per day'],
+            ] as [HoursMode, string][]
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className={cn(
+                'cursor-pointer rounded-full border-[1.5px] px-4 py-2 text-sm font-medium transition-colors',
+                hoursMode === value ? 'border-ink bg-ink text-white' : 'border-ink/[.12] bg-white text-ink hover:border-ink/30',
+              )}
+            >
+              <input type="radio" name="hoursMode" value={value} checked={hoursMode === value} onChange={() => setHoursMode(value)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </div>
+        {hoursMode === 'custom' ? (
+          <ul className="m-0 mt-4 grid list-none gap-2 p-0">
+            {DAYS.map((day) => {
+              const entry = days[day]
+              const label = day[0]!.toUpperCase() + day.slice(1)
+              return (
+                <li key={day} className={cn(PANEL, 'flex flex-wrap items-center gap-3 px-4 py-3')}>
+                  <span className="w-28 font-medium text-ink">{label}</span>
+                  <input
+                    type="time"
+                    name={`hours-${day}-open`}
+                    value={entry.open}
+                    disabled={entry.isClosed}
+                    onChange={(event) => updateDay(day, { open: event.target.value })}
+                    aria-label={`${label} opens`}
+                    className={cn(IN, 'w-44 font-mono disabled:opacity-40')}
+                  />
+                  <span className="text-muted">to</span>
+                  <input
+                    type="time"
+                    name={`hours-${day}-close`}
+                    value={entry.close}
+                    disabled={entry.isClosed}
+                    onChange={(event) => updateDay(day, { close: event.target.value })}
+                    aria-label={`${label} closes`}
+                    className={cn(IN, 'w-44 font-mono disabled:opacity-40')}
+                  />
+                  <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-muted">
+                    <input
+                      type="checkbox"
+                      name={`hours-${day}-closed`}
+                      checked={entry.isClosed}
+                      onChange={(event) => updateDay(day, { isClosed: event.target.checked })}
+                      className="h-4 w-4 accent-ink"
+                    />
+                    Closed
+                  </label>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+        <p className="m-0 mt-3 text-[13px] text-muted">
+          {hoursMode === 'unknown'
+            ? 'The station page shows no hours rather than guessing.'
+            : hoursMode === '24h'
+              ? 'Shown as open 24 hours, every day.'
+              : 'A closing time earlier than the opening time runs past midnight.'}
+        </p>
+      </FormCard>
+
+      <FormCard title="Amenities" sub="What a driver finds at or beside the charger. Shown on the station page and used by the map's amenity filter." i={4}>
+        <div className="mt-[22px] flex flex-wrap gap-2.5">
+          {AMENITY_TYPES.map((type) => (
+            <label key={type} className={cn(PANEL, 'flex cursor-pointer items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-ink')}>
+              <input type="checkbox" name="amenities" value={type} defaultChecked={ticked.has(type)} className="h-4 w-4 accent-ink" />
+              {AMENITY_LABEL[type]}
+            </label>
+          ))}
+        </div>
+      </FormCard>
+
+      {station ? null : (
+        <FormCard
+          title="Chargers"
+          sub="Connector type, peak power and ports for each charger here. Leave kW empty if it has not been published."
+          i={5}
+          action={
+            <button type="button" onClick={() => setChargers((list) => [...list, blankCharger()])} className={btnClass('line', 'sm')}>
+              <Ico name="plus" />
+              Add charger
+            </button>
+          }
+        >
+          {chargers.length === 0 ? (
+            <div className="mt-[22px] rounded-2xl border-[1.5px] border-dashed border-ink/15 bg-paper px-4 py-7 text-center text-sm text-muted">
+              No chargers yet. You can also add them later from the station&rsquo;s page.
+            </div>
+          ) : (
+            <ul className="m-0 mt-[22px] grid list-none gap-3 p-0">
+              {chargers.map((charger, index) => (
+                <li key={index} className={cn(PANEL, 'flex flex-wrap items-end gap-3 p-3.5')}>
+                  <input type="hidden" name="chargerType" value={charger.type} />
+                  <input type="hidden" name="chargerKw" value={charger.kw} />
+                  <input type="hidden" name="chargerPorts" value={charger.ports} />
+                  <span className="mr-1 grid h-[52px] place-items-center self-end font-display text-lg text-ink">{index + 1}</span>
+                  <span className="grid min-w-[9rem] flex-1 gap-2">
+                    <span className="text-[13px] font-medium text-muted">Connector</span>
+                    <FieldSelect
+                      value={charger.type}
+                      onChange={(event) => updateCharger(index, { type: event.target.value })}
+                      aria-label={`Charger ${index + 1} connector type`}
+                    >
+                      {CONNECTOR_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </FieldSelect>
+                  </span>
+                  <span className="grid w-28 gap-2">
+                    <span className="text-[13px] font-medium text-muted">Peak kW</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000}
+                      step="any"
+                      inputMode="decimal"
+                      placeholder="e.g. 60"
+                      value={charger.kw}
+                      onChange={(event) => updateCharger(index, { kw: event.target.value })}
+                      aria-label={`Charger ${index + 1} peak power in kW`}
+                      className={cn(IN, 'font-mono')}
+                    />
+                  </span>
+                  <span className="grid w-24 gap-2">
+                    <span className="text-[13px] font-medium text-muted">Ports</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      inputMode="numeric"
+                      value={charger.ports}
+                      onChange={(event) => updateCharger(index, { ports: event.target.value })}
+                      aria-label={`Charger ${index + 1} port count`}
+                      className={cn(IN, 'font-mono')}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setChargers((list) => list.filter((_, i) => i !== index))}
+                    aria-label={`Remove charger ${index + 1}`}
+                    className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-[1.5px] border-ink/[.09] bg-white text-muted transition-colors duration-200 hover:border-[#e2a48c] hover:bg-[rgba(255,90,31,.08)] hover:text-[#b23b0d] [&_svg]:h-[18px] [&_svg]:w-[18px]"
+                  >
+                    <Ico name="trash" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </FormCard>
+      )}
 
       {error ? <FormError>{error}</FormError> : null}
 

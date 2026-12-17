@@ -1,10 +1,11 @@
 // src/app/admin/(protected)/stations/[id]/page.tsx
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BOOKINGS_LIVE } from '@/lib/bookings-live'
 
 import { AdminHeader } from '@/components/admin/AdminHeader'
 import { ActivityPanel } from '@/components/admin/ActivityPanel'
-import { FORM_COL, FormCard, Ico, Note, StatusPill } from '@/components/admin/network-kit'
+import { AddLink, FORM_COL, FormCard, Ico, Note, StatusPill } from '@/components/admin/network-kit'
 import { StationForm } from '@/components/admin/StationForm'
 import { StationPhotoManager } from '@/components/admin/StationPhotoManager'
 import { ChargerStatusBoard } from '@/components/business/host/ChargerStatusBoard'
@@ -32,7 +33,7 @@ export default async function EditStationPage({ params }: { params: { id: string
     prisma.connector.findMany({
       where: { stationId: station.id },
       orderBy: { id: 'asc' },
-      select: { id: true, type: true, maxPowerKw: true, ports: true, liveStatus: true, liveStatusAt: true },
+      select: { id: true, type: true, maxPowerKw: true, ports: true, availablePorts: true, status: true, liveStatus: true, liveStatusAt: true },
     }),
     getPlatformPolicy(),
     // Who last verified it: shown in the admin only, so not on the public Station.
@@ -71,6 +72,43 @@ export default async function EditStationPage({ params }: { params: { id: string
 
       <div className="grid gap-3.5">
         <StationForm station={station} verifiedBy={checkedBy?.verifiedBy} action={update} />
+
+        {/* The chargers at this station: type, peak power and ports. These are
+            what the station list counts as Connectors, Ports free and Peak. */}
+        <div className={FORM_COL}>
+          <FormCard
+            id="station-chargers"
+            title="Chargers"
+            sub="Each connector's type, peak power and ports. The map, the station page and the Connectors, Ports free and Peak columns all read from these."
+            action={<AddLink href={`/admin/connectors/new?station=${encodeURIComponent(station.id)}`}>Add connector</AddLink>}
+          >
+            <div className="mt-[22px]">
+              {connectors.length === 0 ? (
+                <Note tone="warn">No chargers yet. Add one so drivers can see the plug type, power and ports.</Note>
+              ) : (
+                <ul className="grid gap-2">
+                  {connectors.map((connector) => (
+                    <li key={connector.id}>
+                      <Link
+                        href={`/admin/connectors/${connector.id}`}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/[.09] bg-white px-4 py-3 text-sm no-underline transition-colors duration-200 hover:border-ink"
+                      >
+                        <span className="font-semibold text-ink">
+                          {connector.type} · {connector.maxPowerKw > 0 ? `${connector.maxPowerKw} kW` : 'power not stated'}
+                        </span>
+                        <span className="inline-flex items-center gap-3 text-muted">
+                          {connector.availablePorts} of {connector.ports} {connector.ports === 1 ? 'port' : 'ports'} free
+                          <StatusPill status={connector.status} />
+                          <span className="font-semibold text-ink">Edit</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </FormCard>
+        </div>
 
         <div className={FORM_COL}>
           <StationPhotoManager stationId={station.id} stationName={station.name} photos={station.photos} />

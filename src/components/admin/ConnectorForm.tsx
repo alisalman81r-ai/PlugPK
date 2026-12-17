@@ -27,6 +27,8 @@ export interface ConnectorFormProps {
   stationId?: string
   stations: StationOption[]
   action: (stationId: string, form: FormData) => Promise<{ ok: boolean; message?: string }>
+  /** Where to go after saving (the station page when opened from it). */
+  returnTo?: string
 }
 
 /**
@@ -42,7 +44,7 @@ const STATUS_LABEL: Record<(typeof STATUSES)[number], string> = {
   offline: 'Offline',
 }
 
-export function ConnectorForm({ connector, stationId, stations, action }: ConnectorFormProps) {
+export function ConnectorForm({ connector, stationId, stations, action, returnTo = '/admin/connectors' }: ConnectorFormProps) {
   const router = useRouter()
   const toast = useAdminToast()
   const [isPending, startTransition] = React.useTransition()
@@ -76,7 +78,7 @@ export function ConnectorForm({ connector, stationId, stations, action }: Connec
       if (result.ok) {
         markClean()
         toast.success(result.message ?? 'Saved.')
-        router.push('/admin/connectors')
+        router.push(returnTo)
         router.refresh()
       } else {
         setError(result.message ?? 'Could not save.')
@@ -197,7 +199,7 @@ export function ConnectorForm({ connector, stationId, stations, action }: Connec
         <button
           type="button"
           onClick={() => {
-            if (confirmLeave()) router.push('/admin/connectors')
+            if (confirmLeave()) router.push(returnTo)
           }}
           className={btnClass('line')}
         >

@@ -72,6 +72,8 @@ export function targetHref(targetType: string, targetId: string | null): string 
       return '/admin/app/releases'
     case 'platform':
       return '/admin/bookings'
+    case 'club':
+      return `/admin/clubs/${targetId}`
     default:
       // Posts, comments and reviews are moderated from their lists and have
       // no page of their own.
@@ -97,6 +99,7 @@ export const AUDIT_TARGETS = [
   'member',
   'app-release',
   'platform',
+  'club',
 ] as const
 
 /** Absolute time in Pakistan, so the log reads the same from any server. */

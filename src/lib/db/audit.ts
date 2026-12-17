@@ -29,6 +29,7 @@ export type AuditTarget =
   | 'member'
   | 'app-release'
   | 'platform'
+  | 'club'
 
 export async function logAdminAction(
   actor: AdminActor,

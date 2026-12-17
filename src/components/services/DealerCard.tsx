@@ -85,9 +85,9 @@ export function DealerCard({ dealer, showCity = false }: DealerCardProps) {
   const website = ownSite && brandHosts.has(hostOf(ownSite)) ? null : ownSite
   const phone = dealer.phone?.trim()
   const street = [dealer.address.street, dealer.address.area].filter((part) => part && part.trim()).join(', ')
-  // The hours as the brand list gives them, recorded in the description by
-  // scripts/import-dealers.ts. The list it was read from is not shown.
-  const hours = dealer.description.match(/Hours as listed: (.+?)\.(?: |$)/)?.[1] ?? null
+  // The hours recorded in the description by scripts/import-dealers.ts
+  // ("Hours: …"; rows written before 17 December 2026 read "Hours as listed: …").
+  const hours = dealer.description.match(/Hours(?: as listed)?: (.+?)\.(?: |$)/)?.[1] ?? null
 
   return (
     <article className={cn(CARD, 'flex flex-col px-5 py-5 sm:px-6')}>

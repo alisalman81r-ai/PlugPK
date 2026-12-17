@@ -89,27 +89,12 @@ const slugify = (text: string) =>
     .replace(/[\s_-]+/g, '-')
     .slice(0, 80)
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '')
-  } catch {
-    return url
-  }
-}
-
 /**
  * Read from an archived copy rather than the live page. Such a dealer is
  * imported as `pending`, so it reaches no public page until an operator has
  * checked it against the brand's live list and approved it in /admin/services.
  */
 const ARCHIVE = /^https?:\/\/web\.archive\.org\/web\/(\d{4})(\d{2})\d*\/(.+)$/
-
-function sourceLabel(url: string): string {
-  const archived = url.match(ARCHIVE)
-  if (!archived) return hostOf(url)
-  const month = new Date(Number(archived[1]), Number(archived[2]) - 1).toLocaleString('en-US', { month: 'short' })
-  return `${hostOf(archived[3] ?? url)} (archived copy, ${month} ${archived[1]})`
-}
 
 /**
  * Whether the source's own label says this place sells cars.
@@ -149,10 +134,9 @@ function firstPhone(text: string | null): string {
 function describe(entry: DealerEntry): string {
   const brands = entry.brands.join(' and ')
   const parts = [`Authorized ${brands} dealer${entry.type ? ` (${entry.type})` : ''}.`]
-  if (entry.hours) parts.push(`Hours as listed: ${entry.hours}.`)
+  if (entry.hours) parts.push(`Hours: ${entry.hours}.`)
   const phone = entry.phone?.trim()
-  if (phone && phone !== firstPhone(phone)) parts.push(`Contact as listed: ${phone}.`)
-  parts.push(`Listed on ${sourceLabel(entry.source_url)}, checked ${entry.checked_on}.`)
+  if (phone && phone !== firstPhone(phone)) parts.push(`Contact: ${phone}.`)
   return parts.join(' ').replace(/\.\./g, '.')
 }
 

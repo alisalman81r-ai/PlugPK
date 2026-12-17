@@ -53,6 +53,7 @@ const TYPE_LABEL: Record<(typeof AUDIT_TARGETS)[number], string> = {
   member: 'Members',
   'app-release': 'App updates',
   platform: 'Platform settings',
+  club: 'Clubs',
 }
 
 export default async function AdminActivityPage({

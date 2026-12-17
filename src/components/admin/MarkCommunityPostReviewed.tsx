@@ -14,8 +14,8 @@ import { runAction } from './run-action'
 /**
  * Clears a post from the "not yet reviewed" queue.
  *
- * Optimistic: inside a ReviewQueueItem the click hides this tick and moves the
- * post to the bottom straight away, and the save runs behind it. A failure is
+ * Optimistic: inside a ReviewQueueItem the click hides this tick straight away
+ * (the post keeps its place), and the save runs behind it. A failure is
  * said out loud and the post goes back to unreviewed, rather than leaving the
  * screen claiming something the database does not.
  */

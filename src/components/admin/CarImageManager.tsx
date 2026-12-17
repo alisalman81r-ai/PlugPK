@@ -42,7 +42,8 @@ export interface CarImageManagerProps {
   carId: string
   carName: string
   image: string | null
-  credit: ImageCredit | undefined
+  /** Photographer and licence only: the file page it came from is not sent to the portal. */
+  credit: Pick<ImageCredit, 'author' | 'licence'> | undefined
 }
 
 type Status = { kind: 'idle' } | { kind: 'busy'; label: string } | { kind: 'done'; message: string } | { kind: 'error'; message: string }

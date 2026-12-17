@@ -80,6 +80,8 @@ const PAKISTAN: [[number, number], [number, number]] = [
 ]
 
 const ms = (duration: number) => (prefersReduced() ? 0 : duration)
+/** How long a charger's hover card takes to fade out once the pointer leaves it. */
+const CARD_FADE_MS = 140
 const lngLat = (c: Coordinates): [number, number] => [c.lng, c.lat]
 
 /** The road route through a plan's points, fetched from /api/route-geometry. */
@@ -229,23 +231,47 @@ export function RouteMap({
 
   /* ── A charger's card (any charger that is not a stop) ──────────────── */
 
-  // Hover shows it; a click pins it until the map is clicked or Escape. A short
-  // delay before a hover card closes lets the pointer cross onto the card.
+  // Hover shows it; a click pins it until the map is clicked or Escape. Leaving
+  // a dot waits a moment before closing, so the pointer can cross onto the
+  // card; leaving the card closes it at once. Either way it fades out.
   const [peek, setPeek] = React.useState<{ id: string; pinned: boolean } | null>(null)
+  const [fading, setFading] = React.useState(false)
+  const peekRef = React.useRef(peek)
+  peekRef.current = peek
   const closeTimer = React.useRef<number | null>(null)
-  const keepPeek = () => {
+  const clearCloseTimer = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current)
     closeTimer.current = null
+  }
+  const keepPeek = () => {
+    clearCloseTimer()
+    setFading(false)
   }
   const hoverStation = (id: string) => {
     keepPeek()
     setPeek((prev) => (prev?.pinned ? prev : { id, pinned: false }))
   }
-  const leaveStation = () => {
-    keepPeek()
-    closeTimer.current = window.setTimeout(() => setPeek((prev) => (prev?.pinned ? prev : null)), 220)
+  // Fades the hover card out, then removes it. A pinned card stays.
+  const fadeOutPeek = () => {
+    clearCloseTimer()
+    if (!peekRef.current || peekRef.current.pinned) return
+    setFading(true)
+    closeTimer.current = window.setTimeout(
+      () => {
+        closeTimer.current = null
+        setFading(false)
+        setPeek((prev) => (prev?.pinned ? prev : null))
+      },
+      ms(CARD_FADE_MS),
+    )
   }
-  React.useEffect(() => () => keepPeek(), [])
+  const leaveStation = () => {
+    // Already on its way out: a further move over the map must not push the
+    // close back, which kept the card up for as long as the pointer moved.
+    if (closeTimer.current) return
+    closeTimer.current = window.setTimeout(fadeOutPeek, 220)
+  }
+  React.useEffect(() => clearCloseTimer, [])
   React.useEffect(() => {
     if (!peek) return
     const onKey = (event: KeyboardEvent) => {
@@ -421,12 +447,22 @@ export function RouteMap({
           setPeek(typeof id === 'string' ? { id, pinned: true } : null)
         }}
         onMouseMove={(event) => {
+          // A move over a card or a marker bubbles up to the map too, which would
+          // read the dot under the card: it closed the card, or switched it to
+          // another charger, as the pointer crossed onto it. Only moves on the
+          // map itself count; the card and markers have their own enter/leave.
+          if (event.originalEvent.target !== event.target.getCanvas()) return
           const id = event.features?.[0]?.properties?.id
           event.target.getCanvas().style.cursor = typeof id === 'string' ? 'pointer' : ''
           if (typeof id === 'string') hoverStation(id)
           else if (peek && !peek.pinned && !onTheWay.has(peek.id)) leaveStation()
         }}
-        onMouseLeave={() => leaveStation()}
+        // The same for leaving: the card sits inside the map, so every move between
+        // its own parts also reaches the map as a "mouse out", and each one started
+        // the close timer while the pointer was still on the card.
+        onMouseLeave={(event) => {
+          if (event.originalEvent.target === event.target.getCanvas()) leaveStation()
+        }}
         onLoad={(event) => {
           const map = event.target
           map.touchZoomRotate.disableRotation()
@@ -526,7 +562,12 @@ export function RouteMap({
             style={{ zIndex: 30 }}
             onClick={(event) => event.originalEvent.stopPropagation()}
           >
-            <CardPlacement key={peekStation.id} onMouseEnter={keepPeek} onMouseLeave={() => (peek.pinned ? undefined : leaveStation())}>
+            <CardPlacement
+              key={peekStation.id}
+              fading={fading && !peek.pinned}
+              onMouseEnter={keepPeek}
+              onMouseLeave={() => (peek.pinned ? undefined : fadeOutPeek())}
+            >
               <StationCard
                 station={peekStation}
                 offKm={onTheWay.get(peekStation.id) ?? null}
@@ -871,10 +912,13 @@ function Figure({ label, value, tone }: { label: string; value: string; tone: 'p
  */
 function CardPlacement({
   children,
+  fading = false,
   onMouseEnter,
   onMouseLeave,
 }: {
   children: React.ReactNode
+  /** On its way out: fades and settles back slightly before it is removed. */
+  fading?: boolean
   onMouseEnter: () => void
   onMouseLeave: () => void
 }) {
@@ -903,7 +947,13 @@ function CardPlacement({
       ref={ref}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      style={{ marginLeft: place.dx, visibility: measured ? 'visible' : 'hidden' }}
+      style={{
+        marginLeft: place.dx,
+        visibility: measured ? 'visible' : 'hidden',
+        opacity: fading ? 0 : 1,
+        scale: fading ? '0.97' : '1',
+        transition: `opacity ${CARD_FADE_MS}ms ease-out, scale ${CARD_FADE_MS}ms ease-out`,
+      }}
       className={cn('absolute left-1/2 -translate-x-1/2 cursor-default', place.below ? 'top-full pt-4' : 'bottom-full pb-4')}
     >
       {children}

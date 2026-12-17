@@ -345,14 +345,14 @@ export function ServiceForm({ service, status, verifiedBy, action, owner }: Serv
       {/*
         The researched profile behind EV Charger Installers & Suppliers and EV
         Roadside Assistance listings: verification level, charger types,
-        power, connectors, coverage, social links and source URLs. JSON, so a
+        power, connectors, coverage and social links. JSON, so a
         field can be added without a schema change; the save checks it and
         keeps only the known fields. Empty for an ordinary listing.
       */}
       {simple ? null : (
       <FormCard
         title="Research profile"
-        sub={<>JSON. Needs <code>verification</code> (verified, partially-verified or unverified) and a <code>sources</code> list of {'{ label, url }'}. Leave empty for a listing without one. See data/research/ev-providers.json for the full shape.</>}
+        sub={<>JSON. Needs <code>verification</code> (verified, partially-verified or unverified). Leave empty for a listing without one. See data/research/ev-providers.json for the full shape.</>}
         i={4}
       >
         <Fld label="Profile (JSON)" htmlFor="profile" full>

@@ -53,6 +53,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
       { label: 'Cars', href: '/admin/cars', icon: 'car' },
       { label: 'Services', href: '/admin/services', icon: 'wrench' },
       { label: 'Community', href: '/admin/community', icon: 'chat' },
+      { label: 'Clubs', href: '/admin/clubs', icon: 'users' },
       { label: 'Reviews', href: '/admin/reviews', icon: 'star' },
     ],
   },

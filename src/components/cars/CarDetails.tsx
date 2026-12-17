@@ -529,7 +529,7 @@ export function CarDetails({ car, pool, dealers = [] }: CarDetailsProps) {
                 {/* The sources behind this list stay in src/data/car-features.ts
                     for the admin; the public page names no other site. */}
                 <p className="border-t border-ink/10 pt-4 text-xs leading-relaxed text-muted">
-                  Equipment as listed for the Pakistan model. Checked {features.checked}. Confirm with the dealer before
+                  Equipment for the Pakistan model. Checked {features.checked}. Confirm with the dealer before
                   you buy.
                 </p>
               </div>

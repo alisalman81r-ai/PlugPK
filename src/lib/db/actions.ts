@@ -5,6 +5,7 @@ import type { Prisma } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 import { randomUUID } from 'node:crypto'
 
+import { parseAmenities } from '@/lib/amenities'
 import { CONNECTOR_TYPES, SERVICE_CATEGORY_KEYS } from '@/lib/constants'
 import { normalizeServiceProfile } from '@/lib/service-profile'
 import { nextVerification } from '@/lib/station-verification'
@@ -43,6 +44,8 @@ import { getCurrentUser } from './session-actions'
 export interface ActionResult {
   ok: boolean
   message?: string
+  /** The new record's id, when the action created one. */
+  id?: string
 }
 
 const DENIED: ActionResult = {
@@ -179,6 +182,64 @@ const VENUE_TYPES: VenueType[] = [
   'other',
 ]
 
+/**
+ * The station form's Opening hours section, as the stored JSON.
+ *
+ * Three answers: not known (`{}`, which the public page shows as no hours at
+ * all rather than "Closed"), open 24 hours, or a time per day. 24 hours is
+ * written the way the existing rows already store it (00:00–23:59 every day).
+ * A closing time before the opening time runs past midnight; the public page
+ * reads it that way (components/map/hours.ts).
+ */
+function readStationHours(form: FormData): { ok: true; value: string } | { ok: false; message: string } {
+  const mode = readString(form, 'hoursMode')
+  if (mode === '' || mode === 'unknown') return { ok: true, value: '{}' }
+  if (mode === '24h') {
+    const day = { open: '00:00', close: '23:59', isClosed: false }
+    return { ok: true, value: JSON.stringify({ is24Hours: true, ...Object.fromEntries(STATION_DAYS.map((d) => [d, day])) }) }
+  }
+  if (mode !== 'custom') return { ok: false, message: 'Choose how the opening hours are set.' }
+  const week: Record<string, unknown> = { is24Hours: false }
+  for (const day of STATION_DAYS) {
+    const label = day[0]!.toUpperCase() + day.slice(1)
+    if (form.get(`hours-${day}-closed`) === 'on') {
+      week[day] = { open: '00:00', close: '00:00', isClosed: true }
+      continue
+    }
+    const open = readString(form, `hours-${day}-open`)
+    const close = readString(form, `hours-${day}-close`)
+    const clock = /^([01]\d|2[0-3]):[0-5]\d$/
+    if (!clock.test(open) || !clock.test(close)) {
+      return { ok: false, message: `${label}: enter an opening and a closing time, or tick Closed.` }
+    }
+    if (open === close) return { ok: false, message: `${label}: the closing time is the same as the opening time.` }
+    week[day] = { open, close, isClosed: false }
+  }
+  if (STATION_DAYS.every((day) => (week[day] as { isClosed: boolean }).isClosed)) {
+    return { ok: false, message: 'Every day is ticked Closed. Open at least one day, or set the hours to Not known.' }
+  }
+  return { ok: true, value: JSON.stringify(week) }
+}
+
+/** The amenity types in a stored column, in their stored order. */
+function storedTypes(column: string | null | undefined): string[] {
+  try {
+    const list = JSON.parse(column ?? '[]') as { type?: string }[]
+    return Array.isArray(list) ? list.map((entry) => entry?.type ?? '').filter(Boolean) : []
+  } catch {
+    return []
+  }
+}
+
+/** Position in the stored list; anything not in it sorts after. */
+function rank(order: string[], type: string): number {
+  const index = order.indexOf(type)
+  return index === -1 ? order.length : index
+}
+
+/** Stored order, Sunday first, matching the existing rows. */
+const STATION_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+
 export async function saveStation(id: string | null, form: FormData): Promise<ActionResult> {
   const admin = await actor()
   if (!admin) return DENIED
@@ -201,6 +262,33 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
   const status = readString(form, 'status') as StationStatus
   if (!STATION_STATUSES.includes(status)) return { ok: false, message: 'Choose a status from the list.' }
 
+  // Chargers entered with a new station (the create form's Chargers section).
+  // The same rules as saveConnector; an existing station's chargers are edited
+  // from its page instead.
+  const chargers: { type: string; maxPowerKw: number; ports: number }[] = []
+  if (!id) {
+    const types = form.getAll('chargerType').map(String)
+    const kws = form.getAll('chargerKw').map(String)
+    const portCounts = form.getAll('chargerPorts').map(String)
+    for (let i = 0; i < types.length; i++) {
+      const type = types[i]!.trim()
+      const kwText = (kws[i] ?? '').trim()
+      if (!type && !kwText) continue
+      if (!CONNECTOR_TYPES.includes(type as (typeof CONNECTOR_TYPES)[number])) {
+        return { ok: false, message: `Charger ${i + 1}: choose a connector type from the list.` }
+      }
+      const maxPowerKw = kwText === '' ? 0 : Number(kwText)
+      if (!Number.isFinite(maxPowerKw) || maxPowerKw < 0 || maxPowerKw > 1000) {
+        return { ok: false, message: `Charger ${i + 1}: peak power must be a number of kilowatts from 0 (not published) to 1000.` }
+      }
+      const portsNumber = Number((portCounts[i] ?? '').trim() || 1)
+      if (!Number.isFinite(portsNumber)) return { ok: false, message: `Charger ${i + 1}: ports must be a number.` }
+      const ports = Math.max(0, Math.round(portsNumber))
+      if (ports > 100) return { ok: false, message: `Charger ${i + 1}: a connector cannot have more than 100 ports.` }
+      chargers.push({ type, maxPowerKw, ports })
+    }
+  }
+
   const venueType = (readString(form, 'venueType') || 'other') as VenueType
   if (!VENUE_TYPES.includes(venueType)) return { ok: false, message: 'Choose a venue from the list.' }
 
@@ -213,12 +301,34 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
   const slug = readSlug(form, `${name.value}-${city.value}`)
   if (!slug) return { ok: false, message: 'Enter a URL slug using letters and numbers.' }
 
+  const hours = readStationHours(form)
+  if (!hours.ok) return hours
+
   // Verified is the team's own check and lasts six months. Saving other edits
   // keeps the date it already has; only switching it on or ticking "Checked
   // again today" sets a new one (lib/station-verification.ts).
   const previous = id
-    ? await prisma.station.findUnique({ where: { id }, select: { isVerified: true, verifiedAt: true, verifiedBy: true } })
+    ? await prisma.station.findUnique({ where: { id }, select: { isVerified: true, verifiedAt: true, verifiedBy: true, amenities: true } })
     : null
+
+  // Ticked amenities, known types only. A note already stored on one that
+  // stays ticked ("In Zeta Mall") is kept; the form has no note field.
+  const previousNotes = new Map<string, string>()
+  try {
+    for (const entry of JSON.parse(previous?.amenities ?? '[]') as { type?: string; note?: string }[]) {
+      if (entry?.type && entry.note) previousNotes.set(entry.type, entry.note)
+    }
+  } catch {
+    // An unreadable column keeps no notes; the ticks below are still saved.
+  }
+  // Stored order is kept for amenities already listed; new ticks go after them.
+  const tickedTypes = parseAmenities(form.getAll('amenities').map(String))
+  const storedOrder = storedTypes(previous?.amenities)
+  tickedTypes.sort((x, y) => rank(storedOrder, x) - rank(storedOrder, y))
+  const amenities = tickedTypes.map((type) => {
+    const note = previousNotes.get(type)
+    return note ? { type, available: true, note } : { type, available: true }
+  })
   const verification = nextVerification(
     previous,
     { on: form.get('isVerified') === 'on', renew: form.get('verifyRenew') === 'on' },
@@ -252,11 +362,14 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
     ...verification,
     phone: phone.value,
     website: website.value,
+    operatingHours: hours.value,
+    amenities: JSON.stringify(amenities),
     // Photos are not on this form: StationPhotoManager owns photos and the
     // cover, through setStationPhotos below, so saving the details can never
     // undo a photo change made on the same page.
   }
 
+  let createdId: string | undefined
   try {
     if (id) {
       const before = await prisma.station.findUnique({ where: { id }, select: { slug: true } })
@@ -273,9 +386,26 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
       // A UUID rather than Date.now(): two stations created in the same
       // millisecond (a double-submit) got the same id and the second failed.
       const newId = `stn-${randomUUID()}`
-      await prisma.station.create({ data: { ...data, id: newId } })
+      const connectorRows = chargers.map((charger) => ({
+        ...charger,
+        id: `con-${randomUUID()}`,
+        stationId: newId,
+        availablePorts: charger.ports,
+        status: 'available',
+        compatibleVehicles: '[]',
+      }))
+      // One transaction: the station and its chargers are saved together or not at all.
+      await prisma.$transaction([
+        prisma.station.create({ data: { ...data, id: newId } }),
+        ...connectorRows.map((row) => prisma.connector.create({ data: row })),
+      ])
+      createdId = newId
       revalidateStationSurfaces(slug)
+      revalidatePath('/admin/connectors')
       await logAdminAction(admin, 'station.create', 'station', newId, `${data.name}, ${data.city}`)
+      for (const row of connectorRows) {
+        await logAdminAction(admin, 'connector.create', 'connector', row.id, `${row.type} ${row.maxPowerKw} kW at ${data.name}`)
+      }
       if (verification.isVerified) await logAdminAction(admin, 'station.verify', 'station', newId, data.name)
     }
   } catch (error) {
@@ -287,7 +417,13 @@ export async function saveStation(id: string | null, form: FormData): Promise<Ac
   }
 
   revalidatePath('/admin/stations')
-  return { ok: true, message: id ? 'Station saved.' : 'Station created.' }
+  return id ? { ok: true, message: 'Station saved.' } : {
+        ok: true,
+        message: chargers.length
+          ? `Station created with ${chargers.length} ${chargers.length === 1 ? 'charger' : 'chargers'}.`
+          : 'Station created. Add its chargers below.',
+        id: createdId,
+      }
 }
 
 /**
@@ -420,9 +556,6 @@ export async function saveService(id: string | null, form: FormData): Promise<Ac
     const normalized = normalizeServiceProfile(parsed)
     if (!normalized) {
       return { ok: false, message: 'The research profile needs "verification": verified, partially-verified or unverified.' }
-    }
-    if (!normalized.sources.length) {
-      return { ok: false, message: 'The research profile needs at least one source URL in "sources".' }
     }
     profile = JSON.stringify(normalized)
   }

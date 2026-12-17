@@ -557,12 +557,11 @@ export async function listCommunityPage(options: {
     prisma.communityPost.findMany({
       where,
       /*
-        A review queue: everything not yet reviewed comes first, newest first,
-        and a post drops to the bottom the moment it is marked reviewed —
-        reviewed posts are ordered by when they were reviewed, so the one just
-        handled is the last in the list, not stuck where it was.
+        Newest post first, always. Reviewing a post no longer moves it: it
+        stays in its place by date, and posts still to review carry the "New"
+        mark (and can be filtered on their own).
       */
-      orderBy: [{ adminViewedAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       ...pageWindow(options.page),
       include: {
         // Counted from real rows: the stored likeCount/commentCount columns

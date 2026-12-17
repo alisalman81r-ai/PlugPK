@@ -3,7 +3,6 @@
 
 import * as React from 'react'
 
-import { cn } from '@/lib/utils'
 
 /**
  * Optimistic review state for one post in the community queue.
@@ -12,10 +11,9 @@ import { cn } from '@/lib/utils'
  * the audit row, then a re-render of the entire page against a database in
  * another region — before anything on screen changed, which read as a frozen
  * button. Now the click is answered at once: the tick and the "Not reviewed"
- * badge go, and the post drops to the bottom of the list (CSS `order` inside
- * the list's flex column, so no re-sorting of server-rendered markup). The
- * save carries on in the background and is rolled back with a message if it
- * fails.
+ * badge go. The post keeps its place: the list is newest first whether a post
+ * is reviewed or not. The save carries on in the background and is rolled
+ * back with a message if it fails.
  */
 
 interface ReviewState {
@@ -42,16 +40,11 @@ export function ReviewQueueItem({
   // When the server's fresh render arrives it is the truth again.
   React.useEffect(() => setReviewed(initiallyReviewed), [initiallyReviewed])
 
-  const justReviewed = reviewed && !initiallyReviewed
   const value = React.useMemo(() => ({ reviewed, setReviewed }), [reviewed])
 
   return (
     <ReviewContext.Provider value={value}>
-      <article
-        className={cn(className, 'transition-opacity duration-300', justReviewed && 'opacity-75')}
-        // Order 1 sends a post reviewed on this screen after every other post.
-        style={justReviewed ? { order: 1 } : undefined}
-      >
+      <article className={className}>
         {children}
       </article>
     </ReviewContext.Provider>

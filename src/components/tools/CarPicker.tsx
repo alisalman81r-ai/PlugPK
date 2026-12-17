@@ -2,6 +2,7 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 
 import { Check, ChevronDown, Search, X } from '@/components/ui/icons'
 import type { MyCar } from '@/hooks/useMyCar'
@@ -84,6 +85,22 @@ export function CarPicker({ id, label, cars, value, onChange, noneLabel, placeho
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
   const listRef = React.useRef<HTMLUListElement>(null)
+  const sheetRef = React.useRef<HTMLDivElement>(null)
+
+  /*
+    On a phone the list is a bottom sheet. Inside the page it sat under the
+    bottom navigation, and an animated ancestor turned its fixed position into
+    one relative to the form, so only its search box showed. It is drawn in a
+    portal on <body> there instead. The desktop menu stays in place.
+  */
+  const [isPhone, setIsPhone] = React.useState(false)
+  React.useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)')
+    const update = () => setIsPhone(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
 
   const selected = cars.find((c) => c.slug === value) ?? null
   const labelId = `${id}-label`
@@ -129,7 +146,8 @@ export function CarPicker({ id, label, cars, value, onChange, noneLabel, placeho
     if (!open) return
     inputRef.current?.focus()
     const onDown = (e: MouseEvent | TouchEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+      const t = e.target as Node
+      if (rootRef.current && !rootRef.current.contains(t) && !sheetRef.current?.contains(t)) setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('touchstart', onDown)
@@ -222,14 +240,16 @@ export function CarPicker({ id, label, cars, value, onChange, noneLabel, placeho
       ) : null}
       {hint ? <div className="mt-2.5">{hint}</div> : null}
 
-      {open ? (
+      {open ? (() => {
+        const panel = (
         <>
           {/* The phone's sheet needs a scrim; the desktop menu does not. */}
-          <div aria-hidden="true" className="fixed inset-0 z-[65] bg-ink/40 sm:hidden" onClick={() => close(false)} />
+          <div aria-hidden="true" className="fixed inset-0 z-[999] bg-ink/40 sm:hidden" onClick={() => close(false)} />
 
           <div
+            ref={sheetRef}
             className={cn(
-              'z-[70] flex flex-col overflow-hidden bg-white',
+              'z-[1000] flex flex-col overflow-hidden bg-white sm:z-[70]',
               'fixed inset-x-0 bottom-0 max-h-[82vh] rounded-t-[28px] pb-[env(safe-area-inset-bottom)] shadow-e4',
               'sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-[26rem] sm:rounded-[18px] sm:border sm:border-ink/10 sm:pb-0 sm:shadow-e2',
             )}
@@ -329,7 +349,9 @@ export function CarPicker({ id, label, cars, value, onChange, noneLabel, placeho
             </ul>
           </div>
         </>
-      ) : null}
+        )
+        return isPhone ? createPortal(panel, document.body) : panel
+      })() : null}
     </div>
   )
 }

@@ -3,6 +3,7 @@
 
 import { Check, ChevronDown } from '@/components/ui/icons'
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 
@@ -100,11 +101,50 @@ export function ThemedSelect({
     close()
   }
 
-  // Close on an outside click.
+  /*
+    The panel is drawn in a portal on <body> with fixed coordinates taken from
+    the trigger. Inside the form it was clipped by any card with overflow
+    hidden, and the next card on the page painted over it. It opens upward
+    when there is more room above than below, and follows the trigger on
+    scroll and resize.
+  */
+  const [pos, setPos] = React.useState<React.CSSProperties | null>(null)
+  const place = React.useCallback(() => {
+    const r = buttonRef.current?.getBoundingClientRect()
+    if (!r) return
+    const gap = 8
+    const below = window.innerHeight - r.bottom - gap * 2
+    const above = r.top - gap * 2
+    const up = below < 220 && above > below
+    const style: React.CSSProperties = {
+      position: 'fixed',
+      minWidth: r.width,
+      maxHeight: Math.max(120, Math.min(320, up ? above : below)),
+      ...(up ? { bottom: window.innerHeight - r.top + gap } : { top: r.bottom + gap }),
+      ...(align === 'right' ? { right: window.innerWidth - r.right } : { left: r.left }),
+    }
+    setPos(style)
+  }, [align])
+  React.useLayoutEffect(() => {
+    if (!open) {
+      setPos(null)
+      return
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [open, place])
+
+  // Close on an outside click (the panel lives outside the wrapper, in the portal).
   React.useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
+      const t = e.target as Node
+      if (!wrapRef.current?.contains(t) && !listRef.current?.contains(t)) setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -212,17 +252,15 @@ export function ThemedSelect({
         />
       </button>
 
-      {open ? (
+      {open && pos ? createPortal(
         <ul
           ref={listRef}
           id={listId}
           role="listbox"
           aria-labelledby={baseId}
           data-lenis-prevent=""
-          className={cn(
-            'absolute top-[calc(100%+8px)] z-[60] max-h-80 min-w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_24px_60px_-20px_rgba(11,12,14,0.45)] motion-safe:animate-[ts-in_.22s_cubic-bezier(.16,1,.3,1)]',
-            align === 'right' ? 'right-0' : 'left-0',
-          )}
+          style={pos}
+          className="z-[1000] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_24px_60px_-20px_rgba(11,12,14,0.45)] motion-safe:animate-[ts-in_.22s_cubic-bezier(.16,1,.3,1)]"
         >
           {options.map((o, i) => {
             const heading = o.group && o.group !== lastGroup ? o.group : null
@@ -258,7 +296,8 @@ export function ThemedSelect({
               </React.Fragment>
             )
           })}
-        </ul>
+        </ul>,
+        document.body,
       ) : null}
     </div>
   )

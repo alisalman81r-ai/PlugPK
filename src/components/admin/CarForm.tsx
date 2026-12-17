@@ -58,6 +58,11 @@ const CATEGORIES: { value: CarCategory; label: string; hint: string }[] = [
 
 const CONNECTORS: ConnectorStandard[] = ['CCS2', 'Type 2', 'GB/T', 'CHAdeMO']
 
+/** Offered as suggestions, not enforced: the stored values are free text. */
+const RANGE_STANDARDS = ['WLTP', 'NEDC', 'CLTC', 'EPA', 'WLTC']
+const DRIVE_TYPES = ['FWD', 'RWD', 'AWD', '4WD', 'RWD / AWD', 'FWD / AWD']
+const BODY_TYPES = ['Hatchback (5-door)', 'Electric sedan (4-door)', 'Compact SUV (5-door)', 'Mid-size SUV (5-door)', 'Crossover SUV (5-door)', 'Pickup truck (4-door)']
+
 /** What each powertrain can actually carry. Mirrors the server's own rules. */
 function applicability(category: CarCategory) {
   const plugged = category !== 'Hybrid'
@@ -154,6 +159,12 @@ export function CarForm({ car, brands }: CarFormProps) {
           <Field label="Full name" htmlFor="fullName" hint="Shown as the heading. Left blank, it becomes brand + model.">
             <input id="fullName" name="fullName" defaultValue={car?.fullName ?? ''} className={s.in} />
           </Field>
+
+          <Field label="Variant" htmlFor="variant" hint="Printed with the name on the public page, e.g. “Comfort / Premium”.">
+            <input id="variant" name="variant" defaultValue={car?.variant ?? ''} className={s.in} />
+          </Field>
+
+          <Numeric name="modelYear" label="Model year" value={car?.modelYear} error={errors.modelYear} />
 
           <Field
             label="Slug"
@@ -279,6 +290,30 @@ export function CarForm({ car, brands }: CarFormProps) {
             error={errors.electricRangeMax}
             enabled={can.electricRange}
           />
+          <TextField name="rangeStandard" label="Range test cycle" value={car?.rangeStandard} list={RANGE_STANDARDS} hint="The cycle the range above was measured on." />
+          <TextField name="batteryTech" label="Battery type" value={car?.batteryTech} hint="E.g. “Blade Battery (LFP)”." />
+          <Numeric name="realWorldRange" label="Real-world range" unit="km" value={car?.realWorldRange} error={errors.realWorldRange} />
+          <Numeric name="realWorldRangeMax" label="Real-world range, upper figure" unit="km" value={car?.realWorldRangeMax} error={errors.realWorldRangeMax} />
+          <Numeric name="consumption" label="Consumption" unit="kWh/100 km" value={car?.consumption} error={errors.consumption} />
+          <Numeric name="consumptionMax" label="Consumption, upper figure" unit="kWh/100 km" value={car?.consumptionMax} error={errors.consumptionMax} />
+          <Numeric
+            name="fuelConsumption"
+            label="Fuel consumption"
+            unit="L/100 km"
+            value={car?.fuelConsumption}
+            error={errors.fuelConsumption}
+            enabled={can.engine}
+            disabledNote="An EV burns no fuel."
+          />
+          <Numeric
+            name="fuelConsumptionMax"
+            label="Fuel consumption, upper figure"
+            unit="L/100 km"
+            value={car?.fuelConsumptionMax}
+            error={errors.fuelConsumptionMax}
+            enabled={can.engine}
+            disabledNote="An EV burns no fuel."
+          />
         </div>
       </Group>
 
@@ -299,6 +334,9 @@ export function CarForm({ car, brands }: CarFormProps) {
           <Numeric name="torque" label="Torque" unit="Nm" value={car?.torque} error={errors.torque} />
           <Numeric name="topSpeed" label="Top speed" unit="km/h" value={car?.topSpeed} error={errors.topSpeed} />
           <Numeric name="seats" label="Seats" value={car?.seats} error={errors.seats} />
+          <Numeric name="motorPowerKw" label="Motor power" unit="kW" value={car?.motorPowerKw} error={errors.motorPowerKw} />
+          <TextField name="bodyType" label="Body type" value={car?.bodyType} list={BODY_TYPES} />
+          <TextField name="driveType" label="Drive" value={car?.driveType} list={DRIVE_TYPES} />
         </div>
       </Group>
 
@@ -315,6 +353,31 @@ export function CarForm({ car, brands }: CarFormProps) {
         <div className={s.fgrid}>
           <Numeric name="dcCharging" label="DC charging" unit="kW" value={car?.dcCharging} error={errors.dcCharging} enabled={can.charging} />
           <Numeric name="acCharging" label="AC charging" unit="kW" value={car?.acCharging} error={errors.acCharging} enabled={can.charging} />
+          <Numeric
+            name="acChargingHours"
+            label="AC full charge"
+            unit="hours"
+            value={car?.acChargingHours}
+            error={errors.acChargingHours}
+            enabled={can.charging}
+          />
+          <Numeric
+            name="dcChargingMinutes"
+            label="DC charge to 80%"
+            unit="minutes"
+            value={car?.dcChargingMinutes}
+            error={errors.dcChargingMinutes}
+            enabled={can.charging}
+          />
+          <Numeric
+            name="dcChargingFromPct"
+            label="DC time starts from"
+            unit="%"
+            value={car?.dcChargingFromPct}
+            error={errors.dcChargingFromPct}
+            enabled={can.charging}
+            hint="10, 20 or 30. Blank means 10."
+          />
         </div>
 
         <fieldset className={s.fieldset} disabled={!can.connectors}>
@@ -332,10 +395,45 @@ export function CarForm({ car, brands }: CarFormProps) {
         </fieldset>
       </Group>
 
+      {/* ── Size and weight ──────────────────────────────────────── */}
+      <Group title="Size and weight" i={5}>
+        <div className={k('fgrid', 'fgrid--3')}>
+          <Numeric name="lengthMm" label="Length" unit="mm" value={car?.lengthMm} error={errors.lengthMm} />
+          <Numeric name="widthMm" label="Width" unit="mm" value={car?.widthMm} error={errors.widthMm} />
+          <Numeric name="heightMm" label="Height" unit="mm" value={car?.heightMm} error={errors.heightMm} />
+          <Numeric name="wheelbaseMm" label="Wheelbase" unit="mm" value={car?.wheelbaseMm} error={errors.wheelbaseMm} />
+          <Numeric name="groundClearanceMm" label="Ground clearance" unit="mm" value={car?.groundClearanceMm} error={errors.groundClearanceMm} />
+          <Numeric
+            name="groundClearanceMaxMm"
+            label="Ground clearance, upper figure"
+            unit="mm"
+            value={car?.groundClearanceMaxMm}
+            error={errors.groundClearanceMaxMm}
+          />
+          <Numeric name="bootCapacityL" label="Boot" unit="litres" value={car?.bootCapacityL} error={errors.bootCapacityL} />
+          <Numeric name="kerbWeightKg" label="Kerb weight" unit="kg" value={car?.kerbWeightKg} error={errors.kerbWeightKg} />
+        </div>
+      </Group>
+
+      {/* ── Pakistan market ──────────────────────────────────────── */}
+      <Group title="Pakistan market" i={6} sub="Printed under “Pakistan market” on the public page. Leave blank what you have not checked.">
+        <div className={s.fgrid}>
+          <Field label="Availability" htmlFor="availability" full>
+            <textarea id="availability" name="availability" rows={2} defaultValue={car?.availability ?? ''} className={s.in} />
+          </Field>
+          <Field label="Official distributor" htmlFor="distributor" full>
+            <input id="distributor" name="distributor" defaultValue={car?.distributor ?? ''} className={s.in} />
+          </Field>
+          <Field label="Warranty" htmlFor="warranty" full>
+            <textarea id="warranty" name="warranty" rows={2} defaultValue={car?.warranty ?? ''} className={s.in} />
+          </Field>
+        </div>
+      </Group>
+
       {/* ── Notes ────────────────────────────────────────────────── */}
       <Group
         title="Notes"
-        i={5}
+        i={7}
         sub="Printed under the specifications on the public page. The place for a qualifier a number alone would lose — “90+ km”, an assembler’s name, or why a figure is missing."
       >
         <div className={s.fgrid}>
@@ -464,6 +562,23 @@ function Numeric({
         placeholder={enabled ? 'not published' : 'not applicable'}
         className={k('in', 'mono', error && 'bad')}
       />
+    </Field>
+  )
+}
+
+/** One optional free-text field, with suggestions where the values repeat. */
+function TextField({ name, label, value, list, hint }: { name: string; label: string; value?: string | null; list?: string[]; hint?: string }) {
+  const listId = list ? `${name}-options` : undefined
+  return (
+    <Field label={label} htmlFor={name} hint={hint}>
+      <input id={name} name={name} list={listId} defaultValue={value ?? ''} placeholder="not published" className={s.in} />
+      {list ? (
+        <datalist id={listId}>
+          {list.map((entry) => (
+            <option key={entry} value={entry} />
+          ))}
+        </datalist>
+      ) : null}
     </Field>
   )
 }

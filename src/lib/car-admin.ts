@@ -95,7 +95,8 @@ export interface CarAudit {
   /** Expected fields that are null. */
   missing: (keyof Car)[]
   issues: CarIssue[]
-  credit: ImageCredit | undefined
+  /** Photographer and licence only: the file page it came from is not sent to the portal. */
+  credit: Pick<ImageCredit, 'author' | 'licence'> | undefined
   /** True when the price came from a published list rather than an estimate. */
   priceConfirmed: boolean
 }
@@ -177,7 +178,7 @@ export function auditCar(car: Car): CarAudit {
     completeness: Math.round((filled / expectedFields.length) * 100),
     missing,
     issues,
-    credit,
+    credit: credit ? { author: credit.author, licence: credit.licence } : undefined,
     priceConfirmed,
   }
 }

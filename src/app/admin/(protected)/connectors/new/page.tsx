@@ -8,9 +8,13 @@ import { requireAdminPage } from '@/lib/db/admin-access'
 
 export const dynamic = 'force-dynamic'
 
-export default async function NewConnectorPage() {
+export default async function NewConnectorPage({ searchParams }: { searchParams: { station?: string } }) {
   await requireAdminPage()
   const stations = await getStationOptions()
+  // Opened from a station's Chargers section: that station is preselected and
+  // saving returns to it.
+  const fromStation = stations.find((station) => station.id === searchParams.station)
+  const back = fromStation ? `/admin/stations/${fromStation.id}#station-chargers` : '/admin/connectors'
 
   async function create(stationId: string, form: FormData) {
     'use server'
@@ -20,8 +24,8 @@ export default async function NewConnectorPage() {
   return (
     <>
       <AdminHeader
-        title="Add connector"
-        backHref="/admin/connectors"
+        title={fromStation ? `Add connector · ${fromStation.name}` : 'Add connector'}
+        backHref={back}
         description="Appears on the station's public page and counts toward its ports."
       />
 
@@ -36,7 +40,7 @@ export default async function NewConnectorPage() {
           </EmptyCard>
         </div>
       ) : (
-        <ConnectorForm stations={stations} action={create} />
+        <ConnectorForm stations={stations} stationId={fromStation?.id} action={create} returnTo={back} />
       )}
     </>
   )
